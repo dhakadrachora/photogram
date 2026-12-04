@@ -19,14 +19,12 @@ import {
   Send,
   Camera,
   Lock,
-  AlertCircle,
   Plus,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { usePosts } from '@/context/PostsContext';
 import { Reel } from '@/lib/types';
-import { getUploadPermissions, UploadPermissions, checkUploadPermission } from '@/lib/uploadPermissions';
-import { uploadToCloudinary } from '@/lib/cloudinary';
+import { supabase } from '@/lib/supabase';
 import { CreateModal, parseVideoUrl } from '@/components/modals/CreateModal';
 
 interface ExtendedReel extends Reel {
@@ -34,74 +32,12 @@ interface ExtendedReel extends Reel {
   is_verified?: boolean;
 }
 
-const SAMPLE_REELS: ExtendedReel[] = [
-  {
-    id: 'reel_1',
-    user_id: 'official_photogram',
-    user: {
-      id: 'official_photogram',
-      username: 'photogram.official',
-      full_name: 'Photogram Official',
-      avatar_url: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=120&auto=format&fit=crop&q=80',
-      is_verified: true,
-    },
-    video_url: 'https://assets.mixkit.co/videos/preview/mixkit-tree-branches-in-the-breeze-1188-large.mp4',
-    caption: 'Autumn winds through the mountain valleys. Nature never rushes, yet everything gets done 🍂✨ #mountains #nature #cinematic #peace',
-    music_title: 'Original Audio • Photogram Official',
-    likes_count: 48920,
-    comments_count: 512,
-    has_liked: false,
-    has_saved: false,
-    created_at: new Date(Date.now() - 3600000 * 3).toISOString(),
-  },
-  {
-    id: 'reel_2',
-    user_id: 'official_visuals',
-    user: {
-      id: 'official_visuals',
-      username: 'visuals.studio',
-      full_name: 'Visuals Studio',
-      avatar_url: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=120&auto=format&fit=crop&q=80',
-      is_verified: true,
-    },
-    video_url: 'https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4',
-    caption: 'Golden hour along the shoreline. Nothing beats Mediterranean water clarity 🌊🍋 #ocean #coastal #goldenhour #summer',
-    music_title: 'Ocean Sounds • Coastal Vibes',
-    likes_count: 73400,
-    comments_count: 830,
-    has_liked: false,
-    has_saved: false,
-    created_at: new Date(Date.now() - 3600000 * 7).toISOString(),
-  },
-  {
-    id: 'reel_3',
-    user_id: 'official_tokyo',
-    user: {
-      id: 'official_tokyo',
-      username: 'tokyo.lens',
-      full_name: 'Tokyo Lens',
-      avatar_url: 'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?w=120&auto=format&fit=crop&q=80',
-      is_verified: true,
-    },
-    video_url: 'https://assets.mixkit.co/videos/preview/mixkit-aerial-view-of-city-traffic-at-night-11-large.mp4',
-    caption: 'Tokyo night traffic light trails from above. The city looks like a living motherboard 🌃🚗 #tokyo #hyperlapse #aerial #cyberpunk',
-    music_title: 'Midnight Drive • Synthwave',
-    likes_count: 91200,
-    comments_count: 1240,
-    has_liked: false,
-    has_saved: false,
-    created_at: new Date(Date.now() - 3600000 * 12).toISOString(),
-  },
-];
-
 export default function ReelsPage() {
   const { user } = useAuth();
-  const { posts } = usePosts();
-  const [permissions, setPermissions] = useState<UploadPermissions>(getUploadPermissions());
+  const { posts, toggleLike, toggleSave, refreshPosts } = usePosts();
   const [isCreateReelOpen, setIsCreateReelOpen] = useState(false);
 
-  // Combine live video posts with curated sample reels (Zero Storage)
-  const combinedReels: ExtendedReel[] = React.useMemo(() => {
+  const reels: ExtendedReel[] = React.useMemo(() => {
     const userVideoReels: ExtendedReel[] = [];
     posts.forEach((p) => {
       const vid = p.media.find((m) => m.media_type === 'video');
@@ -121,92 +57,54 @@ export default function ReelsPage() {
         });
       }
     });
-    return [...userVideoReels, ...SAMPLE_REELS];
+    return userVideoReels;
   }, [posts]);
 
-  const [reels, setReels] = useState<ExtendedReel[]>(SAMPLE_REELS);
-
+  const [selectedIndex, setCurrentIdx] = useState(0);
+  const currentIdx = Math.min(selectedIndex, Math.max(0, reels.length - 1));
+  const activeReelId = reels[currentIdx]?.id;
+  const openedSharedReel = useRef(false);
   useEffect(() => {
-    setReels(combinedReels);
-  }, [combinedReels]);
-
-  const [currentIdx, setCurrentIdx] = useState(0);
+    if (openedSharedReel.current) return;
+    const sharedId = window.location.hash.slice(1);
+    const index = reels.findIndex((reel) => reel.id === sharedId);
+    if (index >= 0) {
+      openedSharedReel.current = true;
+      setCurrentIdx(index);
+    }
+  }, [reels]);
   const [isMuted, setIsMuted] = useState(true);
   const [isPlaying, setIsPlaying] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [activeCommentsReel, setActiveCommentsReel] = useState<ExtendedReel | null>(null);
   const [commentText, setCommentText] = useState('');
-  const [commentsMap, setCommentsMap] = useState<Record<string, string[]>>({});
-  const [uploadNotice, setUploadNotice] = useState<string | null>(null);
+  const [comments, setComments] = useState<{ id: string; text: string }[]>([]);
+  const [commentError, setCommentError] = useState('');
+  const [isPostingComment, setIsPostingComment] = useState(false);
+  const activeCommentId = activeCommentsReel?.id;
+  useEffect(() => {
+    setComments([]);
+    setCommentError('');
+    setCommentText('');
+    if (!activeCommentId) return;
+    let isCurrent = true;
+    void supabase.from('comments').select('id, text').eq('post_id', activeCommentId)
+      .order('created_at', { ascending: true }).then(({ data, error }) => {
+        if (!isCurrent) return;
+        if (error) setCommentError('Could not load comments.');
+        else setComments(data ?? []);
+      });
+    return () => { isCurrent = false; };
+  }, [activeCommentId]);
 
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
-  const reelInputRef = useRef<HTMLInputElement>(null);
-
-  // Sync permissions
-  useEffect(() => {
-    setPermissions(getUploadPermissions());
-    const handlePermChange = (e: any) => {
-      if (e?.detail) setPermissions(e.detail);
-    };
-    window.addEventListener('photogram_permissions_changed', handlePermChange);
-    return () => window.removeEventListener('photogram_permissions_changed', handlePermChange);
-  }, []);
-
-  const handleReelUploadClick = () => {
-    if (!permissions.allow_reels_uploads) {
-      setUploadNotice(
-        'Reels video uploads are temporarily paused by admin settings. All existing reels remain playable.'
-      );
-      setTimeout(() => setUploadNotice(null), 4000);
-      return;
-    }
-    reelInputRef.current?.click();
-  };
-
-  const handleReelFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const check = checkUploadPermission('allow_reels_uploads', file);
-    if (!check.allowed) {
-      setUploadNotice(check.reason || 'Reels upload disabled.');
-      setTimeout(() => setUploadNotice(null), 4000);
-      return;
-    }
-
-    try {
-      const res = await uploadToCloudinary(file, undefined, 'allow_reels_uploads');
-      if (res?.secure_url) {
-        const newReel: ExtendedReel = {
-          id: `reel_${Date.now()}`,
-          user_id: user?.id || 'usr_me',
-          user: user || ({} as any),
-          video_url: res.secure_url,
-          caption: 'New visual reel ✨',
-          likes_count: 1,
-          comments_count: 0,
-          has_liked: true,
-          has_saved: false,
-          created_at: new Date().toISOString(),
-        };
-        setReels((prev) => [newReel, ...prev]);
-        setCurrentIdx(0);
-        setUploadNotice('Reel uploaded successfully!');
-        setTimeout(() => setUploadNotice(null), 3000);
-      }
-    } catch (err: any) {
-      setUploadNotice(err?.message || 'Failed to upload reel.');
-      setTimeout(() => setUploadNotice(null), 4000);
-    }
-  };
 
   // Play current video and pause others
   useEffect(() => {
     videoRefs.current.forEach((video, idx) => {
       if (!video) return;
       if (idx === currentIdx) {
-        video.currentTime = 0;
         video.muted = isMuted;
         video.play().catch(() => {});
         setIsPlaying(true);
@@ -214,11 +112,12 @@ export default function ReelsPage() {
         video.pause();
       }
     });
-  }, [currentIdx, isMuted]);
+  }, [currentIdx, activeReelId, isMuted]);
 
   // Handle keyboard arrow navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, button, a, [contenteditable]')) return;
       if (e.key === 'ArrowDown' && currentIdx < reels.length - 1) {
         setCurrentIdx((prev) => prev + 1);
       } else if (e.key === 'ArrowUp' && currentIdx > 0) {
@@ -248,35 +147,15 @@ export default function ReelsPage() {
     }
   };
 
-  const toggleLike = (reelId: string) => {
-    setReels((prev) =>
-      prev.map((r) => {
-        if (r.id === reelId) {
-          const nextLiked = !r.has_liked;
-          return {
-            ...r,
-            has_liked: nextLiked,
-            likes_count: nextLiked ? r.likes_count + 1 : r.likes_count - 1,
-          };
-        }
-        return r;
-      })
-    );
-  };
-
-  const toggleSave = (reelId: string) => {
-    setReels((prev) =>
-      prev.map((r) =>
-        r.id === reelId ? { ...r, has_saved: !r.has_saved } : r
-      )
-    );
-  };
-
-  const handleShare = (reelId: string) => {
-    if (typeof window !== 'undefined') {
-      navigator.clipboard.writeText(`${window.location.origin}/reels#${reelId}`);
+  const [shareError, setShareError] = useState('');
+  const handleShare = async (reelId: string) => {
+    setShareError('');
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/reels#${reelId}`);
       setCopiedId(reelId);
       setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      setShareError('Could not copy the reel link.');
     }
   };
 
@@ -288,22 +167,27 @@ export default function ReelsPage() {
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
   };
 
-  const handleAddComment = (e: React.FormEvent) => {
+  const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!commentText.trim() || !activeCommentsReel) return;
-
-    const reelId = activeCommentsReel.id;
-    setCommentsMap((prev) => ({
-      ...prev,
-      [reelId]: [...(prev[reelId] || []), commentText.trim()],
-    }));
-
-    setReels((prev) =>
-      prev.map((r) =>
-        r.id === reelId ? { ...r, comments_count: r.comments_count + 1 } : r
-      )
-    );
-    setCommentText('');
+    const text = commentText.trim();
+    if (!text || !activeCommentId || isPostingComment) return;
+    setIsPostingComment(true);
+    setCommentError('');
+    try {
+      const { data: { user: sessionUser } } = await supabase.auth.getUser();
+      if (!sessionUser) throw new Error('Sign in to post a comment.');
+      const { data, error } = await supabase.from('comments')
+        .insert({ post_id: activeCommentId, user_id: sessionUser.id, text })
+        .select('id, text').single();
+      if (error || !data) throw new Error('Could not post the comment. Please try again.');
+      setComments((previous) => [...previous, data]);
+      refreshPosts();
+      setCommentText('');
+    } catch (error) {
+      setCommentError(error instanceof Error ? error.message : 'Could not post the comment.');
+    } finally {
+      setIsPostingComment(false);
+    }
   };
 
   return (
@@ -313,6 +197,18 @@ export default function ReelsPage() {
     >
       {/* Centered 9:16 Video Feed Reel */}
       <div className="relative w-full max-w-[420px] h-full md:h-[calc(100vh-32px)] my-0 md:my-4 rounded-none md:rounded-2xl overflow-hidden bg-neutral-950 flex shadow-2xl border-0 md:border md:border-neutral-800">
+        {reels.length === 0 && (
+          <div className="m-auto space-y-4 p-6 text-center text-white">
+            <p className="font-medium">No reels yet</p>
+            {user ? (
+              <button type="button" onClick={() => setIsCreateReelOpen(true)} className="rounded-full bg-teal-200 px-4 py-2 text-neutral-950">
+                Create a reel
+              </button>
+            ) : (
+              <Link href="/login" className="text-teal-200">Sign in to share a reel</Link>
+            )}
+          </div>
+        )}
         {reels.map((reel, idx) => {
           const isActive = idx === currentIdx;
           if (!isActive) return null;
@@ -380,12 +276,7 @@ export default function ReelsPage() {
               </div>
 
               {/* Upload Restriction Notice Banner */}
-              {uploadNotice && (
-                <div className="absolute top-16 left-4 right-4 z-30 p-2.5 bg-neutral-900/90 border border-amber-500/40 text-amber-200 text-xs rounded-xl shadow-xl backdrop-blur-md flex items-center gap-2 animate-in fade-in">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
-                  <span>{uploadNotice}</span>
-                </div>
-              )}
+
 
               {/* Right Action Icons Column */}
               <div className="absolute right-3 bottom-20 flex flex-col items-center gap-5 z-20 text-white">
@@ -527,13 +418,19 @@ export default function ReelsPage() {
         </button>
         <button
           onClick={() => setCurrentIdx((p) => Math.min(reels.length - 1, p + 1))}
-          disabled={currentIdx === reels.length - 1}
+          disabled={currentIdx >= reels.length - 1}
           className="p-3 rounded-full bg-neutral-900 border border-neutral-800 text-white hover:bg-neutral-800 disabled:opacity-30 disabled:hover:bg-neutral-900 transition-colors cursor-pointer"
           title="Next reel (Down Arrow)"
         >
           ▼
         </button>
       </div>
+
+      {shareError && (
+        <p role="alert" className="fixed bottom-20 left-1/2 z-40 -translate-x-1/2 rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white">
+          {shareError}
+        </p>
+      )}
 
       {/* Comments Drawer Modal */}
       {activeCommentsReel && (
@@ -574,22 +471,10 @@ export default function ReelsPage() {
                 </div>
               </div>
 
-              {(commentsMap[activeCommentsReel.id] || []).map((c, i) => (
-                <div key={i} className="py-2.5 flex items-start gap-3">
-                  <div className="relative w-8 h-8 rounded-full overflow-hidden bg-neutral-800 shrink-0">
-                    <Image
-                      src={user?.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'}
-                      alt="User"
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
-                  <div>
-                    <span className="font-semibold text-xs text-white">{user?.username || 'user'}</span>
-                    <p className="text-xs text-neutral-200 mt-0.5">{c}</p>
-                  </div>
-                </div>
+              {comments.map((comment) => (
+                <p key={comment.id} className="py-2.5 text-sm text-neutral-200">{comment.text}</p>
               ))}
+              {commentError && <p role="alert" className="py-2 text-sm text-rose-300">{commentError}</p>}
             </div>
 
             {/* Comment Form */}
@@ -603,7 +488,7 @@ export default function ReelsPage() {
               />
               <button
                 type="submit"
-                disabled={!commentText.trim()}
+                disabled={!commentText.trim() || isPostingComment}
                 className="text-xs font-semibold text-[#0095f6] hover:text-sky-400 disabled:opacity-40 px-2"
               >
                 Post

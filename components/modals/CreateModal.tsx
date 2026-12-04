@@ -223,7 +223,7 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
         }
       }
 
-      createPost({
+      await createPost({
         user_id: user?.id || 'usr_me',
         user: user || ({} as any),
         caption,

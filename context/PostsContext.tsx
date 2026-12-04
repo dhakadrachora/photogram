@@ -2,7 +2,6 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { Post, Comment } from '@/lib/types';
-import { MOCK_POSTS } from '@/lib/mock-data';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 interface PostsContextType {
@@ -11,7 +10,7 @@ interface PostsContextType {
   toggleLike: (postId: string) => void;
   addComment: (postId: string, text: string) => void;
   toggleSave: (postId: string) => void;
-  createPost: (newPost: Omit<Post, 'id' | 'likes_count' | 'comments_count' | 'created_at'>) => void;
+  createPost: (newPost: Omit<Post, 'id' | 'likes_count' | 'comments_count' | 'created_at'>) => Promise<void>;
   updatePost: (postId: string, data: { caption?: string; location?: string }) => Promise<{ success: boolean; error?: string }>;
   deletePost: (postId: string) => void;
   refreshPosts: () => void;
@@ -23,7 +22,7 @@ const PostsContext = createContext<PostsContextType>({
   toggleLike: () => {},
   addComment: () => {},
   toggleSave: () => {},
-  createPost: () => {},
+  createPost: async () => {},
   updatePost: async () => ({ success: true }),
   deletePost: () => {},
   refreshPosts: () => {},
@@ -90,11 +89,11 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
         `)
         .order('created_at', { ascending: false });
 
-      if (!error && data && data.length > 0) {
+      if (!error && data) {
         const activeUser = getActiveUser();
         const currentUserId = activeUser?.id;
 
-        const formattedPosts: Post[] = data.map((item: any) => {
+        const formattedPosts: Post[] = data.filter((item) => item.post_media?.length > 0).map((item: any) => {
           const mediaList = (item.post_media || []).sort(
             (a: any, b: any) => a.display_order - b.display_order
           );
@@ -117,14 +116,7 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
             },
             caption: item.caption || '',
             location: item.location || '',
-            media: mediaList.length > 0 ? mediaList : [
-              {
-                id: `m_${item.id}`,
-                media_url: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800',
-                media_type: 'image',
-                display_order: 0,
-              }
-            ],
+            media: mediaList,
             likes_count: (item.likes || []).length,
             comments_count: (item.comments || []).length,
             has_liked: hasLiked,
@@ -304,63 +296,33 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
   };
 
   const createPost = async (newPostData: Omit<Post, 'id' | 'likes_count' | 'comments_count' | 'created_at'>) => {
-    const activeUser = getActiveUser();
-    const userId = activeUser?.id || newPostData.user_id;
-
-    // Direct insert into Supabase
-    if (isSupabaseConfigured() && userId && userId !== 'usr_me') {
-      try {
-        const { data: postData, error: postErr } = await supabase
-          .from('posts')
-          .insert({
-            user_id: userId,
-            caption: newPostData.caption || '',
-            location: newPostData.location || '',
-          })
-          .select('id, created_at')
-          .single();
-
-        if (!postErr && postData) {
-          const mediaToInsert = (newPostData.media || []).map((m, idx) => ({
-            post_id: postData.id,
-            media_url: m.media_url,
-            media_type: m.media_type || 'image',
-            display_order: idx,
-          }));
-
-          if (mediaToInsert.length > 0) {
-            await supabase.from('post_media').insert(mediaToInsert);
-          }
-
-          const livePost: Post = {
-            ...newPostData,
-            id: postData.id,
-            user_id: userId,
-            likes_count: 0,
-            comments_count: 0,
-            has_liked: false,
-            has_saved: false,
-            created_at: postData.created_at,
-          };
-          savePostsToStorage([livePost, ...posts]);
-          return;
-        }
-      } catch (err) {
-        console.warn('Supabase post creation error, fallback locally:', err);
-      }
+    if (!isSupabaseConfigured()) throw new Error('Publishing is temporarily unavailable.');
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) throw new Error('Sign in again to publish your post.');
+    if (!newPostData.media.length || newPostData.media.some((media) => !/^https?:\/\//i.test(media.media_url))) {
+      throw new Error('Upload a photo or video before publishing.');
     }
 
-    // Local fallback
-    const fallbackPost: Post = {
-      ...newPostData,
-      id: `post_${Date.now()}`,
-      likes_count: 0,
-      comments_count: 0,
-      has_liked: false,
-      has_saved: false,
-      created_at: new Date().toISOString(),
-    };
-    savePostsToStorage([fallbackPost, ...posts]);
+    const { data: post, error: postError } = await supabase
+      .from('posts')
+      .insert({ user_id: user.id, caption: newPostData.caption, location: newPostData.location || '' })
+      .select('id, created_at')
+      .single();
+    if (postError || !post) throw new Error('Could not publish the post. Please try again.');
+
+    const mediaRows = newPostData.media.map((media, index) => ({
+      post_id: post.id,
+      media_url: media.media_url,
+      media_type: media.media_type,
+      display_order: index,
+    }));
+    const { error: mediaError } = await supabase.from('post_media').insert(mediaRows);
+    if (mediaError) {
+      const { error: cleanupError } = await supabase.from('posts').delete().eq('id', post.id);
+      if (cleanupError) console.error('Could not remove incomplete post:', cleanupError);
+      throw new Error('Could not attach the media. Please try again.');
+    }
+    await fetchPostsFromSupabase();
   };
 
   const updatePost = async (
