@@ -3,12 +3,11 @@
 // Fully Compliant with PWABuilder Offline, Sync & Push Standards
 // ============================================================
 
-const CACHE_NAME = 'photogram-pwa-v3';
+const CACHE_NAME = 'photogram-pwa-v4';
 const OFFLINE_URL = '/offline.html';
 
-// Pre-cached assets guaranteeing 100% offline support
+// Public assets used by the offline fallback
 const PRECACHE_ASSETS = [
-  '/',
   OFFLINE_URL,
   '/manifest.json',
   '/favicon.ico',
@@ -40,7 +39,7 @@ self.addEventListener('activate', (event) => {
       .then((cacheNames) =>
         Promise.all(
           cacheNames.map((name) => {
-            if (name !== CACHE_NAME) {
+            if (name.startsWith('photogram-pwa-') && name !== CACHE_NAME) {
               return caches.delete(name);
             }
             return Promise.resolve(false);
@@ -61,12 +60,12 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // CRITICAL: Live bypass for Supabase, Cloudinary, APIs, and WebSockets
+  // Keep API calls, cross-origin requests, and Next.js flight data on the network.
   if (
-    url.hostname.includes('supabase.co') ||
-    url.hostname.includes('cloudinary.com') ||
+    url.origin !== self.location.origin ||
     url.pathname.startsWith('/api/') ||
-    request.headers.get('upgrade') === 'websocket'
+    request.headers.has('RSC') ||
+    url.searchParams.has('_rsc')
   ) {
     return;
   }
@@ -76,7 +75,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request).catch(() => {
         return caches.open(CACHE_NAME).then((cache) => {
-          return cache.match(OFFLINE_URL);
+          return cache.match(OFFLINE_URL).then((response) => response || new Response('Photogram is offline.', { status: 503 }));
         });
       })
     );
@@ -91,7 +90,7 @@ self.addEventListener('fetch', (event) => {
         return fetch(request).then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const copy = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {}));
           }
           return networkResponse;
         });
@@ -100,22 +99,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // C. Other assets -> Stale-While-Revalidate
-  event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      const fetchPromise = fetch(request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const copy = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return networkResponse;
-        })
-        .catch(() => cachedResponse);
 
-      return cachedResponse || fetchPromise;
-    })
-  );
 });
 
 // 4. BACKGROUND SYNC (PWABuilder "Has Logic" & "Background Sync")
