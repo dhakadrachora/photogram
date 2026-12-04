@@ -395,16 +395,7 @@ export default function DirectPage() {
       return;
     }
 
-    const newConvId = `conv_${Date.now()}`;
-    const initialMsg: Message = {
-      id: `msg_init_${Date.now()}`,
-      sender_id: user?.id || 'usr_me',
-      receiver_id: targetUser.id,
-      text: '👋',
-      created_at: new Date().toISOString(),
-      is_read: true,
-    };
-
+    const newConvId = `conv_${targetUser.id}`;
     const newConversation: Conversation = {
       id: newConvId,
       user: {
@@ -418,81 +409,67 @@ export default function DirectPage() {
         followers_count: 0,
         following_count: 0,
       },
-      last_message: initialMsg,
       unread_count: 0,
     };
 
     const updatedConvs = [newConversation, ...conversations];
-    const updatedHistory = {
-      ...messagesHistory,
-      [newConvId]: [initialMsg],
-    };
-
     persistConversations(updatedConvs);
-    persistMessages(updatedHistory);
     setActiveConvId(newConvId);
     setIsNewMessageModalOpen(false);
   };
 
+  const sendingMessage = useRef(false);
+  const [messageError, setMessageError] = useState('');
+
   const handleSendMessage = async (textToSend?: string, mediaUrl?: string) => {
-    const text = textToSend || messageText;
-    if ((!text.trim() && !mediaUrl) || !activeConvId) return;
+    const text = (textToSend ?? messageText).trim();
+    const receiverId = activeConv?.user.id;
+    if ((!text && !mediaUrl) || !activeConvId || sendingMessage.current) return;
+    if (!isSupabaseConfigured() || !user?.id || !receiverId) {
+      setMessageError('Messaging is unavailable. Sign in again and retry.');
+      return;
+    }
 
-    // Phase 2: Client-side Zero-Knowledge E2EE Encryption
-    let encryptedCipher = text.trim();
-    let ivString = 'plain';
-
+    sendingMessage.current = true;
+    setMessageError('');
     try {
-      if (user?.id) {
-        const myKeys = await getOrCreateDeviceKeyPair(user.id);
-        const res = await encryptTextMessage(text.trim(), myKeys.publicKey, myKeys.privateKey);
-        encryptedCipher = res.encryptedText;
-        ivString = res.iv;
+      const myKeys = await getOrCreateDeviceKeyPair(user.id);
+      const { encryptedText, iv } = await encryptTextMessage(text, myKeys.publicKey, myKeys.privateKey);
+      const { data, error } = await supabase.from('messages').insert({
+        sender_id: user.id,
+        receiver_id: receiverId,
+        encrypted_text: encryptedText,
+        iv,
+        media_url: mediaUrl,
+      }).select('id, created_at').single();
+      if (error || !data) throw new Error('Could not send the message.');
+
+      const newMessage: Message = {
+        id: data.id,
+        sender_id: user.id,
+        receiver_id: receiverId,
+        text,
+        media_url: mediaUrl,
+        created_at: data.created_at,
+        is_read: false,
+      };
+      setMessagesHistory((previous) => ({
+        ...previous,
+        [activeConvId]: [...(previous[activeConvId] || []), newMessage],
+      }));
+      setConversations((previous) => previous.map((conversation) =>
+        conversation.id === activeConvId
+          ? { ...conversation, last_message: newMessage, unread_count: 0 }
+          : conversation
+      ));
+      if (textToSend === undefined) {
+        setMessageText((current) => current.trim() === text ? '' : current);
       }
-    } catch (e) {
-      console.warn('E2EE encryption notice:', e);
+    } catch {
+      setMessageError('Message could not be sent. Please try again.');
+    } finally {
+      sendingMessage.current = false;
     }
-
-    const newMsg: Message = {
-      id: `msg_${Date.now()}`,
-      sender_id: user?.id || 'usr_me',
-      receiver_id: activeConv?.user.id || '',
-      text: text.trim(),
-      media_url: mediaUrl,
-      created_at: new Date().toISOString(),
-      is_read: false,
-    };
-
-    // If Supabase live, save encrypted ciphertext (No Admin Access)
-    if (isSupabaseConfigured() && user?.id && activeConv?.user.id) {
-      try {
-        supabase.from('messages').insert({
-          sender_id: user.id,
-          receiver_id: activeConv.user.id,
-          encrypted_text: encryptedCipher,
-          iv: ivString,
-          media_url: mediaUrl,
-        }).then(() => {});
-      } catch {}
-    }
-
-    const nextHistory = {
-      ...messagesHistory,
-      [activeConvId]: [...(messagesHistory[activeConvId] || []), newMsg],
-    };
-    persistMessages(nextHistory);
-
-    const nextConvs = conversations.map((c) =>
-      c.id === activeConvId
-        ? {
-            ...c,
-            last_message: newMsg,
-            unread_count: 0,
-          }
-        : c
-    );
-    persistConversations(nextConvs);
-    setMessageText('');
   };
 
   const handleSendHeart = () => {
@@ -820,6 +797,7 @@ export default function DirectPage() {
               <div ref={messagesEndRef} />
             </div>
 
+            {messageError && <p role="alert" className="px-4 py-2 text-sm text-rose-300">{messageError}</p>}
             {/* Message Input Bar */}
             <div className="p-3 border-t border-neutral-800">
               <div className="flex items-center gap-2 bg-neutral-900 border border-neutral-800 rounded-full px-3.5 py-2 focus-within:border-neutral-600 transition-colors">
