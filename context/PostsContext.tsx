@@ -329,44 +329,37 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
     postId: string,
     data: { caption?: string; location?: string }
   ): Promise<{ success: boolean; error?: string }> => {
-    const activeUser = getActiveUser();
-    const userId = activeUser?.id;
-
-    // Optimistically update local posts state
-    const updated = posts.map((p) => {
-      if (p.id === postId) {
-        return {
-          ...p,
-          caption: data.caption !== undefined ? data.caption : p.caption,
-          location: data.location !== undefined ? data.location : p.location,
-        };
-      }
-      return p;
-    });
-    savePostsToStorage(updated);
-
-    // Sync with Supabase (Security: user can only edit their own post)
-    if (isSupabaseConfigured() && userId && userId !== 'usr_me') {
-      try {
-        const { error: sbErr } = await supabase
-          .from('posts')
-          .update({
-            caption: data.caption,
-            location: data.location,
-          })
-          .eq('id', postId)
-          .eq('user_id', userId);
-
-        if (sbErr) {
-          console.warn('Supabase post update warning:', sbErr);
-          return { success: false, error: sbErr.message };
-        }
-      } catch (err: any) {
-        return { success: false, error: err?.message || 'Update failed' };
-      }
+    if (!isSupabaseConfigured()) {
+      return { success: false, error: 'Post editing is unavailable right now.' };
     }
 
-    return { success: true };
+    try {
+      const { data: { user }, error: sessionError } = await supabase.auth.getUser();
+      if (sessionError || !user) {
+        return { success: false, error: 'Sign in again to edit your post.' };
+      }
+
+      const { data: updatedPost, error } = await supabase
+        .from('posts')
+        .update(data)
+        .eq('id', postId)
+        .eq('user_id', user.id)
+        .select('id, caption, location')
+        .maybeSingle();
+
+      if (error || !updatedPost) {
+        return { success: false, error: 'Could not save your changes. Please try again.' };
+      }
+
+      setPosts((previous) => previous.map((post) =>
+        post.id === updatedPost.id
+          ? { ...post, caption: updatedPost.caption ?? '', location: updatedPost.location ?? '' }
+          : post
+      ));
+      return { success: true };
+    } catch {
+      return { success: false, error: 'Could not save your changes. Please try again.' };
+    }
   };
 
   const deletePost = async (postId: string) => {

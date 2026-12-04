@@ -177,6 +177,9 @@ CREATE POLICY "Users can record own story views" ON public.story_views FOR INSER
 -- 2. Posts & Media
 CREATE POLICY "Posts viewable by everyone" ON public.posts FOR SELECT USING (true);
 CREATE POLICY "Users can insert own posts" ON public.posts FOR INSERT WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Users can update own posts" ON public.posts;
+CREATE POLICY "Users can update own posts" ON public.posts FOR UPDATE
+  USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Users can delete own posts" ON public.posts FOR DELETE USING (auth.uid() = user_id);
 
 CREATE POLICY "Post media viewable by everyone" ON public.post_media FOR SELECT USING (true);
