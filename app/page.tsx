@@ -1,79 +1,78 @@
 'use client';
 
-import React from 'react';
+import { useState } from 'react';
+import Link from 'next/link';
+import { Bookmark, Compass, ImageIcon } from 'lucide-react';
 import { usePosts } from '@/context/PostsContext';
 import { PostCard } from '@/components/feed/PostCard';
 import { StoriesBar } from '@/components/feed/StoriesBar';
 import { SuggestionsSidebar } from '@/components/feed/SuggestionsSidebar';
-import { CheckCircle2, Sparkles, Image as ImageIcon } from 'lucide-react';
 
 export default function HomePage() {
-  const { posts } = usePosts();
+  const { posts, savedPosts } = usePosts();
+  const [feed, setFeed] = useState<'latest' | 'saved'>('latest');
+  const isSaved = feed === 'saved';
+  const visiblePosts = isSaved ? savedPosts : posts;
+  const EmptyIcon = isSaved ? Bookmark : ImageIcon;
 
   return (
-    <div className="flex justify-center w-full max-w-5xl mx-auto px-0 sm:px-4 py-4 md:py-8">
-      {/* Center Feed Column */}
-      <div className="w-full max-w-[470px] sm:max-w-[500px] flex flex-col items-center">
-        {/* Horizontal Stories Tray */}
+    <div className="mx-auto grid w-full max-w-5xl justify-center gap-8 px-3 pb-24 pt-5 sm:px-5 md:py-8 lg:grid-cols-[minmax(0,540px)_280px]">
+      <section className="w-full min-w-0 max-w-[540px]" aria-label="Photo feed">
+        <header className="mb-5 flex items-center justify-between gap-4">
+          <h1 className="text-2xl font-semibold tracking-tight text-white">Your feed</h1>
+          <Link
+            href="/explore"
+            className="inline-flex items-center gap-2 rounded-full border border-teal-400/25 bg-teal-400/10 px-3 py-2 text-sm font-medium text-teal-200 hover:bg-teal-400/20"
+          >
+            <Compass className="size-4" aria-hidden="true" />
+            Explore
+          </Link>
+        </header>
+
         <StoriesBar />
 
-        {/* Zero-Algorithm Chronological Feed Banner */}
-        <div className="w-full mb-3 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-blue-950/40 via-neutral-900/60 to-purple-950/40 border border-blue-500/25 flex items-center justify-between text-xs select-none">
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-400 font-bold shrink-0">
-              ⚡
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-semibold text-white text-[11px]">
-                  Zero-Algorithm Chronological Feed
-                </span>
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-blue-500/25 text-blue-300 font-bold uppercase tracking-wider">
-                  100% Reach
-                </span>
-              </div>
-              <p className="text-[10px] text-neutral-400 mt-0.5">
-                Every photo reaches 100% of your followers in real time. Zero suppression.
-              </p>
-            </div>
-          </div>
+        <div className="my-4 flex gap-2 border-b border-white/10 pb-3" role="group" aria-label="Choose feed">
+          {(['latest', 'saved'] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={feed === option}
+              onClick={() => setFeed(option)}
+              className={`rounded-full px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-teal-300 ${
+                feed === option
+                  ? 'bg-teal-200 text-neutral-950'
+                  : 'text-neutral-300 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              {option === 'latest' ? 'Latest' : 'Saved'}
+            </button>
+          ))}
         </div>
 
-        {/* Posts Stream */}
-        <div className="w-full space-y-4">
-          {posts.length > 0 ? (
-            posts.map((post, idx) => (
-              <PostCard key={post.id} post={post} priority={idx < 2} />
+        <div className="space-y-5">
+          {visiblePosts.length > 0 ? (
+            visiblePosts.map((post, index) => (
+              <PostCard key={post.id} post={post} priority={index < 2} />
             ))
           ) : (
-            <div className="border border-neutral-800 rounded-2xl p-8 text-center text-neutral-400 bg-neutral-950">
-              <ImageIcon className="w-10 h-10 mx-auto mb-3 text-neutral-500" />
-              <p className="text-sm font-semibold text-white">No photos in your feed yet</p>
-              <p className="text-xs text-neutral-400 mt-1">
-                Share your first photo using the Create (+) button on the sidebar!
-              </p>
-            </div>
-          )}
-
-          {/* End of Feed "All Caught Up" Instagram Badge */}
-          {posts.length > 0 && (
-            <div className="py-10 flex flex-col items-center justify-center text-center px-4">
-              <div className="w-14 h-14 rounded-full border-2 border-neutral-800 flex items-center justify-center mb-3">
-                <CheckCircle2 className="w-8 h-8 text-green-500" />
-              </div>
-              <h3 className="text-base font-semibold text-white">You&apos;re all caught up</h3>
-              <p className="text-xs text-neutral-400 max-w-xs mt-1">
-                You&apos;ve seen all new photos from the accounts you follow.
+            <div className="rounded-2xl border border-white/10 bg-neutral-950 px-5 py-10 text-center">
+              <EmptyIcon className="mx-auto mb-4 size-7 text-teal-300" aria-hidden="true" />
+              <h2 className="font-medium text-white">
+                {isSaved ? 'No saved posts yet' : 'No posts in your feed yet'}
+              </h2>
+              <p className="mx-auto mt-2 max-w-xs text-sm text-neutral-400">
+                {isSaved
+                  ? 'Tap the bookmark on a post to find it here later.'
+                  : 'Share your first photo using the Create button.'}
               </p>
             </div>
           )}
         </div>
-      </div>
+      </section>
 
-      {/* Right Desktop Suggestions Sidebar */}
-      <div className="hidden lg:block w-[320px] pl-10">
+      <aside className="hidden min-w-0 lg:block" aria-label="Suggested accounts">
         <SuggestionsSidebar />
-      </div>
+      </aside>
     </div>
   );
 }
