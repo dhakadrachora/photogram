@@ -5,6 +5,8 @@ import { useAuth } from '@/context/AuthContext';
 import { usePosts } from '@/context/PostsContext';
 import { EditProfileModal } from '@/components/modals/EditProfileModal';
 import { CreateModal } from '@/components/modals/CreateModal';
+import { ProfileQrModal, FollowingListModal } from '@/components/profile/ProfileModals';
+import { FeatureErrorBoundary } from '@/components/common/FeatureErrorBoundary';
 import Link from 'next/link';
 import {
   Grid3X3,
@@ -18,7 +20,6 @@ import {
   Upload,
   UserCheck,
   UserPlus,
-  X,
   QrCode,
 } from 'lucide-react';
 import Image from 'next/image';
@@ -354,91 +355,15 @@ export default function ProfilePage() {
       )}
 
       {/* QR Profile Code Modal */}
-      {isQrModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in select-none"
-          onClick={() => setIsQrModalOpen(false)}
-        >
-          <div
-            className="w-full max-w-sm rounded-3xl p-6 shadow-2xl text-white relative overflow-hidden bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setIsQrModalOpen(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-full bg-black/40 hover:bg-black/60 text-white cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            {/* Inner White QR Card */}
-            <div className="bg-white rounded-2xl p-6 text-black flex flex-col items-center shadow-xl mt-4">
-              <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-white shadow-md mb-2 bg-neutral-900">
-                <Image
-                  src={user?.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'}
-                  alt={user?.username || 'User'}
-                  fill
-                  className="object-cover"
-                />
-              </div>
-
-              <h4 className="font-bold text-base text-neutral-900">@{user?.username}</h4>
-              <p className="text-xs text-neutral-500 mb-5">{user?.full_name}</p>
-
-              {/* Stylized QR Code Representation */}
-              <div className="w-44 h-44 border-4 border-black rounded-2xl p-3 flex flex-col justify-between bg-white relative">
-                {/* 4 Corner Position Anchors */}
-                <div className="flex justify-between">
-                  <div className="w-10 h-10 border-4 border-black rounded-lg flex items-center justify-center p-1">
-                    <div className="w-full h-full bg-black rounded-xs" />
-                  </div>
-                  <div className="w-10 h-10 border-4 border-black rounded-lg flex items-center justify-center p-1">
-                    <div className="w-full h-full bg-black rounded-xs" />
-                  </div>
-                </div>
-
-                {/* Center Brand Icon */}
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <div className="w-10 h-10 rounded-xl overflow-hidden ring-2 ring-white shadow">
-                    <Image src="/app-logo.png" alt="Logo" width={40} height={40} className="object-cover" />
-                  </div>
-                </div>
-
-                <div className="flex justify-between">
-                  <div className="w-10 h-10 border-4 border-black rounded-lg flex items-center justify-center p-1">
-                    <div className="w-full h-full bg-black rounded-xs" />
-                  </div>
-                  {/* Subtle matrix dots */}
-                  <div className="grid grid-cols-3 gap-1 w-9 h-9 p-0.5">
-                    <div className="bg-black rounded-xs" />
-                    <div className="bg-black rounded-xs" />
-                    <div className="bg-transparent" />
-                    <div className="bg-transparent" />
-                    <div className="bg-black rounded-xs" />
-                    <div className="bg-black rounded-xs" />
-                    <div className="bg-black rounded-xs" />
-                    <div className="bg-transparent" />
-                    <div className="bg-black rounded-xs" />
-                  </div>
-                </div>
-              </div>
-
-              <p className="text-[11px] text-neutral-500 text-center mt-4">
-                Scan to follow @{user?.username} on Photogram
-              </p>
-            </div>
-
-            <div className="mt-4 flex gap-2">
-              <button
-                onClick={handleShareProfile}
-                className="w-full py-2.5 rounded-xl bg-black/60 hover:bg-black/80 text-white text-xs font-semibold backdrop-blur-md transition-colors cursor-pointer text-center flex items-center justify-center gap-1.5"
-              >
-                {copiedLink ? <Check className="w-4 h-4 text-green-400" /> : <LinkIcon className="w-4 h-4" />}
-                <span>{copiedLink ? 'Link Copied!' : 'Copy Profile Link'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <FeatureErrorBoundary name="Profile QR">
+        <ProfileQrModal
+          isOpen={isQrModalOpen}
+          onClose={() => setIsQrModalOpen(false)}
+          user={user}
+          copiedLink={copiedLink}
+          onCopyLink={handleShareProfile}
+        />
+      </FeatureErrorBoundary>
 
       {/* Edit Profile Modal */}
       <EditProfileModal
@@ -453,77 +378,14 @@ export default function ProfilePage() {
       />
 
       {/* Following Modal */}
-      {isFollowingModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in"
-          onClick={() => setIsFollowingModalOpen(false)}
-        >
-          <div
-            className="w-full max-w-sm bg-[#262626] border border-neutral-700 rounded-2xl p-5 shadow-2xl text-white"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h3 className="font-semibold text-sm">Following</h3>
-              <button
-                onClick={() => setIsFollowingModalOpen(false)}
-                className="p-1 rounded-full text-neutral-400 hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="py-3">
-              {(user?.following_count ?? 0) === 0 ? (
-                <div className="py-6 text-center text-neutral-400 text-xs">
-                  <p>You aren&apos;t following anyone yet. Discover creators from the home feed or search!</p>
-                </div>
-              ) : (
-                <div className="space-y-3 max-h-60 overflow-y-auto no-scrollbar">
-                  {(() => {
-                    try {
-                      const userKey = user?.id || user?.username;
-                      const stored = localStorage.getItem(`photogram_following_${userKey}`);
-                      if (!stored) return [];
-                      const map = JSON.parse(stored);
-                      return Object.keys(map).filter((k) => map[k]);
-                    } catch {
-                      return [];
-                    }
-                  })().map((followingUsername) => (
-                    <div key={followingUsername} className="flex items-center justify-between py-1">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-neutral-800 flex items-center justify-center text-xs font-semibold text-white uppercase ring-1 ring-neutral-700">
-                          {followingUsername[0]?.toUpperCase() || 'U'}
-                        </div>
-                        <div>
-                          <p className="font-semibold text-xs text-white">{followingUsername}</p>
-                          <p className="text-[10px] text-neutral-400">Following</p>
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => {
-                          if (!user) return;
-                          const userKey = user.id || user.username;
-                          try {
-                            const stored = localStorage.getItem(`photogram_following_${userKey}`);
-                            const map = stored ? JSON.parse(stored) : {};
-                            map[followingUsername] = false;
-                            localStorage.setItem(`photogram_following_${userKey}`, JSON.stringify(map));
-                            const activeCount = Object.values(map).filter(Boolean).length;
-                            updateProfile({ following_count: activeCount });
-                          } catch {}
-                        }}
-                        className="text-xs font-semibold px-2.5 py-1 bg-neutral-700 hover:bg-neutral-600 text-white rounded-lg cursor-pointer"
-                      >
-                        Unfollow
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <FeatureErrorBoundary name="Following List">
+        <FollowingListModal
+          isOpen={isFollowingModalOpen}
+          onClose={() => setIsFollowingModalOpen(false)}
+          userId={user?.id}
+          onUnfollowed={() => setLiveFollowingCount((c) => Math.max(0, c - 1))}
+        />
+      </FeatureErrorBoundary>
     </div>
   );
 }

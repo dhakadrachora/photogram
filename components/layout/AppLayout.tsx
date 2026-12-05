@@ -9,6 +9,7 @@ import { MobileBottomNav } from './MobileBottomNav';
 import { CreateModal } from '@/components/modals/CreateModal';
 import { NotificationsModal } from '@/components/modals/NotificationsModal';
 import { SearchDrawer } from '@/components/modals/SearchDrawer';
+import { FeatureErrorBoundary } from '@/components/common/FeatureErrorBoundary';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -66,27 +67,35 @@ export function AppLayout({ children }: AppLayoutProps) {
 
       {/* Main Content Area */}
       <main className="md:pl-18 xl:pl-60 min-h-screen pb-16 md:pb-0">
-        {children}
+        <FeatureErrorBoundary name="Page Content">
+          {children}
+        </FeatureErrorBoundary>
       </main>
 
       {/* Mobile Bottom Navigation Bar */}
       <MobileBottomNav onOpenCreate={() => setIsCreateOpen(true)} />
 
       {/* Global Modals & Drawers */}
-      <CreateModal
-        isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-      />
+      <FeatureErrorBoundary name="Create Post">
+        <CreateModal
+          isOpen={isCreateOpen}
+          onClose={() => setIsCreateOpen(false)}
+        />
+      </FeatureErrorBoundary>
 
-      <NotificationsModal
-        isOpen={isNotificationsOpen}
-        onClose={() => setIsNotificationsOpen(false)}
-      />
+      <FeatureErrorBoundary name="Notifications">
+        <NotificationsModal
+          isOpen={isNotificationsOpen}
+          onClose={() => setIsNotificationsOpen(false)}
+        />
+      </FeatureErrorBoundary>
 
-      <SearchDrawer
-        isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
-      />
+      <FeatureErrorBoundary name="Search">
+        <SearchDrawer
+          isOpen={isSearchOpen}
+          onClose={() => setIsSearchOpen(false)}
+        />
+      </FeatureErrorBoundary>
     </div>
   );
 }

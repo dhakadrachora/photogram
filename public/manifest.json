@@ -1,11 +1,13 @@
 {
-  "name": "Photogram • Photos & Visual Stories",
+  "name": "Photogram",
   "short_name": "Photogram",
-  "description": "Fast, modern, visual social media web app. Share HD photos, 24-hour visual stories, explore trending creators, and chat with friends in real-time.",
+  "description": "Fast, modern, visual social media web app. Share HD photos, explore trending creators, and chat with friends in real-time.",
   "start_url": "/",
   "id": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "prefer_related_applications": false,
   "background_color": "#000000",
   "theme_color": "#000000",
   "orientation": "portrait",
@@ -40,11 +42,6 @@
       "name": "Direct Messages",
       "url": "/direct",
       "description": "Open private chats"
-    },
-    {
-      "name": "Reels",
-      "url": "/reels",
-      "description": "Watch full-screen video reels"
     }
   ]
 }

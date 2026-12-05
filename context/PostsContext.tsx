@@ -10,6 +10,9 @@ type FollowTarget = Pick<Profile, 'id' | 'username'>;
 interface PostsContextType {
   posts: Post[];
   savedPosts: Post[];
+  isLoadingPosts: boolean;
+  hasMorePosts: boolean;
+  loadMorePosts: () => void;
   isFollowing: (profile: FollowTarget) => boolean;
   toggleFollow: (profile: FollowTarget) => Promise<boolean>;
   toggleLike: (postId: string) => Promise<boolean>;
@@ -24,6 +27,9 @@ interface PostsContextType {
 const PostsContext = createContext<PostsContextType>({
   posts: [],
   savedPosts: [],
+  isLoadingPosts: true,
+  hasMorePosts: false,
+  loadMorePosts: () => {},
   isFollowing: () => false,
   toggleFollow: async () => false,
   toggleLike: async () => false,
@@ -41,6 +47,9 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
   const pendingReactions = useRef(new Set<string>());
   const fetchVersion = useRef(0);
   const [posts, setPosts] = useState<Post[]>([]);
+  const [isLoadingPosts, setIsLoadingPosts] = useState<boolean>(true);
+  const [postLimit, setPostLimit] = useState<number>(20);
+  const [hasMorePosts, setHasMorePosts] = useState<boolean>(false);
   const [following, setFollowing] = useState<Record<string, boolean>>({});
   const followsInProgress = useRef(new Set<string>());
 
@@ -140,10 +149,14 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
           )
         `)
         .eq('post_media.media_type', 'image')
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(postLimit + 1);
 
       if (!error && data && version === fetchVersion.current) {
-        const formattedPosts: Post[] = data.filter((item) => item.post_media?.some((media) => media.media_type === 'image')).map((item: any) => {
+        const hasMore = data.length > postLimit;
+        setHasMorePosts(hasMore);
+        const sliced = hasMore ? data.slice(0, postLimit) : data;
+        const formattedPosts: Post[] = sliced.filter((item) => item.post_media?.some((media) => media.media_type === 'image')).map((item: any) => {
           const mediaList = item.post_media.filter((media: { media_type: string }) => media.media_type === 'image').sort(
             (a: any, b: any) => a.display_order - b.display_order
           );
@@ -189,8 +202,12 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
       }
     } catch (e) {
       console.warn('Could not fetch Supabase posts:', e);
+    } finally {
+      if (version === fetchVersion.current) {
+        setIsLoadingPosts(false);
+      }
     }
-  }, [viewerId]);
+  }, [viewerId, postLimit]);
 
   useEffect(() => {
     if (!isSupabaseConfigured()) {
@@ -212,9 +229,10 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
     channel.subscribe();
     window.addEventListener('focus', fetchPostsFromSupabase);
 
+    const versionRef = fetchVersion;
     return () => {
       window.removeEventListener('focus', fetchPostsFromSupabase);
-      ++fetchVersion.current;
+      ++versionRef.current;
       void supabase.removeChannel(channel);
     };
   }, [fetchPostsFromSupabase, isLoading]);
@@ -375,11 +393,18 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
 
   const savedPosts = posts.filter((p) => p.has_saved);
 
+  const loadMorePosts = useCallback(() => {
+    setPostLimit((prev) => prev + 20);
+  }, []);
+
   return (
     <PostsContext.Provider
       value={{
         posts,
         savedPosts,
+        isLoadingPosts,
+        hasMorePosts,
+        loadMorePosts,
         isFollowing,
         toggleFollow,
         toggleLike: (id) => toggleReaction(id, 'like'),
