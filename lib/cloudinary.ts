@@ -334,8 +334,11 @@ export async function uploadToCloudinary(
   }
 
   // ==============================================================
-  // STRATEGY 3: Local Offline / Preview Fallback (Zero Error Guarantee)
+  // Local preview is only available when no backend is configured.
   // ==============================================================
+  if (isSupabaseConfigured()) {
+    throw new Error('Could not save this file online. Please try again.');
+  }
   return new Promise((resolve) => {
     const reader = new FileReader();
     reader.onloadend = () => {

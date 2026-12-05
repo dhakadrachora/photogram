@@ -50,6 +50,11 @@ export default function DirectPage() {
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
   const [noteInput, setNoteInput] = useState('');
 
+  const liveConversationIds = useRef(new Set<string>());
+  useEffect(() => {
+    liveConversationIds.current = new Set(conversations.map((conversation) => conversation.id));
+  }, [conversations]);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatMediaInputRef = useRef<HTMLInputElement>(null);
 
@@ -255,15 +260,9 @@ export default function DirectPage() {
           const newHistory: Record<string, Message[]> = {};
 
           for (const row of data as any[]) {
-            let plainText = row.encrypted_text;
-            try {
-              plainText = await decryptTextMessage(
-                row.encrypted_text,
-                row.iv || 'plain',
-                myKeys.publicKey,
-                myKeys.privateKey
-              );
-            } catch {}
+            const plainText = await decryptTextMessage(
+              row.encrypted_text, row.iv, myKeys, row.sender_id === user.id
+            );
 
             const otherUserId = row.sender_id === user.id ? row.receiver_id : row.sender_id;
             const convId = `conv_${otherUserId}`;
@@ -283,7 +282,14 @@ export default function DirectPage() {
           }
 
           if (Object.keys(newHistory).length > 0) {
-            setMessagesHistory((prev) => ({ ...prev, ...newHistory }));
+            setMessagesHistory((prev) => {
+              const next = { ...prev };
+              for (const [id, messages] of Object.entries(newHistory)) {
+                const seen = new Set(messages.map((message) => message.id));
+                next[id] = [...messages, ...(prev[id] || []).filter((message) => !seen.has(message.id))];
+              }
+              return next;
+            });
 
             // Ensure every remote conversation partner appears in conversations list
             const partnerIds = Array.from(
@@ -321,7 +327,7 @@ export default function DirectPage() {
                           following_count: 0,
                         },
                         last_message: lastMsg,
-                        unread_count: 0,
+                        unread_count: msgs.filter((message) => message.receiver_id === user.id && !message.is_read).length,
                       });
                     }
                   }
@@ -352,16 +358,8 @@ export default function DirectPage() {
           const newRow = payload.new as any;
           if (!newRow) return;
 
-          let plainText = newRow.encrypted_text;
-          try {
-            const myKeys = await getOrCreateDeviceKeyPair(user.id);
-            plainText = await decryptTextMessage(
-              newRow.encrypted_text,
-              newRow.iv || 'plain',
-              myKeys.publicKey,
-              myKeys.privateKey
-            );
-          } catch {}
+          const myKeys = await getOrCreateDeviceKeyPair(user.id);
+          const plainText = await decryptTextMessage(newRow.encrypted_text, newRow.iv, myKeys, false);
 
           const incomingMsg: Message = {
             id: newRow.id,
@@ -374,10 +372,18 @@ export default function DirectPage() {
           };
 
           const convId = `conv_${newRow.sender_id}`;
-          setMessagesHistory((prev) => ({
-            ...prev,
-            [convId]: [...(prev[convId] || []), incomingMsg],
-          }));
+          setMessagesHistory((prev) => {
+            const messages = prev[convId] || [];
+            return messages.some((message) => message.id === incomingMsg.id)
+              ? prev
+              : { ...prev, [convId]: [...messages, incomingMsg] };
+          });
+          setConversations((previous) => previous.map((conversation) =>
+            conversation.id === convId
+              ? { ...conversation, last_message: incomingMsg, unread_count: conversation.unread_count + 1 }
+              : conversation
+          ));
+          if (!liveConversationIds.current.has(convId)) void fetchLiveMessages();
         }
       )
       .subscribe();
@@ -463,7 +469,13 @@ export default function DirectPage() {
     setMessageError('');
     try {
       const myKeys = await getOrCreateDeviceKeyPair(user.id);
-      const { encryptedText, iv } = await encryptTextMessage(text, myKeys.publicKey, myKeys.privateKey);
+      const { data: recipient, error: recipientError } = await supabase
+        .from('profiles').select('public_key').eq('id', receiverId).single();
+      if (recipientError) throw new Error('Could not find the recipient’s messaging key. Please try again.');
+      if (!recipient?.public_key) {
+        throw new Error('The recipient needs to open Photogram once before receiving new messages.');
+      }
+      const { encryptedText, iv } = await encryptTextMessage(text, myKeys, recipient.public_key);
       const { data, error } = await supabase.from('messages').insert({
         sender_id: user.id,
         receiver_id: receiverId,
@@ -494,8 +506,8 @@ export default function DirectPage() {
       if (textToSend === undefined) {
         setMessageText((current) => current.trim() === text ? '' : current);
       }
-    } catch {
-      setMessageError('Message could not be sent. Please try again.');
+    } catch (error) {
+      setMessageError(error instanceof Error ? error.message : 'Message could not be sent. Please try again.');
     } finally {
       sendingMessage.current = false;
     }
@@ -751,7 +763,7 @@ export default function DirectPage() {
                     )}
                     <span className="inline-flex items-center gap-1 text-[9px] text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-1.5 py-0.5 rounded-full font-semibold">
                       <Lock className="w-2.5 h-2.5" />
-                      E2EE
+                      Encrypted text
                     </span>
                   </div>
                   <span className="text-[10px] text-neutral-400">Active now • No Admin Access</span>

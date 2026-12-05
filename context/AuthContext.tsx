@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Profile } from '@/lib/types';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { getOrCreateDeviceKeyPair } from '@/lib/crypto';
 
 const RESERVED_USERNAMES = [
   'admin',
@@ -83,7 +84,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Fetch existing profile or create it in public.profiles for a real authenticated Supabase user
   const ensureSupabaseProfile = async (
     authUser: { id: string; email?: string | null; user_metadata?: Record<string, any> },
-    overrides?: { username?: string; full_name?: string; avatar_url?: string }
+    overrides?: { username?: string; full_name?: string; avatar_url?: string },
+    isCurrent = () => true
   ): Promise<Profile | null> => {
     try {
       const { data: existing, error: fetchErr } = await supabase
@@ -100,8 +102,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             .update({ email: authUser.email })
             .eq('id', authUser.id);
         }
-        setUser(prof);
-        setSessionCookie(prof, authUser.email || prof.email || undefined);
+        if (isCurrent()) {
+          setUser(prof);
+          setSessionCookie(prof, authUser.email || prof.email || undefined);
+        }
         return prof;
       }
 
@@ -152,8 +156,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (!upsertErr && upserted) {
         const prof = upserted as Profile;
-        setUser(prof);
-        setSessionCookie(prof, authUser.email || undefined);
+        if (isCurrent()) {
+          setUser(prof);
+          setSessionCookie(prof, authUser.email || undefined);
+        }
         return prof;
       }
     } catch (err) {
@@ -172,42 +178,55 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     let active = true;
+    let revision = 0;
+    let syncTimer: ReturnType<typeof setTimeout> | undefined;
 
-    supabase.auth
-      .getSession()
-      .then(async ({ data: { session } }) => {
-        if (!active) return;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active || event === 'TOKEN_REFRESHED') return;
+      clearTimeout(syncTimer);
+      const currentRevision = ++revision;
+      const isCurrent = () => active && currentRevision === revision;
+
+      // Supabase releases the Auth lock after this callback returns.
+      syncTimer = setTimeout(async () => {
+        if (!isCurrent()) return;
         if (session?.user) {
-          await ensureSupabaseProfile(session.user);
+          const profile = await ensureSupabaseProfile(session.user, undefined, isCurrent);
+          if (!profile && isCurrent()) {
+            clearLegacyLocalSession();
+            setUser(null);
+          }
         } else {
           clearLegacyLocalSession();
           setUser(null);
         }
-      })
-      .catch(() => {
-        if (active) setUser(null);
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      if (!active) return;
-      if (session?.user) {
-        await ensureSupabaseProfile(session.user);
-      } else {
-        clearLegacyLocalSession();
-        setUser(null);
-      }
+        if (isCurrent()) setIsLoading(false);
+      }, 0);
     });
 
     return () => {
       active = false;
+      clearTimeout(syncTimer);
       subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    const userId = user?.id;
+    if (!userId) return;
+    let active = true;
+    async function registerMessagingKey(id: string) {
+      const keys = await getOrCreateDeviceKeyPair(id);
+      if (!active) return;
+      const { error } = await supabase.from('profiles').update({ public_key: keys.publicKey })
+        .eq('id', id).or('public_key.is.null,public_key.eq.');
+      if (error) throw error;
+    }
+    void registerMessagingKey(userId).catch(() => console.warn('Could not register the messaging key.'));
+    return () => { active = false; };
+  }, [user?.id]);
 
   // 1. Real-time Unique Username Checker (Supabase public.profiles)
   const checkUsernameAvailability = async (
@@ -383,9 +402,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
-      await ensureSupabaseProfile(authData.user);
+      const profile = await ensureSupabaseProfile(authData.user);
       setIsLoading(false);
-      return { success: true };
+      return profile
+        ? { success: true }
+        : { success: false, error: 'Signed in, but the profile could not be loaded. Please try again.' };
     } catch (e: any) {
       setIsLoading(false);
       return { success: false, error: e?.message || 'Login failed. Please try again.' };

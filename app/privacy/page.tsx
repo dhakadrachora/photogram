@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { Shield, Lock, EyeOff, Server, ArrowLeft } from 'lucide-react';
 
 export const metadata = {
-  title: 'Privacy Policy & Zero-Knowledge Security',
-  description: 'Understand how Photogram protects user data with Zero-Knowledge End-to-End Encryption.',
+  title: 'Privacy and Security',
+  description: 'Learn how Photogram handles messages, photos, and account data.',
 };
 
 export default function PrivacyPage() {
@@ -21,7 +21,7 @@ export default function PrivacyPage() {
         </div>
         <div>
           <h1 className="text-2xl font-bold">Privacy Policy &amp; Security Model</h1>
-          <p className="text-xs text-neutral-400">Zero-Knowledge Architecture • No Admin Access</p>
+          <p className="text-xs text-neutral-400">How Photogram handles your data</p>
         </div>
       </div>
 
@@ -29,13 +29,12 @@ export default function PrivacyPage() {
         <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-2">
           <div className="flex items-center gap-2 text-emerald-400 font-semibold text-sm">
             <Lock className="w-4 h-4" />
-            <span>1. Zero-Knowledge Direct Messaging (E2EE)</span>
+            <span>1. Direct messages</span>
           </div>
           <p>
-            Photogram implements a zero-knowledge communication model. Private direct messages are encrypted
-            directly on your device using client-side Web Crypto algorithms (ECDH + AES-GCM 256).
-            The private key stays strictly in your browser and is never transmitted to our servers.
-            Even database administrators cannot view or decipher the contents of your messages.
+            New direct-message text is encrypted in the browser using device keys. Clearing browser data or
+            switching devices can prevent access to encrypted messages. Older messages may use a legacy format.
+            Media attachments are stored separately and people with the media link can open them.
           </p>
         </div>
 

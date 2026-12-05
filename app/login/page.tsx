@@ -680,43 +680,19 @@ function LoginFormContent() {
               )}
             </div>
 
-            {/* App Store Links */}
-            <div className="pt-2 text-center text-xs text-neutral-400">
-              <p className="mb-2.5">Get the app.</p>
-              <div className="flex items-center justify-center gap-2">
-                <div className="px-3 py-1.5 rounded-md bg-[#121212] border border-[#262626] text-[11px] font-semibold text-white hover:bg-neutral-800 transition-colors cursor-pointer">
-                  Google Play
-                </div>
-                <div className="px-3 py-1.5 rounded-md bg-[#121212] border border-[#262626] text-[11px] font-semibold text-white hover:bg-neutral-800 transition-colors cursor-pointer">
-                  App Store
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </div>
 
-      {/* Instagram Official Footer */}
       <footer className="w-full max-w-4xl pt-8 pb-4 text-[11px] text-neutral-500 flex flex-col items-center gap-3">
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
           <Link href="/about" className="hover:underline">About</Link>
-          <Link href="/privacy" className="hover:underline text-emerald-400 font-semibold">Privacy (Zero-Knowledge)</Link>
+          <Link href="/privacy" className="hover:underline">Privacy</Link>
           <Link href="/terms" className="hover:underline">Terms</Link>
-          <span className="hover:underline cursor-pointer">Help</span>
-          <span className="hover:underline cursor-pointer">API</span>
-          <span className="hover:underline cursor-pointer">Locations</span>
-          <span className="hover:underline cursor-pointer">Photogram Lite</span>
-          <span className="hover:underline cursor-pointer">Threads</span>
-          <span className="hover:underline cursor-pointer">Meta Verified</span>
         </div>
 
         <div className="flex items-center gap-4 text-neutral-500">
-          <select className="bg-transparent border-none text-[11px] outline-none cursor-pointer">
-            <option value="en" className="bg-neutral-900 text-white">English</option>
-            <option value="hi" className="bg-neutral-900 text-white">हिन्दी</option>
-            <option value="es" className="bg-neutral-900 text-white">Español</option>
-          </select>
-          <span>© 2026 Photogram from Meta</span>
+          <span>© {new Date().getFullYear()} Photogram</span>
         </div>
       </footer>
     </div>
