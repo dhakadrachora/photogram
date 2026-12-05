@@ -75,12 +75,6 @@ const PERMISSION_ITEMS: {
     emoji: '🗂️',
   },
   {
-    key: 'allow_photo_stories',
-    title: 'Photo Stories',
-    desc: '24-hour expiring photo stories',
-    emoji: '🌅',
-  },
-  {
     key: 'allow_chat_images',
     title: 'Chat Image Sharing',
     desc: 'Photo attachments in direct messages',

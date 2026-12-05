@@ -58,7 +58,7 @@ export default function PrivacyPage() {
           <p>
             All network communication takes place over HTTPS/TLS 1.3 encryption. Public images and videos are
             delivered via high-speed global Content Delivery Networks with auto-compression. You have the right
-            at any time to delete any post, story, or your entire account.
+            at any time to delete any post or your entire account.
           </p>
         </div>
       </div>

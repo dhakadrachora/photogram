@@ -5,11 +5,11 @@ import Providers from './providers';
 export const metadata: Metadata = {
   metadataBase: new URL('https://photogramweb.online'),
   title: {
-    default: 'Photogram • Photos, Visual Stories & Fast Direct Chat',
+    default: 'Photogram • Photos & Fast Direct Chat',
     template: '%s | Photogram',
   },
   description:
-    'Experience Photogram – A modern, lightweight visual social media web app. Share HD photos, 24-hour visual stories, explore trending creators, and chat with friends in real-time.',
+    'Experience Photogram – A modern, lightweight visual social media web app. Share HD photos, explore trending creators, and chat with friends in real-time.',
   applicationName: 'Photogram',
   authors: [{ name: 'Photogram Team', url: 'https://photogramweb.online' }],
   generator: 'Next.js',
@@ -18,7 +18,6 @@ export const metadata: Metadata = {
     'photogramweb.online',
     'social media app',
     'photo sharing web app',
-    'visual stories',
     'direct chat',
     'instagram alternative',
     'free photo sharing',
@@ -37,7 +36,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Photogram • Capture, Share & Connect',
     description:
-      'Fast, modern, visual social web app. Share your moments with photo posts, 24h stories, and real-time private messages.',
+      'Fast, modern, visual social web app. Share your moments with photo posts and real-time private messages.',
     url: 'https://photogramweb.online',
     siteName: 'Photogram',
     images: [
@@ -53,7 +52,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Photogram • Photos & Visual Stories',
+    title: 'Photogram • Photos & Direct Chat',
     description:
       'Fast, modern visual photo-sharing web app. Connect with friends and explore creative community photos on Photogram.',
     images: ['/app-logo.png'],
@@ -100,7 +99,7 @@ const jsonLd = {
   name: 'Photogram',
   url: 'https://photogramweb.online',
   description:
-    'A fast, responsive visual social media web application. Share HD photos, multi-image carousels, 24h stories, and chat instantly with friends.',
+    'A fast, responsive visual social media web application. Share HD photos, multi-image carousels, and chat instantly with friends.',
   applicationCategory: 'SocialNetworkingApplication',
   operatingSystem: 'All (Web, Android, iOS, Windows, macOS)',
   offers: {

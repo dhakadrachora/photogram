@@ -46,17 +46,6 @@ export interface Post {
   created_at: string;
 }
 
-export interface Story {
-  id: string;
-  user_id: string;
-  user: Profile;
-  media_url: string;
-  caption?: string;
-  created_at?: string;
-  expires_at?: string;
-  is_seen?: boolean;
-}
-
 export interface Message {
   id: string;
   sender_id: string;

@@ -281,7 +281,7 @@ export default function SettingsPage() {
                 <p className="text-xs text-neutral-400 mt-1">See how Photogram handles your posts and messages.</p>
               </div>
               <div className="space-y-3 rounded-2xl border border-neutral-800 bg-neutral-900 p-5">
-                <p className="text-sm text-neutral-200">Published photos and stories are visible to other Photogram users. Only share media you want them to see.</p>
+                <p className="text-sm text-neutral-200">Published photos are visible to other Photogram users. Only share media you want them to see.</p>
                 <Link href="/privacy" className="inline-block text-xs font-semibold text-sky-400 hover:underline">Read the privacy policy</Link>
               </div>
             </div>

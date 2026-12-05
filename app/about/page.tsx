@@ -42,7 +42,7 @@ export default function AboutPage() {
           <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-1.5">
             <Sparkles className="w-5 h-5 text-[#0095f6]" />
             <h4 className="font-bold text-white text-xs">Pure Photography</h4>
-            <p className="text-[11px] text-neutral-400">High-fidelity photo carousels, 24h stories, and creator discovery.</p>
+            <p className="text-[11px] text-neutral-400">High-fidelity photo carousels and creator discovery.</p>
           </div>
 
           <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-1.5">

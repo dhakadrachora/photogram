@@ -406,7 +406,7 @@ function LoginFormContent() {
                   </div>
 
                   <p className="text-sm font-semibold text-neutral-400 text-center mb-4 leading-snug">
-                    Sign up to see photos and visual stories from your friends.
+                    Sign up to see photos from your friends.
                   </p>
 
                   {error && (

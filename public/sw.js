@@ -3,7 +3,7 @@
 // Fully Compliant with PWABuilder Offline, Sync & Push Standards
 // ============================================================
 
-const CACHE_NAME = 'photogram-pwa-v6';
+const CACHE_NAME = 'photogram-pwa-v7';
 const OFFLINE_URL = '/offline.html';
 
 // Public assets used by the offline fallback
@@ -90,7 +90,7 @@ self.addEventListener('fetch', (event) => {
         return fetch(request).then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const copy = networkResponse.clone();
-            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {}));
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => { }));
           }
           return networkResponse;
         });
@@ -111,7 +111,7 @@ self.addEventListener('sync', (event) => {
 
 // 5. PERIODIC BACKGROUND SYNC (PWABuilder "Periodic Sync")
 self.addEventListener('periodicsync', (event) => {
-  if (event.tag === 'get-latest-stories') {
+  if (event.tag === 'get-latest-posts') {
     event.waitUntil(Promise.resolve());
   }
 });

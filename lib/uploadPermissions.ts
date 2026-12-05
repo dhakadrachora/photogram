@@ -3,7 +3,6 @@ export interface UploadPermissions {
   allow_profile_photos: boolean;
   allow_image_posts: boolean;
   allow_carousel_images: boolean;
-  allow_photo_stories: boolean;
   allow_chat_images: boolean;
 }
 
@@ -13,7 +12,6 @@ export const DEFAULT_UPLOAD_PERMISSIONS: UploadPermissions = {
   allow_profile_photos: true,
   allow_image_posts: true,
   allow_carousel_images: true,
-  allow_photo_stories: true,
   allow_chat_images: true,
 };
 

@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { Bookmark, Compass, ImageIcon } from 'lucide-react';
 import { usePosts } from '@/context/PostsContext';
 import { PostCard } from '@/components/feed/PostCard';
-import { StoriesBar } from '@/components/feed/StoriesBar';
 import { SuggestionsSidebar } from '@/components/feed/SuggestionsSidebar';
 
 export default function HomePage() {
@@ -40,8 +39,6 @@ export default function HomePage() {
             Explore
           </Link>
         </header>
-
-        <StoriesBar />
 
         <div className="my-4 flex gap-2 border-b border-white/10 pb-3" role="group" aria-label="Choose feed">
           {(['latest', 'following', 'saved'] as const).map((option) => (
