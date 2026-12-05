@@ -19,9 +19,21 @@ export function StoriesBar() {
   const [selectedStoryIndex, setSelectedStoryIndex] = useState<number | null>(null);
   const [isUploadingStory, setIsUploadingStory] = useState(false);
 
-  // Load real active 24h stories from Supabase
+  const [storyError, setStoryError] = useState('');
+
   const loadLiveStories = useCallback(async () => {
     if (!isSupabaseConfigured()) {
+      let story: Story | null = null;
+      if (user) {
+        const key = `photogram_story_${user.id}`;
+        try {
+          const raw = localStorage.getItem(key);
+          const cached: Story | null = raw ? JSON.parse(raw) : null;
+          if (cached?.expires_at && Date.parse(cached.expires_at) > Date.now()) story = cached;
+          else if (raw) localStorage.removeItem(key);
+        } catch {}
+      }
+      setUserStory(story);
       return;
     }
 
@@ -65,6 +77,7 @@ export function StoriesBar() {
               is_verified: false,
             },
             media_url: row.media_url,
+            media_type: row.media_type,
             caption: row.caption || '',
             created_at: row.created_at,
             expires_at: row.expires_at,
@@ -79,9 +92,7 @@ export function StoriesBar() {
           }
         });
 
-        if (currentUserStory) {
-          setUserStory(currentUserStory);
-        }
+        setUserStory(currentUserStory);
         setCommunityStories(otherStoriesList);
         return;
       }
@@ -89,24 +100,6 @@ export function StoriesBar() {
       console.warn('Could not fetch Supabase stories:', e);
     }
 
-    // Fallback to local storage for current user if offline
-    if (user) {
-      try {
-        const userKey = user.id || user.username;
-        const raw = localStorage.getItem(`photogram_story_${userKey}`);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (new Date(parsed.expires_at).getTime() > Date.now()) {
-            setUserStory(parsed);
-          } else {
-            localStorage.removeItem(`photogram_story_${userKey}`);
-            setUserStory(null);
-          }
-        }
-      } catch {
-        setUserStory(null);
-      }
-    }
   }, [user]);
 
   useEffect(() => {
@@ -146,6 +139,7 @@ export function StoriesBar() {
       return;
     }
 
+    setStoryError('');
     setIsUploadingStory(true);
     try {
       let mediaUrl = '';
@@ -158,25 +152,28 @@ export function StoriesBar() {
         throw new Error('Upload failed');
       }
 
-      // Insert directly into Supabase 'stories' table
       let storyId = `story_${Date.now()}`;
-      const expiresAt = new Date(Date.now() + 86400000).toISOString();
+      let createdAt = new Date().toISOString();
+      let expiresAt = new Date(Date.now() + 86400000).toISOString();
+      const mediaType = isVid ? 'video' : 'image';
+      const caption = isVid ? 'Visual video story ✨' : 'My 24-hour visual story ✨';
 
-      if (isSupabaseConfigured() && user.id && user.id !== 'usr_me') {
+      if (isSupabaseConfigured()) {
+        if (!mediaUrl.startsWith('https://')) throw new Error('Could not save the story media online.');
         const { data: storyRow, error: storyErr } = await supabase
           .from('stories')
           .insert({
             user_id: user.id,
             media_url: mediaUrl,
-            media_type: isVid ? 'video' : 'image',
-            caption: isVid ? 'Visual video story ✨' : 'My 24-hour visual story ✨',
+            media_type: mediaType,
+            caption,
           })
           .select('id, created_at, expires_at')
           .single();
-
-        if (!storyErr && storyRow) {
-          storyId = storyRow.id;
-        }
+        if (storyErr || !storyRow) throw new Error('Could not publish your story.');
+        storyId = storyRow.id;
+        createdAt = storyRow.created_at;
+        expiresAt = storyRow.expires_at;
       }
 
       const newStory: Story = {
@@ -190,16 +187,18 @@ export function StoriesBar() {
           is_verified: !!user.is_verified,
         },
         media_url: mediaUrl,
-        caption: isVid ? 'Visual video story ✨' : 'My 24-hour visual story ✨',
-        created_at: new Date().toISOString(),
+        media_type: mediaType,
+        caption,
+        created_at: createdAt,
         expires_at: expiresAt,
       };
 
+      if (!isSupabaseConfigured()) {
+        localStorage.setItem(`photogram_story_${user.id}`, JSON.stringify(newStory));
+      }
       setUserStory(newStory);
-      const userKey = user.id || user.username;
-      localStorage.setItem(`photogram_story_${userKey}`, JSON.stringify(newStory));
     } catch (err) {
-      console.warn('Story upload error:', err);
+      setStoryError(err instanceof Error ? err.message : 'Could not publish your story.');
     } finally {
       setIsUploadingStory(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -308,6 +307,8 @@ export function StoriesBar() {
           );
         })}
       </div>
+
+      {storyError && <p role="alert" className="px-2 pt-2 text-xs text-rose-300">{storyError}</p>}
 
       {/* Story Viewer Modal */}
       {selectedStoryIndex !== null && (

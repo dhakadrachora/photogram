@@ -281,7 +281,7 @@ export function StoryViewerModal({
         <div className="relative w-full h-full bg-black flex items-center justify-center">
           {currentStory.media_url?.includes('.mp4') ||
           currentStory.media_url?.startsWith('data:video') ||
-          (currentStory as any).media_type === 'video' ? (
+          currentStory.media_type === 'video' ? (
             <video
               src={currentStory.media_url}
               autoPlay

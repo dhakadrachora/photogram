@@ -51,6 +51,7 @@ export interface Story {
   user_id: string;
   user: Profile;
   media_url: string;
+  media_type?: 'image' | 'video';
   caption?: string;
   created_at?: string;
   expires_at?: string;
