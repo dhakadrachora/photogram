@@ -4,53 +4,34 @@ import React, { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import {
   X,
-  UploadCloud,
   Check,
   MapPin,
   Image as ImageIcon,
   Loader2,
   ChevronLeft,
   ChevronRight,
-  Film,
   AlertCircle,
   ShieldCheck,
-  Link as LinkIcon,
-  Play,
-  Hash,
 } from 'lucide-react';
 import { uploadToCloudinary, validateFreeTierMedia } from '@/lib/cloudinary';
 import { usePosts } from '@/context/PostsContext';
 import { useAuth } from '@/context/AuthContext';
 import { PostMedia } from '@/lib/types';
-import { parseVideoUrl } from '@/lib/video';
 import { isSupabaseConfigured } from '@/lib/supabase';
-import { getUploadPermissions, UploadPermissions } from '@/lib/uploadPermissions';
 
 interface CreateModalProps {
   isOpen: boolean;
   onClose: () => void;
-  defaultMode?: 'photo' | 'video_link';
 }
 
-export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateModalProps) {
+export function CreateModal({ isOpen, onClose }: CreateModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { createPost } = usePosts();
   const { user, updateProfile } = useAuth();
 
-  const videoCategory = defaultMode === 'video_link' ? 'allow_reels_uploads' : 'allow_video_posts';
-  const [activeTab, setActiveTab] = useState<'photo' | 'video_link'>(defaultMode);
-  const [permissions, setPermissions] = useState<UploadPermissions>(getUploadPermissions());
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [previewUrls, setPreviewUrls] = useState<{ url: string; isVideo: boolean }[]>([]);
+  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [activePreviewIdx, setActivePreviewIdx] = useState(0);
-
-  // Video Link State (Zero Storage Reels)
-  const [videoLinkInput, setVideoLinkInput] = useState('');
-  const [parsedVideo, setParsedVideo] = useState<{
-    isYouTube: boolean;
-    embedUrl: string;
-    directUrl: string;
-  } | null>(null);
 
   const [caption, setCaption] = useState('');
   const [location, setLocation] = useState('');
@@ -59,30 +40,7 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
   const [isDone, setIsDone] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    setPermissions(getUploadPermissions());
-    const handlePermChange = (e: any) => {
-      if (e?.detail) setPermissions(e.detail);
-    };
-    window.addEventListener('photogram_permissions_changed', handlePermChange);
-    return () => window.removeEventListener('photogram_permissions_changed', handlePermChange);
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (defaultMode) setActiveTab(defaultMode);
-  }, [defaultMode, isOpen]);
-
-  // Handle URL change for video link embed
-  const handleVideoLinkChange = (value: string) => {
-    setVideoLinkInput(value);
-    setErrorMessage(null);
-    if (!value.trim()) {
-      setParsedVideo(null);
-      return;
-    }
-    const parsed = parseVideoUrl(value);
-    setParsedVideo(parsed);
-  };
+  useEffect(() => () => previewUrls.forEach((url) => URL.revokeObjectURL(url)), [previewUrls]);
 
   if (!isOpen) return null;
 
@@ -92,34 +50,17 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
 
     const filesArray = Array.from(filesList);
 
-    const containsVideo = filesArray.some((file) => file.type.startsWith('video'));
-    if (containsVideo && filesArray.length !== 1) {
-      setErrorMessage('Choose one video or a carousel of photos.');
-      return;
-    }
-
-    // Validate each file
-    for (const f of filesArray) {
-      const isVid = f.type.startsWith('video');
-      const cat = isVid
-        ? videoCategory
-        : filesArray.length > 1
-        ? 'allow_carousel_images'
-        : 'allow_image_posts';
-
-      const check = validateFreeTierMedia(f, cat);
+    const category = filesArray.length > 1 ? 'allow_carousel_images' : 'allow_image_posts';
+    for (const file of filesArray) {
+      const check = validateFreeTierMedia(file, category);
       if (!check.valid) {
-        setErrorMessage(check.error || 'File exceeds upload policy.');
+        setErrorMessage(check.error || 'This photo could not be uploaded.');
         return;
       }
     }
 
     setSelectedFiles(filesArray);
-    const previews = filesArray.map((f) => ({
-      url: URL.createObjectURL(f),
-      isVideo: f.type.startsWith('video'),
-    }));
-    setPreviewUrls(previews);
+    setPreviewUrls(filesArray.map((file) => URL.createObjectURL(file)));
     setActivePreviewIdx(0);
   };
 
@@ -146,61 +87,21 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
       if (!user) throw new Error('Sign in to publish a post.');
       const mediaList: PostMedia[] = [];
 
-      // =========================================================
-      // CASE A: ZERO-STORAGE VIDEO / REEL LINK EMBED
-      // =========================================================
-      if (activeTab === 'video_link') {
-        if (!videoLinkInput.trim() || !parsedVideo) {
-          setErrorMessage('Please enter a valid YouTube Shorts or video link.');
-          setIsSubmitting(false);
-          return;
+      if (!selectedFiles.length) throw new Error('Please select a photo to share.');
+      const category = selectedFiles.length > 1 ? 'allow_carousel_images' : 'allow_image_posts';
+      for (const [index, file] of selectedFiles.entries()) {
+        const result = await uploadToCloudinary(file, (percent) => {
+          setUploadProgress(Math.round((index * 100 + percent) / selectedFiles.length));
+        }, category);
+        if (isSupabaseConfigured() && !result.secure_url.startsWith('https://')) {
+          throw new Error('Could not save the photo online. Please try again.');
         }
-
         mediaList.push({
-          id: `m_${Date.now()}_0`,
-          media_url: parsedVideo.directUrl,
-          media_type: 'video',
-          display_order: 0,
+          id: `m_${Date.now()}_${index}`,
+          media_url: result.secure_url,
+          media_type: 'image',
+          display_order: index,
         });
-      }
-      // =========================================================
-      // CASE B: CLIENT-COMPRESSED WEBP PHOTO UPLOADS (< 150KB)
-      // =========================================================
-      else {
-        if (selectedFiles.length === 0 && previewUrls.length === 0) {
-          setErrorMessage('Please select a photo to share.');
-          setIsSubmitting(false);
-          return;
-        }
-
-        for (let i = 0; i < selectedFiles.length; i++) {
-          const file = selectedFiles[i];
-          const res = await uploadToCloudinary(file, (percent) => {
-            const totalProgress = Math.round(((i * 100) + percent) / selectedFiles.length);
-            setUploadProgress(totalProgress);
-          }, file.type.startsWith('video') ? videoCategory : undefined);
-          if (isSupabaseConfigured() && !res.secure_url.startsWith('https://')) {
-            throw new Error('Could not save the media online. Please try again.');
-          }
-
-          mediaList.push({
-            id: `m_${Date.now()}_${i}`,
-            media_url: res.secure_url,
-            media_type: res.resource_type,
-            display_order: i,
-          });
-        }
-
-        if (mediaList.length === 0 && previewUrls.length > 0) {
-          previewUrls.forEach((p, idx) => {
-            mediaList.push({
-              id: `m_${Date.now()}_${idx}`,
-              media_url: p.url,
-              media_type: p.isVideo ? 'video' : 'image',
-              display_order: idx,
-            });
-          });
-        }
       }
 
       await createPost({
@@ -233,8 +134,6 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
     setSelectedFiles([]);
     setPreviewUrls([]);
     setActivePreviewIdx(0);
-    setVideoLinkInput('');
-    setParsedVideo(null);
     setCaption('');
     setLocation('');
     setIsDone(false);
@@ -242,7 +141,7 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
     setErrorMessage(null);
   };
 
-  const POPULAR_TAGS = ['photogram', 'reels', 'photography', 'trending', 'lifestyle', 'viral'];
+  const POPULAR_TAGS = ['photogram', 'photography', 'trending', 'lifestyle', 'viral'];
 
   return (
     <div
@@ -253,35 +152,9 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
         className="relative w-full max-w-lg bg-[#262626] border border-neutral-700 rounded-2xl overflow-hidden shadow-2xl flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header with Mode Tabs */}
+        {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-700 bg-neutral-900">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab('photo')}
-              className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
-                activeTab === 'photo'
-                  ? 'bg-white text-black'
-                  : 'text-neutral-400 hover:text-white'
-              }`}
-            >
-              <ImageIcon className="w-3.5 h-3.5" />
-              <span>Upload Photo or Video</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('video_link')}
-              className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
-                activeTab === 'video_link'
-                  ? 'bg-[#0095f6] text-white'
-                  : 'text-neutral-400 hover:text-white'
-              }`}
-            >
-              <Film className="w-3.5 h-3.5" />
-              <span>Add Video Link</span>
-            </button>
-          </div>
+          <h2 className="text-sm font-semibold text-white">Create photo post</h2>
 
           <button
             onClick={onClose}
@@ -309,120 +182,7 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
               <h3 className="text-lg font-bold text-white">Post Live on Photogram!</h3>
               <p className="text-xs text-neutral-400 mt-1">Your content is now visible to all creators.</p>
             </div>
-          ) : activeTab === 'video_link' ? (
-            /* ================================================== */
-            /* ZERO STORAGE VIDEO REEL / YOUTUBE SHORTS FORM      */
-            /* ================================================== */
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="p-3 bg-neutral-900/70 border border-neutral-800 rounded-xl">
-                <div className="flex items-center gap-2 mb-2">
-                  <Film className="w-4 h-4 text-[#0095f6]" />
-                  <span className="text-xs font-semibold text-white">
-                    Paste YouTube Shorts or Video Link
-                  </span>
-                  <span className="text-[10px] bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full font-bold ml-auto">
-                    Zero Storage
-                  </span>
-                </div>
-                <div className="relative">
-                  <LinkIcon className="w-4 h-4 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="url"
-                    value={videoLinkInput}
-                    onChange={(e) => handleVideoLinkChange(e.target.value)}
-                    placeholder="https://youtube.com/shorts/... or https://youtu.be/..."
-                    className="w-full pl-9 pr-3 py-2.5 bg-neutral-950 border border-neutral-700 rounded-lg text-xs text-white placeholder-neutral-500 outline-none focus:border-[#0095f6]"
-                  />
-                </div>
-                <p className="text-[11px] text-neutral-400 mt-1.5">
-                  Plays in 9:16 full-screen Reel format on Photogram without consuming your storage!
-                </p>
-              </div>
-
-              {/* Video Embed Live Preview */}
-              {parsedVideo && (
-                <div className="relative w-full aspect-[9/14] max-h-[280px] bg-black rounded-xl overflow-hidden border border-neutral-700 mx-auto">
-                  {parsedVideo.isYouTube ? (
-                    <iframe
-                      src={parsedVideo.embedUrl}
-                      className="w-full h-full border-0"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                    />
-                  ) : (
-                    <video
-                      src={parsedVideo.directUrl}
-                      controls
-                      className="w-full h-full object-contain"
-                    />
-                  )}
-                </div>
-              )}
-
-              {/* Caption & Hashtags */}
-              <div>
-                <textarea
-                  value={caption}
-                  onChange={(e) => setCaption(e.target.value)}
-                  placeholder="Write a caption with #hashtags and @mentions..."
-                  rows={2}
-                  className="w-full bg-neutral-900 border border-neutral-700 rounded-xl p-3 text-xs text-white placeholder-neutral-500 outline-none focus:border-[#0095f6] resize-none"
-                />
-                <div className="flex flex-wrap gap-1 mt-1.5">
-                  {POPULAR_TAGS.map((tag) => (
-                    <button
-                      type="button"
-                      key={tag}
-                      onClick={() => addHashtag(tag)}
-                      className="text-[10px] px-2 py-0.5 rounded-md bg-neutral-800 hover:bg-neutral-700 text-neutral-300 cursor-pointer"
-                    >
-                      #{tag}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Location Input */}
-              <div className="flex items-center gap-2 bg-neutral-900 border border-neutral-700 rounded-xl px-3 py-2">
-                <MapPin className="w-4 h-4 text-neutral-400 shrink-0" />
-                <input
-                  type="text"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  placeholder="Add location (e.g. Mumbai, Goa)"
-                  className="w-full bg-transparent text-xs text-white placeholder-neutral-500 outline-none"
-                />
-              </div>
-
-              {/* Actions */}
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-xs font-semibold text-white rounded-lg transition-colors cursor-pointer"
-                >
-                  Clear
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting || !parsedVideo}
-                  className="px-5 py-2 bg-[#0095f6] hover:bg-sky-500 disabled:opacity-50 text-xs font-semibold text-white rounded-lg transition-colors cursor-pointer flex items-center gap-1.5"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Publishing...</span>
-                    </>
-                  ) : (
-                    <span>Share Reel</span>
-                  )}
-                </button>
-              </div>
-            </form>
           ) : previewUrls.length === 0 ? (
-            /* ================================================== */
-            /* PHOTO UPLOAD DROP AREA (SMART 150KB WEBP COMPRESSION)*/
-            /* ================================================== */
             <div
               onDragOver={(e) => e.preventDefault()}
               onDrop={handleDrop}
@@ -434,10 +194,10 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
               </div>
 
               <h4 className="text-sm font-semibold text-white mb-1">
-                Select photos or a video
+                Select photos
               </h4>
               <p className="text-xs text-neutral-400 mb-2 max-w-xs leading-relaxed">
-                Choose a photo carousel or one video up to 15 MB.
+                Choose one photo or several for a carousel.
               </p>
               <span className="text-[10px] text-emerald-400 font-medium mb-4 flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5" />
@@ -455,7 +215,7 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
                 ref={fileInputRef}
                 type="file"
                 multiple
-                accept="image/*,video/mp4,video/webm,video/quicktime"
+                accept="image/*"
                 onChange={handleFileChange}
                 className="hidden"
               />
@@ -465,7 +225,7 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="relative aspect-square max-h-[300px] w-full rounded-xl overflow-hidden bg-black border border-neutral-700 mx-auto">
                 <Image
-                  src={previewUrls[activePreviewIdx]?.url || ''}
+                  src={previewUrls[activePreviewIdx] || ''}
                   alt="Upload preview"
                   fill
                   className="object-contain"
@@ -574,7 +334,7 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
                       <span>Optimizing...</span>
                     </>
                   ) : (
-                    <span>Upload Photo or Video</span>
+                    <span>Upload photos</span>
                   )}
                 </button>
               </div>

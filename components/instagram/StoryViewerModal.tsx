@@ -293,30 +293,14 @@ export function StoryViewerModal({
           </div>
         </div>
 
-        {/* Story Media (Image or Video) */}
         <div className="relative w-full h-full bg-black flex items-center justify-center">
-          {currentStory.media_url?.includes('.mp4') ||
-          currentStory.media_url?.startsWith('data:video') ||
-          (currentStory as any).media_type === 'video' ? (
-            <video
-              src={currentStory.media_url}
-              autoPlay
-              playsInline
-              loop
-              muted
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <Image
-              src={currentStory.media_url}
-              alt={currentStory.caption || 'Story'}
-              fill
-              priority
-              className="object-cover"
-            />
-          )}
-
-          {/* Left/Right Tap Areas */}
+          <Image
+            src={currentStory.media_url}
+            alt={currentStory.caption || 'Story photo'}
+            fill
+            priority
+            className="object-cover"
+          />
           <div
             className="absolute left-0 top-16 bottom-20 w-1/3 z-20 cursor-pointer"
             onClick={handlePrev}

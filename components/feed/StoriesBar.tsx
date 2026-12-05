@@ -45,6 +45,7 @@ export function StoriesBar() {
             is_verified
           )
         `)
+        .eq('media_type', 'image')
         .gt('expires_at', nowIso)
         .order('created_at', { ascending: false });
 
@@ -53,6 +54,7 @@ export function StoriesBar() {
         const otherStoriesList: Story[] = [];
 
         data.forEach((row: any) => {
+          if (row.media_type !== 'image') return;
           const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
           const storyItem: Story = {
             id: row.id,
@@ -79,9 +81,7 @@ export function StoriesBar() {
           }
         });
 
-        if (currentUserStory) {
-          setUserStory(currentUserStory);
-        }
+        setUserStory(currentUserStory);
         setCommunityStories(otherStoriesList);
         return;
       }
@@ -117,8 +117,7 @@ export function StoriesBar() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
-    const isVid = file.type.startsWith('video');
-    const cat = isVid ? 'allow_video_stories' : 'allow_photo_stories';
+    const cat = 'allow_photo_stories';
 
     const check = checkUploadPermission(cat, file);
     if (!check.allowed) {
@@ -149,8 +148,8 @@ export function StoriesBar() {
         .insert({
           user_id: user.id,
           media_url: mediaUrl,
-          media_type: isVid ? 'video' : 'image',
-          caption: isVid ? 'Visual video story ✨' : 'My 24-hour visual story ✨',
+          media_type: 'image',
+          caption: 'My 24-hour photo story',
         })
         .select('id, created_at, expires_at')
         .single();
@@ -170,7 +169,7 @@ export function StoriesBar() {
           is_verified: !!user.is_verified,
         },
         media_url: mediaUrl,
-        caption: isVid ? 'Visual video story ✨' : 'My 24-hour visual story ✨',
+        caption: 'My 24-hour photo story',
         created_at: storyRow.created_at,
         expires_at: storyRow.expires_at,
       };
@@ -198,7 +197,7 @@ export function StoriesBar() {
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*,video/*"
+        accept="image/*"
         onChange={handleStoryFileChange}
         className="hidden"
       />

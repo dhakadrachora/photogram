@@ -57,20 +57,6 @@ export interface Story {
   is_seen?: boolean;
 }
 
-export interface Reel {
-  id: string;
-  user_id: string;
-  user: Profile;
-  video_url: string;
-  thumbnail_url?: string;
-  caption: string;
-  likes_count: number;
-  comments_count: number;
-  has_liked?: boolean;
-  has_saved?: boolean;
-  created_at: string;
-}
-
 export interface Message {
   id: string;
   sender_id: string;

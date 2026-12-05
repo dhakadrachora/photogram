@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Home, Compass, Film, PlusSquare, MessageCircle } from 'lucide-react';
+import { Home, Compass, PlusSquare, MessageCircle } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
 interface MobileBottomNavProps {
@@ -31,15 +31,6 @@ export function MobileBottomNav({ onOpenCreate }: MobileBottomNavProps) {
         <Compass
           className={`w-6 h-6 ${
             pathname === '/explore' ? 'stroke-[2.8]' : 'stroke-[1.8] opacity-70'
-          }`}
-        />
-      </Link>
-
-      {/* 3. Reels */}
-      <Link href="/reels" className="p-2 text-white dark:text-white light:text-black">
-        <Film
-          className={`w-6 h-6 ${
-            pathname === '/reels' ? 'stroke-[2.8]' : 'stroke-[1.8] opacity-70'
           }`}
         />
       </Link>

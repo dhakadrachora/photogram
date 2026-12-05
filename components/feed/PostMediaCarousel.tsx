@@ -4,7 +4,6 @@ import React from 'react';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { PostMedia } from '@/lib/types';
-import { parseVideoUrl } from '@/lib/video';
 
 interface PostMediaCarouselProps {
   media: PostMedia[];
@@ -25,26 +24,11 @@ export function PostMediaCarousel({
 }: PostMediaCarouselProps) {
   const current = media[activeIndex] || media[0];
 
-  const video = current?.media_type === 'video' ? parseVideoUrl(current.media_url) : null;
-
   return (
     <div
       className="relative aspect-square w-full bg-neutral-950 overflow-hidden cursor-pointer select-none"
       onClick={onDoubleTap}
     >
-      {current?.media_type === 'video' && (
-        video?.isYouTube ? (
-          <iframe
-            title="Post video"
-            src={video.embedUrl.replace('autoplay=1', 'autoplay=0')}
-            allow="autoplay; encrypted-media; picture-in-picture"
-            allowFullScreen
-            className="h-full w-full"
-          />
-        ) : (
-          <video src={current.media_url} controls playsInline className="h-full w-full object-contain" />
-        )
-      )}
       {current?.media_type === 'image' && (
         <Image
           src={current.media_url}

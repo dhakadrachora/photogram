@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { usePosts } from '@/context/PostsContext';
-import { Search, Heart, MessageCircle, Copy, Film, X, BadgeCheck } from 'lucide-react';
+import { Search, Heart, MessageCircle, Copy, X, BadgeCheck } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { FormattedText } from '@/components/common/FormattedText';
@@ -88,7 +88,6 @@ export default function ExplorePage() {
   const combinedPhotos = posts.flatMap((p) =>
     p.media.map((m, idx) => ({
       id: `${p.id}_${idx}`,
-      reelId: m.media_type === 'video' ? p.id : null,
       url: m.media_url,
       likes: p.likes_count,
       comments: p.comments_count,
@@ -197,16 +196,6 @@ export default function ExplorePage() {
       <div className="grid grid-cols-3 gap-1 md:gap-4">
         {filteredPhotos.map((item, index) => {
           const isFeatured = index % 10 === 2;
-
-          if (item.reelId) {
-            return (
-              <Link key={item.id} href={`/reels#${item.reelId}`} aria-label={`Watch reel by ${item.author}`}
-                className="aspect-square grid place-content-center bg-neutral-900 text-center text-white">
-                <Film className="mx-auto mb-1 size-7" />
-                <span className="text-xs">Reel</span>
-              </Link>
-            );
-          }
 
           return (
             <div

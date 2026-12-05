@@ -505,8 +505,7 @@ export default function DirectPage() {
     const file = e.target.files?.[0];
     if (!file || !activeConvId) return;
 
-    const isVid = file.type.startsWith('video');
-    const cat = isVid ? 'allow_chat_videos' : 'allow_chat_images';
+    const cat = 'allow_chat_images';
 
     const check = checkUploadPermission(cat, file);
     if (!check.allowed) {
@@ -518,7 +517,7 @@ export default function DirectPage() {
     try {
       const res = await uploadToCloudinary(file, undefined, cat);
       if (res?.secure_url) {
-        handleSendMessage(isVid ? '📹 Video' : '📷 Photo', res.secure_url);
+        await handleSendMessage('📷 Photo', res.secure_url);
       }
     } catch (err: any) {
       console.error('Chat media upload error:', err);
@@ -790,7 +789,7 @@ export default function DirectPage() {
                           : 'bg-neutral-800 text-neutral-100 rounded-bl-xs'
                       }`}
                     >
-                      {msg.media_url && (
+                      {msg.media_url && msg.text !== '📹 Video' && !/\.(?:mp4|m4v|webm|mov|ogv)(?:[?#]|$)|^data:video\//i.test(msg.media_url) && (
                         <div className="relative w-52 h-52 overflow-hidden bg-neutral-900">
                           <Image
                             src={msg.media_url}

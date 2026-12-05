@@ -139,11 +139,12 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
             user_id
           )
         `)
+        .eq('post_media.media_type', 'image')
         .order('created_at', { ascending: false });
 
       if (!error && data && version === fetchVersion.current) {
-        const formattedPosts: Post[] = data.filter((item) => item.post_media.length > 0).map((item: any) => {
-          const mediaList = (item.post_media || []).sort(
+        const formattedPosts: Post[] = data.filter((item) => item.post_media?.some((media) => media.media_type === 'image')).map((item: any) => {
+          const mediaList = item.post_media.filter((media: { media_type: string }) => media.media_type === 'image').sort(
             (a: any, b: any) => a.display_order - b.display_order
           );
           const hasLiked = viewerId
@@ -304,7 +305,9 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
 
   const createPost = async (newPostData: Omit<Post, 'id' | 'likes_count' | 'comments_count' | 'created_at'>) => {
     if (!user) throw new Error('Sign in to publish a post.');
-    if (!newPostData.media.length) throw new Error('Add a photo or video to publish.');
+    if (!newPostData.media.length || newPostData.media.some((media) => media.media_type !== 'image')) {
+      throw new Error('Add photos to publish.');
+    }
 
     if (isSupabaseConfigured()) {
       const { data, error } = await supabase.from('posts').insert({

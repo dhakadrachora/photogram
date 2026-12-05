@@ -51,7 +51,7 @@ export function EditPostModal({ post, isOpen, onClose }: EditPostModalProps) {
     setCaption((prev) => (prev ? `${prev} #${tag}` : `#${tag}`));
   };
 
-  const POPULAR_TAGS = ['photography', 'lifestyle', 'reels', 'travel', 'vibes', 'explore'];
+  const POPULAR_TAGS = ['photography', 'lifestyle', 'travel', 'vibes', 'explore'];
 
   return (
     <div

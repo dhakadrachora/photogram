@@ -20,14 +20,12 @@ import {
   UserCheck,
   UserPlus,
   X,
-  Film,
   QrCode,
   Send,
   Share2,
   BadgeCheck,
 } from 'lucide-react';
 import Image from 'next/image';
-import { uploadToCloudinary } from '@/lib/cloudinary';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { exactUsernameFilter } from '@/lib/username';
 import { Profile, Post } from '@/lib/types';
@@ -50,7 +48,7 @@ export default function UserProfilePage() {
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
   const isFollowing = profileData ? followsProfile(profileData) : false;
   const [followError, setFollowError] = useState(false);
-  const [activeTab, setActiveTab] = useState<'posts' | 'saved' | 'reels'>('posts');
+  const [activeTab, setActiveTab] = useState<'posts' | 'saved'>('posts');
 
   const [liveFollowersCount, setLiveFollowersCount] = useState<number>(0);
   const [liveFollowingCount, setLiveFollowingCount] = useState<number>(0);
@@ -182,16 +180,7 @@ export default function UserProfilePage() {
       p.user?.username?.toLowerCase() === targetUsername
   );
 
-  const targetReels = targetPosts.filter((p) =>
-    p.media?.some((m) => m.media_type === 'video')
-  );
-
-  const displayedPosts =
-    activeTab === 'reels'
-      ? targetReels
-      : activeTab === 'saved' && isOwner
-      ? savedPosts
-      : targetPosts;
+  const displayedPosts = activeTab === 'saved' && isOwner ? savedPosts : targetPosts;
 
   if (isLoadingProfile) {
     return (
@@ -376,18 +365,6 @@ export default function UserProfilePage() {
           <span>Posts</span>
         </button>
 
-        <button
-          onClick={() => setActiveTab('reels')}
-          className={`flex items-center gap-1.5 py-3.5 border-t -mt-[1px] transition-colors cursor-pointer ${
-            activeTab === 'reels'
-              ? 'border-white text-white'
-              : 'border-transparent text-neutral-500 hover:text-neutral-300'
-          }`}
-        >
-          <Film className="w-3.5 h-3.5" />
-          <span>Reels ({targetReels.length})</span>
-        </button>
-
         {isOwner && (
           <button
             onClick={() => setActiveTab('saved')}
@@ -411,7 +388,7 @@ export default function UserProfilePage() {
             <p className="text-sm font-semibold text-white">No Posts Yet</p>
             <p className="text-xs text-neutral-500">
               {isOwner
-                ? 'Share your first photo or reel to appear here.'
+                ? 'Share your first photo to appear here.'
                 : `@${profileData.username} hasn't posted anything yet.`}
             </p>
           </div>
@@ -419,7 +396,6 @@ export default function UserProfilePage() {
           <div className="grid grid-cols-3 gap-1 md:gap-4">
             {displayedPosts.map((post) => {
               const firstMedia = post.media?.[0];
-              const isVideo = firstMedia?.media_type === 'video';
 
               return (
                 <div
@@ -427,18 +403,6 @@ export default function UserProfilePage() {
                   onClick={() => setSelectedPost(post)}
                   className="relative aspect-square group cursor-pointer overflow-hidden bg-neutral-900 rounded-sm md:rounded-lg"
                 >
-                  {isVideo ? (
-                    <div className="w-full h-full relative bg-black flex items-center justify-center">
-                      <video
-                        src={firstMedia.media_url}
-                        className="w-full h-full object-cover"
-                        muted
-                      />
-                      <div className="absolute top-2 right-2 text-white drop-shadow z-10">
-                        <Film className="w-4 h-4 fill-white" />
-                      </div>
-                    </div>
-                  ) : (
                     <Image
                       src={firstMedia?.media_url || ''}
                       alt={post.caption || 'Post'}
@@ -448,7 +412,6 @@ export default function UserProfilePage() {
                       sizes="(max-width: 768px) 33vw, 290px"
                       className="object-cover transition-transform duration-300 group-hover:scale-105"
                     />
-                  )}
 
                   {/* Hover Overlay */}
                   <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-5 text-white font-semibold text-xs md:text-sm z-10">
@@ -487,21 +450,12 @@ export default function UserProfilePage() {
 
             {/* Media side */}
             <div className="relative w-full md:w-3/5 bg-black aspect-square md:aspect-auto flex items-center justify-center">
-              {selectedPost.media?.[0]?.media_type === 'video' ? (
-                <video
-                  src={selectedPost.media[0].media_url}
-                  controls
-                  autoPlay
-                  className="w-full h-full object-contain"
-                />
-              ) : (
                 <Image
                   src={selectedPost.media?.[0]?.media_url || ''}
                   alt={selectedPost.caption}
                   fill
                   className="object-contain"
                 />
-              )}
             </div>
 
             {/* Details side */}

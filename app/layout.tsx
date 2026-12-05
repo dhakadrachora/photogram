@@ -19,7 +19,6 @@ export const metadata: Metadata = {
     'social media app',
     'photo sharing web app',
     'visual stories',
-    'reels',
     'direct chat',
     'instagram alternative',
     'free photo sharing',
@@ -66,7 +65,6 @@ export const metadata: Metadata = {
     googleBot: {
       index: true,
       follow: true,
-      'max-video-preview': -1,
       'max-image-preview': 'large',
       'max-snippet': -1,
     },

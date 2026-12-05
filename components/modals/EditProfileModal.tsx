@@ -4,7 +4,7 @@ import React, { useState, useRef } from 'react';
 import Image from 'next/image';
 import { X, Upload, Camera, Check } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { uploadToCloudinary } from '@/lib/cloudinary';
+import { uploadToCloudinary, validateFreeTierMedia } from '@/lib/cloudinary';
 
 interface EditProfileModalProps {
   isOpen: boolean;
@@ -31,7 +31,14 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const check = validateFreeTierMedia(file, 'allow_profile_photos');
+    if (!check.valid) {
+      setUsernameError(check.error || 'Select a photo.');
+      e.target.value = '';
+      return;
+    }
 
+    setUsernameError(null);
     setIsUploading(true);
     try {
       // Fast FileReader preview + persistent base64 / Cloudinary upload
@@ -42,7 +49,7 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
 
         // Also upload to Cloudinary in background if available
         try {
-          const res = await uploadToCloudinary(file);
+          const res = await uploadToCloudinary(file, undefined, 'allow_profile_photos');
           if (res?.secure_url) {
             setAvatarUrl(res.secure_url);
             updateProfile({ avatar_url: res.secure_url });

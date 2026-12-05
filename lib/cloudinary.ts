@@ -9,18 +9,17 @@
  * 3. Never throws unhandled upload errors; gracefully falls back to local data URL if completely offline.
  */
 
-import { checkUploadPermission, UploadCategory } from '@/lib/uploadPermissions';
+import { checkUploadPermission, isPhotoFileType, UploadCategory } from '@/lib/uploadPermissions';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 export interface CloudinaryUploadResult {
   secure_url: string;
   public_id: string;
-  resource_type: 'image' | 'video';
+  resource_type: 'image';
   format: string;
   width: number;
   height: number;
   bytes: number;
-  duration?: number;
 }
 
 const CLOUD_NAME = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
@@ -39,7 +38,6 @@ export const isCloudinaryAvailable = Boolean(
 // Safety Limits
 export const FREE_TIER_LIMITS = {
   MAX_IMAGE_BYTES: 10 * 1024 * 1024, // 10MB input limit
-  MAX_VIDEO_BYTES: 15 * 1024 * 1024, // 15MB video limit
   TARGET_COMPRESSED_IMAGE_BYTES: 150 * 1024, // 150 KB max for Supabase storage fallback
 };
 
@@ -135,13 +133,8 @@ export function validateFreeTierMedia(
     }
   }
 
-  const isVideo = file.type.startsWith('video');
-  if (isVideo && file.size > FREE_TIER_LIMITS.MAX_VIDEO_BYTES) {
-    const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-    return {
-      valid: false,
-      error: `Video exceeds the 15 MB limit (${sizeMb} MB). Please choose a shorter clip or use a YouTube link embed.`,
-    };
+  if (!isPhotoFileType(file.type)) {
+    return { valid: false, error: 'Only photos can be uploaded.' };
   }
 
   return { valid: true };
@@ -195,7 +188,7 @@ export function getOptimizedMediaUrl(url: string): string {
 }
 
 /**
- * Upload a File (Image or Video) with Zero-Storage & Smart Fallback:
+ * Upload a photo using the configured storage provider.
  * 1. Cloudinary with WebP auto-compression if keys present.
  * 2. Supabase Storage 'media' bucket with client-side 150KB WebP compression if Cloudinary keys missing.
  * 3. Base64 Data URL if offline.
@@ -210,16 +203,13 @@ export async function uploadToCloudinary(
     throw new Error(validation.error || 'Upload restricted.');
   }
 
-  const isVideo = file.type.startsWith('video');
-  const resourceType = isVideo ? 'video' : 'image';
-
   // ==============================================================
   // STRATEGY 1: Real Cloudinary Upload (if keys exist in .env.local)
   // ==============================================================
   if (isCloudinaryAvailable && CLOUD_NAME && UPLOAD_PRESET) {
     try {
       if (onProgress) onProgress(15);
-      const url = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resourceType}/upload`;
+      const url = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`;
       const formData = new FormData();
       formData.append('file', file);
       formData.append('upload_preset', UPLOAD_PRESET);
@@ -245,12 +235,11 @@ export async function uploadToCloudinary(
               resolve({
                 secure_url: getOptimizedMediaUrl(data.secure_url),
                 public_id: data.public_id,
-                resource_type: data.resource_type,
+                resource_type: 'image',
                 format: data.format || 'webp',
                 width: data.width || 1080,
                 height: data.height || 1080,
                 bytes: data.bytes || file.size,
-                duration: data.duration,
               });
             } catch (parseErr) {
               reject(parseErr);
@@ -279,31 +268,16 @@ export async function uploadToCloudinary(
     try {
       if (onProgress) onProgress(30);
 
-      let uploadPayload: Blob | File = file;
-      const videoFormat = file.type === 'video/quicktime' ? 'mov' : file.type.split('/')[1];
-      const finalFormat = isVideo ? videoFormat : 'webp';
-      let finalWidth = 1080;
-      let finalHeight = 1080;
-
-      // Compress images down to WebP < 150KB
-      if (!isVideo) {
-        const compressed = await compressImageToWebP(file, 1280, 150 * 1024);
-        uploadPayload = compressed.blob;
-        finalWidth = compressed.width;
-        finalHeight = compressed.height;
-      }
-
+      const compressed = await compressImageToWebP(file, 1280, 150 * 1024);
       if (onProgress) onProgress(60);
-
-      const cleanFileName = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${finalFormat}`;
+      const cleanFileName = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}.webp`;
       const filePath = `${category || 'media'}/${cleanFileName}`;
-      const contentType = isVideo ? file.type : 'image/webp';
 
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('media')
-        .upload(filePath, uploadPayload, {
+        .upload(filePath, compressed.blob, {
           cacheControl: '31536000',
-          contentType: contentType,
+          contentType: 'image/webp',
           upsert: false,
         });
 
@@ -314,15 +288,15 @@ export async function uploadToCloudinary(
           .getPublicUrl(filePath);
 
         if (publicUrlData?.publicUrl) {
-          trackMediaUploadUsage(uploadPayload.size);
+          trackMediaUploadUsage(compressed.blob.size);
           return {
             secure_url: publicUrlData.publicUrl,
             public_id: filePath,
-            resource_type: resourceType,
-            format: finalFormat,
-            width: finalWidth,
-            height: finalHeight,
-            bytes: uploadPayload.size,
+            resource_type: 'image',
+            format: 'webp',
+            width: compressed.width,
+            height: compressed.height,
+            bytes: compressed.blob.size,
           };
         }
       } else if (uploadError) {
@@ -347,8 +321,8 @@ export async function uploadToCloudinary(
       resolve({
         secure_url: dataUrl,
         public_id: `offline_${Date.now()}`,
-        resource_type: resourceType,
-        format: isVideo ? 'mp4' : 'webp',
+        resource_type: 'image',
+        format: file.type.split('/')[1],
         width: 1080,
         height: 1080,
         bytes: file.size,

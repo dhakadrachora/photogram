@@ -19,11 +19,10 @@ import {
   UserCheck,
   UserPlus,
   X,
-  Film,
   QrCode,
 } from 'lucide-react';
 import Image from 'next/image';
-import { uploadToCloudinary } from '@/lib/cloudinary';
+import { uploadToCloudinary, validateFreeTierMedia } from '@/lib/cloudinary';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 export default function ProfilePage() {
@@ -31,7 +30,7 @@ export default function ProfilePage() {
   const { posts, savedPosts } = usePosts();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [activeTab, setActiveTab] = useState<'posts' | 'saved' | 'reels'>('posts');
+  const [activeTab, setActiveTab] = useState<'posts' | 'saved'>('posts');
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isFollowingModalOpen, setIsFollowingModalOpen] = useState(false);
@@ -87,6 +86,12 @@ export default function ProfilePage() {
   const handleDpChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const check = validateFreeTierMedia(file, 'allow_profile_photos');
+    if (!check.valid) {
+      alert(check.error || 'Select a photo.');
+      e.target.value = '';
+      return;
+    }
 
     setIsUploadingDp(true);
     const reader = new FileReader();
@@ -95,7 +100,7 @@ export default function ProfilePage() {
       updateProfile({ avatar_url: dataUrl });
 
       try {
-        const res = await uploadToCloudinary(file);
+        const res = await uploadToCloudinary(file, undefined, 'allow_profile_photos');
         if (res?.secure_url) {
           updateProfile({ avatar_url: res.secure_url });
         }
@@ -289,18 +294,6 @@ export default function ProfilePage() {
         </button>
 
         <button
-          onClick={() => setActiveTab('reels')}
-          className={`flex items-center gap-2 py-3 px-6 md:px-8 text-xs font-semibold tracking-wider transition-colors border-t -mt-[1px] cursor-pointer ${
-            activeTab === 'reels'
-              ? 'border-white text-white'
-              : 'border-transparent text-neutral-500 hover:text-neutral-300'
-          }`}
-        >
-          <Film className="w-4 h-4" />
-          <span>REELS</span>
-        </button>
-
-        <button
           onClick={() => setActiveTab('saved')}
           className={`flex items-center gap-2 py-3 px-6 md:px-8 text-xs font-semibold tracking-wider transition-colors border-t -mt-[1px] cursor-pointer ${
             activeTab === 'saved'
@@ -313,24 +306,7 @@ export default function ProfilePage() {
         </button>
       </div>
 
-      {/* Posts Grid OR Reels OR Official Empty State */}
-      {activeTab === 'reels' ? (
-        <div className="py-20 flex flex-col items-center justify-center text-center px-4">
-          <div className="w-16 h-16 rounded-full border-2 border-white flex items-center justify-center mb-4">
-            <Film className="w-8 h-8 text-white stroke-[1.5]" />
-          </div>
-          <h3 className="text-2xl font-bold text-white mb-2">Capture and share Reels</h3>
-          <p className="text-xs text-neutral-400 max-w-sm mb-5 leading-relaxed">
-            Create 9:16 vertical video reels with music and effects to express your creativity.
-          </p>
-          <Link
-            href="/reels"
-            className="text-xs font-semibold px-4 py-2 bg-[#0095f6] hover:bg-[#1877f2] text-white rounded-lg transition-colors cursor-pointer"
-          >
-            Watch trending Reels
-          </Link>
-        </div>
-      ) : displayedPosts.length > 0 ? (
+      {displayedPosts.length > 0 ? (
         <div className="grid grid-cols-3 gap-1 md:gap-7 mt-4">
           {displayedPosts.map((post) => (
             <div
