@@ -30,7 +30,14 @@ import {
   Sliders,
   RotateCcw,
 } from 'lucide-react';
-import { useAuth, StoredAccount } from '@/context/AuthContext';
+import { useAuth } from '@/context/AuthContext';
+import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { Profile } from '@/lib/types';
+
+interface AdminAccount extends Profile {
+  email?: string;
+  created_at?: string;
+}
 import { usePosts } from '@/context/PostsContext';
 import { getStorageUsageStats, FREE_TIER_LIMITS } from '@/lib/cloudinary';
 import {
@@ -114,7 +121,7 @@ export default function AdminPage() {
   const [passkeyInput, setPasskeyInput] = useState('');
   const [loginError, setLoginError] = useState(false);
 
-  const [registeredAccounts, setRegisteredAccounts] = useState<StoredAccount[]>([]);
+  const [registeredAccounts, setRegisteredAccounts] = useState<AdminAccount[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [uploadPermissions, setUploadPermissions] = useState<UploadPermissions>(
@@ -138,15 +145,21 @@ export default function AdminPage() {
     } catch {}
   }, []);
 
-  const loadAccounts = () => {
-    try {
-      const raw = localStorage.getItem('photogram_registered_accounts');
-      if (raw) {
-        setRegisteredAccounts(JSON.parse(raw));
-      } else {
+  const loadAccounts = async () => {
+    if (isSupabaseConfigured()) {
+      try {
+        const { data } = await supabase
+          .from('profiles')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(200);
+        if (data) {
+          setRegisteredAccounts(data as AdminAccount[]);
+        }
+      } catch {
         setRegisteredAccounts([]);
       }
-    } catch {
+    } else {
       setRegisteredAccounts([]);
     }
     setStorageStats(getStorageUsageStats());
@@ -188,49 +201,53 @@ export default function AdminPage() {
   };
 
   // Toggle Blue Verified Badge for any user
-  const toggleVerifiedBadge = (targetUsername: string) => {
-    try {
-      const raw = localStorage.getItem('photogram_registered_accounts');
-      const accounts: StoredAccount[] = raw ? JSON.parse(raw) : [];
-      const idx = accounts.findIndex(
-        (a) => a.username.toLowerCase() === targetUsername.toLowerCase()
-      );
+  const toggleVerifiedBadge = async (targetUsername: string) => {
+    const target = registeredAccounts.find(
+      (a) => a.username.toLowerCase() === targetUsername.toLowerCase()
+    );
+    const nextStatus = target ? !target.is_verified : true;
 
-      let nextStatus = true;
-      if (idx !== -1) {
-        nextStatus = !accounts[idx].is_verified;
-        accounts[idx].is_verified = nextStatus;
-        localStorage.setItem('photogram_registered_accounts', JSON.stringify(accounts));
-        setRegisteredAccounts([...accounts]);
-      }
+    if (isSupabaseConfigured() && target?.id) {
+      await supabase
+        .from('profiles')
+        .update({ is_verified: nextStatus })
+        .eq('id', target.id);
+    }
 
-      // If modifying current logged-in user, update session as well
-      if (user && user.username.toLowerCase() === targetUsername.toLowerCase()) {
-        updateProfile({ is_verified: nextStatus });
-      }
+    setRegisteredAccounts((prev) =>
+      prev.map((a) =>
+        a.username.toLowerCase() === targetUsername.toLowerCase()
+          ? { ...a, is_verified: nextStatus }
+          : a
+      )
+    );
 
-      setSuccessNotice(
-        `Updated verified badge for @${targetUsername}: ${nextStatus ? 'VERIFIED (Blue Badge Granted)' : 'UNVERIFIED'}`
-      );
-      setTimeout(() => setSuccessNotice(null), 3000);
-    } catch {}
+    if (user && user.username.toLowerCase() === targetUsername.toLowerCase()) {
+      updateProfile({ is_verified: nextStatus });
+    }
+
+    setSuccessNotice(
+      `Updated verified badge for @${targetUsername}: ${nextStatus ? 'VERIFIED (Blue Badge Granted)' : 'UNVERIFIED'}`
+    );
+    setTimeout(() => setSuccessNotice(null), 3000);
   };
 
-  // Delete user account
-  const handleDeleteUser = (targetUsername: string) => {
+  // Delete user account from public.profiles
+  const handleDeleteUser = async (targetUsername: string) => {
     if (!confirm(`Are you sure you want to remove user @${targetUsername}?`)) return;
+    const target = registeredAccounts.find(
+      (a) => a.username.toLowerCase() === targetUsername.toLowerCase()
+    );
 
-    try {
-      const raw = localStorage.getItem('photogram_registered_accounts');
-      const accounts: StoredAccount[] = raw ? JSON.parse(raw) : [];
-      const updated = accounts.filter(
-        (a) => a.username.toLowerCase() !== targetUsername.toLowerCase()
-      );
-      localStorage.setItem('photogram_registered_accounts', JSON.stringify(updated));
-      setRegisteredAccounts(updated);
-      setSuccessNotice(`User @${targetUsername} has been permanently removed.`);
-      setTimeout(() => setSuccessNotice(null), 3000);
-    } catch {}
+    if (isSupabaseConfigured() && target?.id) {
+      await supabase.from('profiles').delete().eq('id', target.id);
+    }
+
+    setRegisteredAccounts((prev) =>
+      prev.filter((a) => a.username.toLowerCase() !== targetUsername.toLowerCase())
+    );
+    setSuccessNotice(`User @${targetUsername} has been removed.`);
+    setTimeout(() => setSuccessNotice(null), 3000);
   };
 
   const filteredAccounts = registeredAccounts.filter(

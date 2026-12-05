@@ -105,37 +105,7 @@ export default function UserProfilePage() {
         }
       }
 
-      // 3. Check locally registered accounts registry
-      if (typeof window !== 'undefined') {
-        try {
-          const raw = localStorage.getItem('photogram_registered_accounts');
-          if (raw) {
-            const accounts = JSON.parse(raw);
-            const found = accounts.find(
-              (a: any) => a.username.toLowerCase() === targetUsername
-            );
-            if (found && isMounted) {
-              setProfileData({
-                id: found.id,
-                username: found.username,
-                full_name: found.full_name || found.username,
-                avatar_url:
-                  found.avatar_url ||
-                  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400',
-                bio: found.bio || '',
-                is_verified: !!found.is_verified,
-                posts_count: found.posts_count || 0,
-                followers_count: found.followers_count || 0,
-                following_count: found.following_count || 0,
-              });
-              setIsLoadingProfile(false);
-              return;
-            }
-          }
-        } catch {}
-      }
-
-      // 4. Check if any post matches this username
+      // 3. Check if any post matches this username
       const matchingPost = posts.find(
         (p) => p.user?.username?.toLowerCase() === targetUsername
       );

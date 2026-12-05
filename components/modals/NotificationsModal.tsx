@@ -76,15 +76,6 @@ export function NotificationsModal({ isOpen, onClose }: NotificationsModalProps)
 
     fetchLiveNotifications();
 
-    // Cache fallback
-    try {
-      const userKey = user.id || user.username;
-      const stored = localStorage.getItem(`photogram_notifications_${userKey}`);
-      if (stored) {
-        setNotifications(JSON.parse(stored));
-      }
-    } catch (e) {}
-
     // Realtime notifications listener
     if (isSupabaseConfigured() && user.id && user.id !== 'usr_me') {
       const channel = supabase

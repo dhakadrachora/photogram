@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Search, X, Check, User, BadgeCheck } from 'lucide-react';
 import { usePosts } from '@/context/PostsContext';
-import { useAuth, StoredAccount } from '@/context/AuthContext';
+import { useAuth } from '@/context/AuthContext';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 interface SearchDrawerProps {
@@ -29,24 +29,6 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
     if (!isOpen) return;
 
     const fetchRealProfiles = async () => {
-      const localList: Array<{ username: string; full_name: string; avatar_url: string; is_verified?: boolean }> = [];
-      try {
-        const raw = localStorage.getItem('photogram_registered_accounts');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          parsed.forEach((a: any) => {
-            if (a.username) {
-              localList.push({
-                username: a.username,
-                full_name: a.full_name || a.username,
-                avatar_url: a.avatar_url || '',
-                is_verified: !!a.is_verified,
-              });
-            }
-          });
-        }
-      } catch { }
-
       if (isSupabaseConfigured()) {
         try {
           const { data, error } = await supabase
@@ -56,11 +38,12 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
             .limit(50);
 
           if (!error && data) {
-            const combined = [...data, ...localList].filter(
+            const unique = data.filter(
               (v, idx, arr) =>
+                v.username &&
                 arr.findIndex((t) => t.username.toLowerCase() === v.username.toLowerCase()) === idx
             );
-            setLiveDbAccounts(combined);
+            setLiveDbAccounts(unique);
             return;
           }
         } catch (e) {
@@ -68,7 +51,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
         }
       }
 
-      setLiveDbAccounts(localList);
+      setLiveDbAccounts([]);
     };
 
     fetchRealProfiles();

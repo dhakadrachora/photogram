@@ -4,28 +4,10 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Profile } from '@/lib/types';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
-export interface StoredAccount {
-  id: string;
-  email: string;
-  username: string;
-  full_name: string;
-  password: string;
-  avatar_url: string;
-  bio: string;
-  posts_count: number;
-  followers_count: number;
-  following_count: number;
-  is_verified: boolean;
-  created_at: string;
-}
-
-// System-reserved handles that cannot be registered by users
-export const RESERVED_USERNAMES = [
+const RESERVED_USERNAMES = [
   'admin',
-  'administrator',
   'photogram',
   'instagram',
-  'meta',
   'support',
   'help',
   'official',
@@ -44,14 +26,21 @@ const REAL_AVATARS = [
   'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=400&auto=format&fit=crop&q=80',
 ];
 
+interface AuthResult {
+  success: boolean;
+  error?: string;
+  message?: string;
+  requiresVerification?: boolean;
+}
+
 interface AuthContextType {
   user: Profile | null;
   isLoading: boolean;
-  login: (identifier: string, pass: string) => Promise<{ success: boolean; error?: string }>;
-  signup: (identifier: string, pass: string, username: string, name: string) => Promise<{ success: boolean; error?: string }>;
+  login: (identifier: string, pass: string) => Promise<AuthResult>;
+  signup: (identifier: string, pass: string, username: string, name: string) => Promise<AuthResult>;
   logout: () => Promise<void>;
-  resetPassword: (emailOrUsername: string) => Promise<{ success: boolean; message?: string; error?: string }>;
-  updatePassword: (newPassword: string) => Promise<{ success: boolean; error?: string }>;
+  resetPassword: (emailOrUsername: string) => Promise<AuthResult>;
+  updatePassword: (newPassword: string) => Promise<AuthResult>;
   checkUsernameAvailability: (username: string, excludeUserId?: string) => Promise<{ available: boolean; reason?: string }>;
   updateProfile: (updated: Partial<Profile>) => Promise<{ success: boolean; error?: string }>;
 }
@@ -59,102 +48,162 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType>({
   user: null,
   isLoading: true,
-  login: async () => ({ success: true }),
-  signup: async () => ({ success: true }),
+  login: async () => ({ success: false }),
+  signup: async () => ({ success: false }),
   logout: async () => {},
-  resetPassword: async () => ({ success: true }),
-  updatePassword: async () => ({ success: true }),
+  resetPassword: async () => ({ success: false }),
+  updatePassword: async () => ({ success: false }),
   checkUsernameAvailability: async () => ({ available: true }),
-  updateProfile: async () => ({ success: true }),
+  updateProfile: async () => ({ success: false }),
 });
+
+function clearLegacyLocalSession() {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem('photogram_active_session');
+  localStorage.removeItem('insta_current_user');
+  localStorage.removeItem('photogram_registered_accounts');
+  localStorage.removeItem('photogram_pending_reset_account');
+  if (typeof document !== 'undefined') {
+    document.cookie = 'photogram_session=; path=/; max-age=0; SameSite=Lax';
+  }
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  // Helper: Read persistent real registered accounts
-  const getStoredAccounts = (): StoredAccount[] => {
-    if (typeof window === 'undefined') return [];
-    try {
-      const raw = localStorage.getItem('photogram_registered_accounts');
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      return [];
+  const setSessionCookie = (profile: Profile, email?: string) => {
+    if (typeof document !== 'undefined') {
+      document.cookie = `photogram_session=${encodeURIComponent(
+        JSON.stringify({ id: profile.id, email: email || '', username: profile.username })
+      )}; path=/; max-age=2592000; SameSite=Lax`;
     }
   };
 
-  // Helper: Save persistent real registered accounts
-  const saveStoredAccounts = (accounts: StoredAccount[]) => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('photogram_registered_accounts', JSON.stringify(accounts));
-    }
-  };
-
-  // On Mount: Check persistent active session for real logged-in user
-  useEffect(() => {
+  // Fetch existing profile or create it in public.profiles for a real authenticated Supabase user
+  const ensureSupabaseProfile = async (
+    authUser: { id: string; email?: string | null; user_metadata?: Record<string, any> },
+    overrides?: { username?: string; full_name?: string; avatar_url?: string }
+  ): Promise<Profile | null> => {
     try {
-      const activeSession =
-        localStorage.getItem('photogram_active_session') ||
-        localStorage.getItem('insta_current_user');
-
-      if (activeSession) {
-        const parsed = JSON.parse(activeSession);
-        if (parsed?.username) {
-          setUser(parsed);
-        } else {
-          setUser(null);
-        }
-      } else {
-        setUser(null);
-      }
-    } catch (e) {
-      setUser(null);
-    } finally {
-      setIsLoading(false);
-    }
-
-    // Check Supabase Auth session if configured
-    if (isSupabaseConfigured()) {
-      supabase.auth.getSession().then(({ data: { session } }) => {
-        if (session?.user) {
-          fetchSupabaseProfile(session.user.id);
-        }
-      }).catch(() => {});
-
-      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-        if (session?.user) {
-          fetchSupabaseProfile(session.user.id);
-        } else if (!session) {
-          const localSess = localStorage.getItem('photogram_active_session');
-          if (!localSess) setUser(null);
-        }
-      });
-
-      return () => subscription.unsubscribe();
-    }
-  }, []);
-
-  const fetchSupabaseProfile = async (uid: string): Promise<Profile | null> => {
-    try {
-      const { data, error } = await supabase
+      const { data: existing, error: fetchErr } = await supabase
         .from('profiles')
         .select('*')
-        .eq('id', uid)
-        .single();
-      if (!error && data) {
-        setUser(data);
-        localStorage.setItem('photogram_active_session', JSON.stringify(data));
-        return data as Profile;
+        .eq('id', authUser.id)
+        .maybeSingle();
+
+      if (!fetchErr && existing) {
+        const prof = existing as Profile;
+        setUser(prof);
+        setSessionCookie(prof, authUser.email || undefined);
+        return prof;
+      }
+
+      // Create missing profile row for authenticated user
+      const meta = authUser.user_metadata || {};
+      const cleanUsername = (
+        overrides?.username ||
+        meta.username ||
+        (authUser.email ? authUser.email.split('@')[0] : `user_${authUser.id.slice(0, 8)}`)
+      )
+        .toString()
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9._]/g, '_');
+
+      const chosenAvatar =
+        overrides?.avatar_url ||
+        meta.avatar_url ||
+        REAL_AVATARS[Math.floor(Math.random() * REAL_AVATARS.length)];
+
+      const payload: Record<string, any> = {
+        id: authUser.id,
+        username: cleanUsername,
+        full_name: overrides?.full_name || meta.full_name || cleanUsername,
+        email: authUser.email || '',
+        avatar_url: chosenAvatar,
+        bio: 'Photogram creator 📸✨',
+        is_verified: Boolean(meta.is_verified),
+        updated_at: new Date().toISOString(),
+      };
+
+      let { data: upserted, error: upsertErr } = await supabase
+        .from('profiles')
+        .upsert(payload, { onConflict: 'id' })
+        .select('*')
+        .maybeSingle();
+
+      if (upsertErr && upsertErr.message?.includes('email')) {
+        delete payload.email;
+        const retry = await supabase
+          .from('profiles')
+          .upsert(payload, { onConflict: 'id' })
+          .select('*')
+          .maybeSingle();
+        upserted = retry.data;
+        upsertErr = retry.error;
+      }
+
+      if (!upsertErr && upserted) {
+        const prof = upserted as Profile;
+        setUser(prof);
+        setSessionCookie(prof, authUser.email || undefined);
+        return prof;
       }
     } catch (err) {
-      console.warn('Could not fetch Supabase profile:', err);
+      console.warn('Could not sync Supabase profile:', err);
     }
     return null;
   };
 
-  // 1. Real-time Unique Username Checker (Purely Real Accounts)
+  // On Mount: Rely exclusively on real Supabase Auth session
+  useEffect(() => {
+    if (!isSupabaseConfigured()) {
+      clearLegacyLocalSession();
+      setUser(null);
+      setIsLoading(false);
+      return;
+    }
+
+    let active = true;
+
+    supabase.auth
+      .getSession()
+      .then(async ({ data: { session } }) => {
+        if (!active) return;
+        if (session?.user) {
+          await ensureSupabaseProfile(session.user);
+        } else {
+          clearLegacyLocalSession();
+          setUser(null);
+        }
+      })
+      .catch(() => {
+        if (active) setUser(null);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (!active) return;
+      if (session?.user) {
+        await ensureSupabaseProfile(session.user);
+      } else {
+        clearLegacyLocalSession();
+        setUser(null);
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  // 1. Real-time Unique Username Checker (Supabase public.profiles)
   const checkUsernameAvailability = async (
     rawUsername: string,
     excludeUserId?: string
@@ -169,335 +218,179 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!/^[a-zA-Z0-9._]+$/.test(clean)) {
       return { available: false, reason: 'Usernames can only use letters, numbers, underscores and periods.' };
     }
-
-    // Check system reserved names
     if (RESERVED_USERNAMES.includes(clean)) {
       return { available: false, reason: `Username @${clean} is reserved. Please choose another.` };
     }
 
-    // Check against real registered accounts
-    const accounts = getStoredAccounts();
-    const existsLocal = accounts.some(
-      (acc) =>
-        acc.username.toLowerCase() === clean &&
-        (!excludeUserId || acc.id !== excludeUserId)
-    );
-    if (existsLocal) {
-      return { available: false, reason: `Username @${clean} is already taken. Please try another.` };
+    if (!isSupabaseConfigured()) {
+      return { available: false, reason: 'Database is not configured.' };
     }
 
-    // Check Supabase if configured (Case-Insensitive Unique Check)
-    if (isSupabaseConfigured()) {
-      try {
-        let query = supabase
-          .from('profiles')
-          .select('id, username')
-          .ilike('username', clean);
+    try {
+      let query = supabase
+        .from('profiles')
+        .select('id, username')
+        .ilike('username', clean);
 
-        if (excludeUserId) {
-          query = query.neq('id', excludeUserId);
-        }
+      if (excludeUserId) {
+        query = query.neq('id', excludeUserId);
+      }
 
-        const { data } = await query.maybeSingle();
-        if (data?.username) {
-          return { available: false, reason: `Username @${clean} is already taken. Please try another.` };
-        }
-      } catch (e) {}
-    }
+      const { data } = await query.maybeSingle();
+      if (data?.username) {
+        return { available: false, reason: `Username @${clean} is already taken. Please try another.` };
+      }
+    } catch {}
 
     return { available: true };
   };
 
-  // 2. Sign Up (Create Real Account with Unique Username & Password)
+  // 2. Sign Up (100% Real Supabase Auth + public.profiles)
   const signup = async (
-    emailOrPhone: string,
+    emailInput: string,
     pass: string,
     rawUsername: string,
     name: string
-  ): Promise<{ success: boolean; error?: string }> => {
+  ): Promise<AuthResult> => {
+    if (!isSupabaseConfigured()) {
+      return { success: false, error: 'Database connection is not configured.' };
+    }
+
     setIsLoading(true);
     const cleanUsername = rawUsername.trim().toLowerCase();
-    const identifier = emailOrPhone.trim().toLowerCase();
+    const email = emailInput.trim().toLowerCase();
 
-    // Check Unique Username
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setIsLoading(false);
+      return { success: false, error: 'Please enter a valid email address (e.g. name@gmail.com).' };
+    }
+
     const check = await checkUsernameAvailability(cleanUsername);
     if (!check.available) {
       setIsLoading(false);
       return { success: false, error: check.reason || 'This username is not available.' };
     }
 
-    // Check Unique Email / Phone
-    const accounts = getStoredAccounts();
-    const emailExists = accounts.some(
-      (acc) => acc.email.toLowerCase() === identifier || acc.username.toLowerCase() === identifier
-    );
-    if (emailExists) {
-      setIsLoading(false);
-      return {
-        success: false,
-        error: 'Another account is using this email or mobile number. Please log in instead.',
-      };
-    }
-
     const chosenAvatar = REAL_AVATARS[Math.floor(Math.random() * REAL_AVATARS.length)];
-    // Early Creator Privilege: First 500 users get free verified badge & founding status
-    const isEarlyCreator = accounts.length < 500;
-    let finalUserId = `usr_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    const authEmail = identifier.includes('@')
-      ? identifier
-      : `${cleanUsername}@photogramweb.online`;
 
-    // (a) Direct Supabase Auth & public.profiles Upsert (Never rely solely on trigger)
-    if (isSupabaseConfigured()) {
-      try {
-        const { data: authData, error: authErr } = await supabase.auth.signUp({
-          email: authEmail,
-          password: pass,
-          options: {
-            data: {
-              username: cleanUsername,
-              full_name: name.trim() || cleanUsername,
-              avatar_url: chosenAvatar,
-              is_verified: isEarlyCreator,
-            },
+    try {
+      const { data: authData, error: authErr } = await supabase.auth.signUp({
+        email,
+        password: pass,
+        options: {
+          emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined,
+          data: {
+            username: cleanUsername,
+            full_name: name.trim() || cleanUsername,
+            avatar_url: chosenAvatar,
           },
-        });
+        },
+      });
 
-        if (authData?.user?.id) {
-          finalUserId = authData.user.id;
-        }
-
-        // Direct explicit upsert to public.profiles table
-        const profilePayload: any = {
-          id: finalUserId,
-          username: cleanUsername,
-          full_name: name.trim() || cleanUsername,
-          email: authEmail,
-          avatar_url: chosenAvatar,
-          bio: isEarlyCreator
-            ? `🎖️ Founding Member #${accounts.length + 1} • Early Creator 📸✨`
-            : 'Photogram creator 📸✨',
-          is_verified: isEarlyCreator,
-          updated_at: new Date().toISOString(),
-        };
-
-        const { error: upsertErr } = await supabase
-          .from('profiles')
-          .upsert(profilePayload, { onConflict: 'id' });
-
-        if (upsertErr) {
-          console.warn('Profile direct upsert retry without email:', upsertErr.message);
-          delete profilePayload.email;
-          await supabase.from('profiles').upsert(profilePayload, { onConflict: 'id' });
-        }
-      } catch (e) {
-        console.warn('Supabase signup fallback:', e);
+      if (authErr) {
+        setIsLoading(false);
+        return { success: false, error: authErr.message };
       }
+
+      if (!authData?.user) {
+        setIsLoading(false);
+        return { success: false, error: 'Could not create account. Please try again.' };
+      }
+
+      // If email confirmation is enabled in Supabase, session will be null until user clicks email link
+      if (!authData.session) {
+        setIsLoading(false);
+        return {
+          success: true,
+          requiresVerification: true,
+          message: `Account created for @${cleanUsername}! Please check ${email} and click the confirmation link, then log in.`,
+        };
+      }
+
+      // Session is active immediately: create real profile row in public.profiles
+      const profile = await ensureSupabaseProfile(authData.user, {
+        username: cleanUsername,
+        full_name: name.trim() || cleanUsername,
+        avatar_url: chosenAvatar,
+      });
+
+      if (!profile) {
+        setIsLoading(false);
+        return {
+          success: false,
+          error: 'Account created in Auth, but profile could not be saved. Please check database permissions.',
+        };
+      }
+
+      setIsLoading(false);
+      return { success: true };
+    } catch (e: any) {
+      setIsLoading(false);
+      return { success: false, error: e?.message || 'Sign up failed. Please try again.' };
     }
-
-    const newAccount: StoredAccount = {
-      id: finalUserId,
-      email: identifier,
-      username: cleanUsername,
-      full_name: name.trim() || cleanUsername,
-      password: pass,
-      avatar_url: chosenAvatar,
-      bio: isEarlyCreator
-        ? `🎖️ Founding Member #${accounts.length + 1} • Early Creator 📸✨`
-        : 'Photogram creator 📸✨',
-      posts_count: 0,
-      followers_count: 0,
-      following_count: 0,
-      is_verified: isEarlyCreator,
-      created_at: new Date().toISOString(),
-    };
-
-    // Save to real accounts registry
-    accounts.push(newAccount);
-    saveStoredAccounts(accounts);
-
-    // Set real profile & active session
-    const profile: Profile = {
-      id: newAccount.id,
-      username: newAccount.username,
-      full_name: newAccount.full_name,
-      avatar_url: newAccount.avatar_url,
-      bio: newAccount.bio,
-      posts_count: 0,
-      followers_count: 0,
-      following_count: 0,
-      is_verified: isEarlyCreator,
-    };
-
-    setUser(profile);
-    localStorage.setItem('photogram_active_session', JSON.stringify(profile));
-    localStorage.setItem('insta_current_user', JSON.stringify(profile));
-    if (typeof document !== 'undefined') {
-      document.cookie = `photogram_session=${encodeURIComponent(
-        JSON.stringify({ id: newAccount.id, email: authEmail, username: cleanUsername })
-      )}; path=/; max-age=2592000; SameSite=Lax`;
-    }
-    setIsLoading(false);
-    return { success: true };
   };
 
-  // 3. Log In (Seamless Auth with Email, Username, or Phone)
-  const login = async (
-    identifierRaw: string,
-    pass: string
-  ): Promise<{ success: boolean; error?: string }> => {
+  // 3. Log In (100% Real Supabase Auth via Email or Username)
+  const login = async (identifierRaw: string, pass: string): Promise<AuthResult> => {
+    if (!isSupabaseConfigured()) {
+      return { success: false, error: 'Database connection is not configured.' };
+    }
+
     setIsLoading(true);
     const identifier = identifierRaw.trim().toLowerCase();
-    const accounts = getStoredAccounts();
-
-    // Find locally registered account if available
-    const matched = accounts.find(
-      (acc) =>
-        acc.username.toLowerCase() === identifier ||
-        acc.email.toLowerCase() === identifier
-    );
-
-    // Resolve target email: Check profiles table first if username entered
     let emailToAuth = identifier.includes('@') ? identifier : '';
-    let dbProfile: any = null;
 
-    if (isSupabaseConfigured()) {
-      try {
-        if (!emailToAuth) {
-          const { data: prof } = await supabase
-            .from('profiles')
-            .select('*')
-            .ilike('username', identifier)
-            .maybeSingle();
+    try {
+      if (!emailToAuth) {
+        const { data: prof } = await supabase
+          .from('profiles')
+          .select('email, username')
+          .ilike('username', identifier)
+          .maybeSingle();
 
-          if (prof) {
-            dbProfile = prof;
-            if (prof.email && prof.email.includes('@')) {
-              emailToAuth = prof.email;
-            } else {
-              emailToAuth = `${prof.username}@photogramweb.online`;
-            }
-          }
-        }
-
-        if (!emailToAuth && matched?.email && matched.email.includes('@')) {
-          emailToAuth = matched.email;
-        }
-        if (!emailToAuth) {
-          emailToAuth = `${matched?.username || identifier}@photogramweb.online`;
-        }
-
-        // Try Supabase Auth
-        const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-          email: emailToAuth,
-          password: pass,
-        });
-
-        if (!authError && authData?.user) {
-          let userProfile: Profile | null = null;
-          if (dbProfile) {
-            userProfile = {
-              id: dbProfile.id,
-              username: dbProfile.username,
-              full_name: dbProfile.full_name || dbProfile.username,
-              avatar_url: dbProfile.avatar_url,
-              bio: dbProfile.bio || '',
-              posts_count: dbProfile.posts_count || 0,
-              followers_count: dbProfile.followers_count || 0,
-              following_count: dbProfile.following_count || 0,
-              is_verified: !!dbProfile.is_verified,
-            };
-          } else {
-            userProfile = await fetchSupabaseProfile(authData.user.id);
-          }
-
-          if (!userProfile) {
-            userProfile = {
-              id: authData.user.id,
-              username: authData.user.user_metadata?.username || emailToAuth.split('@')[0],
-              full_name: authData.user.user_metadata?.full_name || emailToAuth.split('@')[0],
-              avatar_url: authData.user.user_metadata?.avatar_url || '',
-              bio: '',
-              posts_count: 0,
-              followers_count: 0,
-              following_count: 0,
-              is_verified: false,
-            };
-          }
-
-          setUser(userProfile);
-          localStorage.setItem('photogram_active_session', JSON.stringify(userProfile));
-          localStorage.setItem('insta_current_user', JSON.stringify(userProfile));
-
-          // Set persistent session cookie
-          if (typeof document !== 'undefined') {
-            document.cookie = `photogram_session=${encodeURIComponent(
-              JSON.stringify({ id: authData.user.id, email: emailToAuth, username: userProfile.username })
-            )}; path=/; max-age=2592000; SameSite=Lax`;
-          }
-
+        if (prof?.email && prof.email.includes('@')) {
+          emailToAuth = prof.email;
+        } else {
           setIsLoading(false);
-          return { success: true };
+          return {
+            success: false,
+            error: 'No account found with that username. Please enter your registered email address.',
+          };
         }
-      } catch (e) {
-        console.warn('Supabase auth login check note:', e);
       }
-    }
 
-    // Fallback: Authenticate against stored accounts registry
-    if (!matched) {
+      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+        email: emailToAuth,
+        password: pass,
+      });
+
+      if (authError || !authData?.user) {
+        setIsLoading(false);
+        return {
+          success: false,
+          error: authError?.message || 'Invalid email or password.',
+        };
+      }
+
+      await ensureSupabaseProfile(authData.user);
       setIsLoading(false);
-      return {
-        success: false,
-        error: "The username, phone, or email you entered doesn't belong to an account. Please check your credentials.",
-      };
-    }
-
-    if (matched.password !== pass) {
+      return { success: true };
+    } catch (e: any) {
       setIsLoading(false);
-      return {
-        success: false,
-        error: 'Sorry, your password was incorrect. Please double-check your password.',
-      };
+      return { success: false, error: e?.message || 'Login failed. Please try again.' };
     }
-
-    // Successful authentication of real user
-    const profile: Profile = {
-      id: matched.id,
-      username: matched.username,
-      full_name: matched.full_name,
-      avatar_url: matched.avatar_url,
-      bio: matched.bio || 'Photogram creator 📸✨',
-      posts_count: matched.posts_count || 0,
-      followers_count: matched.followers_count || 0,
-      following_count: matched.following_count || 0,
-      is_verified: matched.is_verified || false,
-    };
-
-    setUser(profile);
-    localStorage.setItem('photogram_active_session', JSON.stringify(profile));
-    localStorage.setItem('insta_current_user', JSON.stringify(profile));
-    if (typeof document !== 'undefined') {
-      document.cookie = `photogram_session=${encodeURIComponent(
-        JSON.stringify({ id: profile.id, username: profile.username })
-      )}; path=/; max-age=2592000; SameSite=Lax`;
-    }
-
-    setIsLoading(false);
-    return { success: true };
   };
 
-  // 4. Log Out (Complete session wipe & redirect)
+  // 4. Log Out
   const logout = async () => {
     setIsLoading(true);
     if (isSupabaseConfigured()) {
       try {
         await supabase.auth.signOut();
-      } catch (e) {}
+      } catch {}
     }
 
-    localStorage.removeItem('photogram_active_session');
-    localStorage.removeItem('insta_current_user');
+    clearLegacyLocalSession();
     setUser(null);
     setIsLoading(false);
 
@@ -506,104 +399,82 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // 5. Forgot Password (Look up real account)
-  const resetPassword = async (
-    emailOrUsername: string
-  ): Promise<{ success: boolean; message?: string; error?: string }> => {
+  // 5. Forgot Password (Real Supabase Email Reset)
+  const resetPassword = async (emailOrUsername: string): Promise<AuthResult> => {
+    if (!isSupabaseConfigured()) {
+      return { success: false, error: 'Database connection is not configured.' };
+    }
+
     setIsLoading(true);
     const target = emailOrUsername.trim().toLowerCase();
-    const accounts = getStoredAccounts();
-    const matched = accounts.find(
-      (acc) =>
-        acc.username.toLowerCase() === target ||
-        acc.email.toLowerCase() === target
-    );
+    let targetEmail = target.includes('@') ? target : '';
 
-    if (!matched) {
+    try {
+      if (!targetEmail) {
+        const { data: prof } = await supabase
+          .from('profiles')
+          .select('email')
+          .ilike('username', target)
+          .maybeSingle();
+
+        if (prof?.email && prof.email.includes('@')) {
+          targetEmail = prof.email;
+        }
+      }
+
+      if (!targetEmail) {
+        setIsLoading(false);
+        return {
+          success: false,
+          error: 'Please enter your registered email address to receive a password reset link.',
+        };
+      }
+
+      const { error } = await supabase.auth.resetPasswordForEmail(targetEmail, {
+        redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/login?mode=forgot` : undefined,
+      });
+
       setIsLoading(false);
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
       return {
-        success: false,
-        error: "No account found with that email or username. Please check your spelling or sign up.",
+        success: true,
+        message: `Password reset link sent to ${targetEmail}. Check your inbox!`,
       };
+    } catch (e: any) {
+      setIsLoading(false);
+      return { success: false, error: e?.message || 'Could not send reset email.' };
     }
-
-    if (isSupabaseConfigured() && matched.email.includes('@')) {
-      try {
-        await supabase.auth.resetPasswordForEmail(matched.email, {
-          redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/login?mode=forgot` : undefined,
-        });
-      } catch (e) {}
-    }
-
-    localStorage.setItem('photogram_pending_reset_account', matched.username);
-    setIsLoading(false);
-    return {
-      success: true,
-      message: `Account found for @${matched.username}! You can now set your new password below.`,
-    };
   };
 
-  // 6. Update Password (Update real password in account)
-  const updatePassword = async (
-    newPassword: string
-  ): Promise<{ success: boolean; error?: string }> => {
+  // 6. Update Password (Real Supabase Auth)
+  const updatePassword = async (newPassword: string): Promise<AuthResult> => {
+    if (!isSupabaseConfigured()) {
+      return { success: false, error: 'Database connection is not configured.' };
+    }
+
     setIsLoading(true);
-    const pendingUsername = localStorage.getItem('photogram_pending_reset_account');
-    const accounts = getStoredAccounts();
-
-    let targetAccount = accounts.find(
-      (acc) => acc.username.toLowerCase() === pendingUsername?.toLowerCase()
-    );
-
-    if (!targetAccount && user) {
-      targetAccount = accounts.find(
-        (acc) => acc.username.toLowerCase() === user.username.toLowerCase()
-      );
-    }
-
-    if (!targetAccount) {
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
       setIsLoading(false);
-      return {
-        success: false,
-        error: 'Could not find account to update password. Please try resetting again.',
-      };
+      if (error) {
+        return { success: false, error: error.message };
+      }
+      return { success: true, message: 'Password updated successfully.' };
+    } catch (e: any) {
+      setIsLoading(false);
+      return { success: false, error: e?.message || 'Could not update password.' };
     }
-
-    targetAccount.password = newPassword;
-    saveStoredAccounts(accounts);
-
-    if (isSupabaseConfigured()) {
-      try {
-        await supabase.auth.updateUser({ password: newPassword });
-      } catch (e) {}
-    }
-
-    // Auto-login with the updated credentials
-    const profile: Profile = {
-      id: targetAccount.id,
-      username: targetAccount.username,
-      full_name: targetAccount.full_name,
-      avatar_url: targetAccount.avatar_url,
-      bio: targetAccount.bio,
-      posts_count: targetAccount.posts_count,
-      followers_count: targetAccount.followers_count,
-      following_count: targetAccount.following_count,
-      is_verified: targetAccount.is_verified,
-    };
-
-    setUser(profile);
-    localStorage.setItem('photogram_active_session', JSON.stringify(profile));
-    localStorage.setItem('insta_current_user', JSON.stringify(profile));
-    localStorage.removeItem('photogram_pending_reset_account');
-    setIsLoading(false);
-    return { success: true };
   };
 
-  // 7. Update Profile (Strict Unique Username Guard)
+  // 7. Update Profile (Real Supabase public.profiles)
   const updateProfile = async (updated: Partial<Profile>): Promise<{ success: boolean; error?: string }> => {
-    if (!user) return { success: false, error: 'User is not logged in' };
+    if (!user || !isSupabaseConfigured()) {
+      return { success: false, error: 'User is not logged in' };
+    }
 
-    // If username is being changed, ensure it's not taken by someone else
     if (updated.username) {
       const cleanNewUser = updated.username.toLowerCase().trim();
       if (cleanNewUser !== user.username.toLowerCase()) {
@@ -615,38 +486,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    const newProfile = { ...user, ...updated };
-    setUser(newProfile);
-    localStorage.setItem('photogram_active_session', JSON.stringify(newProfile));
-    localStorage.setItem('insta_current_user', JSON.stringify(newProfile));
+    try {
+      const { data: sbData, error: sbErr } = await supabase
+        .from('profiles')
+        .update({ ...updated, updated_at: new Date().toISOString() })
+        .eq('id', user.id)
+        .select('*')
+        .maybeSingle();
 
-    // Also update in accounts registry
-    const accounts = getStoredAccounts();
-    const idx = accounts.findIndex((acc) => acc.id === user.id || acc.username === user.username);
-    if (idx !== -1) {
-      accounts[idx] = { ...accounts[idx], ...updated };
-      saveStoredAccounts(accounts);
-    }
-
-    if (isSupabaseConfigured() && user.id && user.id !== 'usr_me') {
-      try {
-        const { error: sbErr } = await supabase
-          .from('profiles')
-          .update(updated)
-          .eq('id', user.id);
-
-        if (sbErr) {
-          if (sbErr.message.includes('unique') || sbErr.code === '23505') {
-            return { success: false, error: `Username @${updated.username} is already registered by another user.` };
-          }
-          console.warn('Supabase profile update warning:', sbErr);
+      if (sbErr) {
+        if (sbErr.message.includes('unique') || sbErr.code === '23505') {
+          return { success: false, error: `Username @${updated.username} is already registered by another user.` };
         }
-      } catch (err) {
-        console.warn('Supabase profile update error:', err);
+        return { success: false, error: sbErr.message };
       }
-    }
 
-    return { success: true };
+      const newProfile = (sbData as Profile) || { ...user, ...updated };
+      setUser(newProfile);
+      setSessionCookie(newProfile);
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Failed to update profile.' };
+    }
   };
 
   return (

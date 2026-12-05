@@ -130,8 +130,8 @@ function LoginFormContent() {
     setSuccessMsg(null);
 
     const cleanUsername = username.trim().toLowerCase();
-    if (!identifier.trim()) {
-      setError('Please provide a mobile number or email address.');
+    if (!identifier.trim() || !identifier.includes('@')) {
+      setError('Please provide a valid email address.');
       return;
     }
     if (!password || password.length < 6) {
@@ -152,6 +152,11 @@ function LoginFormContent() {
     try {
       const res = await signup(identifier, password, cleanUsername, fullName || cleanUsername);
       if (res.success) {
+        if (res.requiresVerification) {
+          setSuccessMsg(res.message || `Account created! Please check your email to confirm, then log in.`);
+          setMode('login');
+          return;
+        }
         setSuccessMsg(`Welcome @${cleanUsername}! Account created successfully.`);
         setTimeout(() => {
           window.location.href = returnTo;
@@ -412,8 +417,8 @@ function LoginFormContent() {
                     {/* Mobile or Email */}
                     <div className="relative">
                       <input
-                        type="text"
-                        placeholder="Mobile Number or Email"
+                        type="email"
+                        placeholder="Email Address"
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
                         className="w-full bg-[#121212] border border-[#262626] text-xs text-white px-2.5 py-2.5 rounded-sm outline-none focus:border-neutral-500 placeholder:text-neutral-500"

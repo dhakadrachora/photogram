@@ -57,30 +57,14 @@ export default function DirectPage() {
   useEffect(() => {
     const fetchRealContacts = async () => {
       const list: DirectContact[] = [];
-      try {
-        const raw = localStorage.getItem('photogram_registered_accounts');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          parsed.forEach((a: any) => {
-            if (a.username) {
-              list.push({
-                id: a.id || `usr_${a.username}`,
-                username: a.username,
-                full_name: a.full_name || a.username,
-                avatar_url: a.avatar_url || '',
-                is_verified: !!a.is_verified,
-              });
-            }
-          });
-        }
-      } catch {}
 
       if (isSupabaseConfigured()) {
         try {
           const { data } = await supabase
             .from('profiles')
             .select('id, username, full_name, avatar_url, is_verified')
-            .limit(30);
+            .order('created_at', { ascending: false })
+            .limit(50);
           if (data) {
             data.forEach((p: any) => {
               if (p.username) {
@@ -300,6 +284,51 @@ export default function DirectPage() {
 
           if (Object.keys(newHistory).length > 0) {
             setMessagesHistory((prev) => ({ ...prev, ...newHistory }));
+
+            // Ensure every remote conversation partner appears in conversations list
+            const partnerIds = Array.from(
+              new Set(
+                (data as any[]).map((row) =>
+                  row.sender_id === user.id ? row.receiver_id : row.sender_id
+                )
+              )
+            );
+            if (partnerIds.length > 0) {
+              const { data: partnerProfiles } = await supabase
+                .from('profiles')
+                .select('id, username, full_name, avatar_url, is_verified, bio')
+                .in('id', partnerIds);
+
+              if (partnerProfiles) {
+                setConversations((prev) => {
+                  const next = [...prev];
+                  for (const prof of partnerProfiles as any[]) {
+                    const cid = `conv_${prof.id}`;
+                    const msgs = newHistory[cid] || [];
+                    const lastMsg = msgs[msgs.length - 1];
+                    if (!next.some((c) => c.id === cid)) {
+                      next.unshift({
+                        id: cid,
+                        user: {
+                          id: prof.id,
+                          username: prof.username,
+                          full_name: prof.full_name || prof.username,
+                          avatar_url: prof.avatar_url || '',
+                          is_verified: !!prof.is_verified,
+                          bio: prof.bio || '',
+                          posts_count: 0,
+                          followers_count: 0,
+                          following_count: 0,
+                        },
+                        last_message: lastMsg,
+                        unread_count: 0,
+                      });
+                    }
+                  }
+                  return next;
+                });
+              }
+            }
           }
         }
       } catch (err) {
