@@ -4,6 +4,9 @@ import path from 'path';
 const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname),
   reactStrictMode: true,
+  async redirects() {
+    return [{ source: '/reels/:path*', destination: '/', permanent: true }];
+  },
   eslint: {
     ignoreDuringBuilds: true,
   },
