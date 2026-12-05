@@ -76,8 +76,10 @@ function LoginFormContent() {
     }
 
     setUsernameStatus({ checking: true, available: null });
+    let active = true;
     const timer = setTimeout(async () => {
       const res = await checkUsernameAvailability(cleanUser);
+      if (!active) return;
       setUsernameStatus({
         checking: false,
         available: res.available,
@@ -85,7 +87,10 @@ function LoginFormContent() {
       });
     }, 350);
 
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [username, mode, checkUsernameAvailability]);
 
   // Switch between Login, Signup, Forgot tabs
@@ -470,7 +475,13 @@ function LoginFormContent() {
                         type="text"
                         placeholder="Username"
                         value={username}
-                        onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s+/g, ''))}
+                        onChange={(e) => {
+                          setUsername(e.target.value.toLowerCase());
+                          setUsernameStatus({ checking: false, available: null });
+                        }}
+                        autoCapitalize="none"
+                        autoComplete="username"
+                        spellCheck={false}
                         className={`w-full bg-[#121212] border text-xs text-white pl-2.5 pr-8 py-2.5 rounded-sm outline-none placeholder:text-neutral-500 transition-colors ${
                           usernameStatus.available === true
                             ? 'border-green-600 focus:border-green-500'

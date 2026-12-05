@@ -29,6 +29,7 @@ import {
 import Image from 'next/image';
 import { uploadToCloudinary } from '@/lib/cloudinary';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { exactUsernameFilter } from '@/lib/username';
 import { Profile, Post } from '@/lib/types';
 import { FormattedText } from '@/components/common/FormattedText';
 
@@ -79,7 +80,7 @@ export default function UserProfilePage() {
           const { data, error } = await supabase
             .from('profiles')
             .select('*')
-            .ilike('username', targetUsername)
+            .filter('username', ...exactUsernameFilter(targetUsername))
             .maybeSingle();
 
           if (!error && data && isMounted) {

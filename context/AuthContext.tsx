@@ -1,9 +1,10 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { Profile } from '@/lib/types';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { getOrCreateDeviceKeyPair } from '@/lib/crypto';
+import { exactUsernameFilter } from '@/lib/username';
 
 const RESERVED_USERNAMES = [
   'admin',
@@ -229,7 +230,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user?.id]);
 
   // 1. Real-time Unique Username Checker (Supabase public.profiles)
-  const checkUsernameAvailability = async (
+  const checkUsernameAvailability = useCallback(async (
     rawUsername: string,
     excludeUserId?: string
   ): Promise<{ available: boolean; reason?: string }> => {
@@ -255,13 +256,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       let query = supabase
         .from('profiles')
         .select('id, username')
-        .ilike('username', clean);
+        .filter('username', ...exactUsernameFilter(clean));
 
       if (excludeUserId) {
         query = query.neq('id', excludeUserId);
       }
 
-      const { data, error } = await query.maybeSingle();
+      const { data, error } = await query.limit(1).maybeSingle();
       if (error) {
         return { available: false, reason: 'Could not verify username availability right now.' };
       }
@@ -273,7 +274,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     return { available: true };
-  };
+  }, []);
 
   // 2. Sign Up (100% Real Supabase Auth + public.profiles)
   const signup = async (
@@ -375,7 +376,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const { data: prof } = await supabase
           .from('profiles')
           .select('email, username')
-          .ilike('username', identifier)
+          .filter('username', ...exactUsernameFilter(identifier))
           .maybeSingle();
 
         if (prof?.email && prof.email.includes('@')) {
@@ -446,7 +447,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const { data: prof } = await supabase
           .from('profiles')
           .select('email')
-          .ilike('username', target)
+          .filter('username', ...exactUsernameFilter(target))
           .maybeSingle();
 
         if (prof?.email && prof.email.includes('@')) {
@@ -507,15 +508,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { success: false, error: 'User is not logged in' };
     }
 
-    if (updated.username) {
+    if (updated.username !== undefined) {
       const cleanNewUser = updated.username.toLowerCase().trim();
-      if (cleanNewUser !== user.username.toLowerCase()) {
+      if (!cleanNewUser || cleanNewUser !== user.username.toLowerCase()) {
         const check = await checkUsernameAvailability(cleanNewUser, user.id);
         if (!check.available) {
           return { success: false, error: check.reason || `Username @${cleanNewUser} is already taken.` };
         }
-        updated.username = cleanNewUser;
       }
+      updated = { ...updated, username: cleanNewUser };
     }
 
     try {

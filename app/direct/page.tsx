@@ -25,6 +25,7 @@ import { getUploadPermissions, checkUploadPermission } from '@/lib/uploadPermiss
 import { getOrCreateDeviceKeyPair, decryptTextMessage } from '@/lib/crypto';
 import { sendDirectMessage } from '@/lib/direct-messages';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { exactUsernameFilter } from '@/lib/username';
 
 interface DirectContact {
   id: string;
@@ -118,7 +119,7 @@ export default function DirectPage() {
         try {
           let query = supabase.from('profiles').select('id, username, full_name, avatar_url, is_verified, bio');
           if (targetUsername) {
-            query = query.ilike('username', targetUsername);
+            query = query.filter('username', ...exactUsernameFilter(targetUsername));
           } else if (targetUserId) {
             query = query.eq('id', targetUserId);
           }
