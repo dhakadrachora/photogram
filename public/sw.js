@@ -3,7 +3,7 @@
 // Fully Compliant with PWABuilder Offline, Sync & Push Standards
 // ============================================================
 
-const CACHE_NAME = 'photogram-pwa-v4';
+const CACHE_NAME = 'photogram-pwa-v5';
 const OFFLINE_URL = '/offline.html';
 
 // Public assets used by the offline fallback
