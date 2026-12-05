@@ -93,9 +93,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .maybeSingle();
 
       if (!fetchErr && existing) {
-        const prof = existing as Profile;
+        let prof = existing as Profile & { email?: string };
+        if (!prof.email && authUser.email) {
+          await supabase
+            .from('profiles')
+            .update({ email: authUser.email })
+            .eq('id', authUser.id);
+        }
         setUser(prof);
-        setSessionCookie(prof, authUser.email || undefined);
+        setSessionCookie(prof, authUser.email || prof.email || undefined);
         return prof;
       }
 

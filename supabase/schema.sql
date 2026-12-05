@@ -237,13 +237,16 @@ GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger AS $$
 BEGIN
-  INSERT INTO public.profiles (id, username, full_name, avatar_url)
+  INSERT INTO public.profiles (id, username, full_name, email, avatar_url)
   VALUES (
     NEW.id,
     COALESCE(NEW.raw_user_meta_data->>'username', 'user_' || substr(NEW.id::text, 1, 8)),
     COALESCE(NEW.raw_user_meta_data->>'full_name', 'Photogram User'),
+    COALESCE(NEW.email, ''),
     COALESCE(NEW.raw_user_meta_data->>'avatar_url', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400')
-  );
+  )
+  ON CONFLICT (id) DO UPDATE SET
+    email = COALESCE(NULLIF(public.profiles.email, ''), EXCLUDED.email);
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
