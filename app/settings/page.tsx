@@ -7,7 +7,6 @@ import {
   User,
   Lock,
   Shield,
-  Bell,
   Sun,
   Moon,
   HelpCircle,
@@ -37,13 +36,10 @@ export default function SettingsPage() {
   const [bio, setBio] = useState(user?.bio || '');
   const [website, setWebsite] = useState(user?.website || '');
   const [profileSuccess, setProfileSuccess] = useState(false);
-
-  // Privacy Settings
-  const [isPrivateAccount, setIsPrivateAccount] = useState(false);
-  const [activityStatus, setActivityStatus] = useState(true);
+  const [profileError, setProfileError] = useState('');
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   // Password Update Fields
-  const [currentPass, setCurrentPass] = useState('');
   const [newPass, setNewPass] = useState('');
   const [confirmPass, setConfirmPass] = useState('');
   const [passError, setPassError] = useState<string | null>(null);
@@ -56,36 +52,28 @@ export default function SettingsPage() {
       setBio(user.bio || '');
       setWebsite(user.website || '');
 
-      try {
-        const priv = localStorage.getItem(`photogram_private_${user.id || user.username}`);
-        if (priv) setIsPrivateAccount(JSON.parse(priv));
-      } catch {}
     }
   }, [user]);
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateProfile({
+    if (isSavingProfile) return;
+    setProfileSuccess(false);
+    setProfileError('');
+    setIsSavingProfile(true);
+    const result = await updateProfile({
       full_name: fullName.trim(),
       username: username.toLowerCase().trim(),
       bio,
       website,
     });
+    setIsSavingProfile(false);
+    if (!result.success) {
+      setProfileError(result.error || 'Could not save profile changes.');
+      return;
+    }
     setProfileSuccess(true);
     setTimeout(() => setProfileSuccess(false), 2500);
-  };
-
-  const handleTogglePrivate = () => {
-    const nextVal = !isPrivateAccount;
-    setIsPrivateAccount(nextVal);
-    if (user) {
-      try {
-        localStorage.setItem(
-          `photogram_private_${user.id || user.username}`,
-          JSON.stringify(nextVal)
-        );
-      } catch {}
-    }
   };
 
   const handleChangePassword = async (e: React.FormEvent) => {
@@ -105,7 +93,6 @@ export default function SettingsPage() {
     const res = await updatePassword(newPass);
     if (res.success) {
       setPassSuccess(true);
-      setCurrentPass('');
       setNewPass('');
       setConfirmPass('');
       setTimeout(() => setPassSuccess(false), 3000);
@@ -232,6 +219,7 @@ export default function SettingsPage() {
               </div>
 
               <form onSubmit={handleSaveProfile} className="space-y-4">
+                {profileError && <p role="alert" className="text-xs text-rose-300">{profileError}</p>}
                 <div>
                   <label className="block text-xs font-semibold text-neutral-300 mb-1.5">Full Name</label>
                   <input
@@ -276,9 +264,10 @@ export default function SettingsPage() {
 
                 <button
                   type="submit"
+                  disabled={isSavingProfile}
                   className="px-5 py-2.5 bg-[#0095f6] hover:bg-[#1877f2] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
                 >
-                  Save changes
+                  {isSavingProfile ? 'Saving…' : 'Save changes'}
                 </button>
               </form>
             </div>
@@ -289,49 +278,11 @@ export default function SettingsPage() {
             <div className="max-w-md space-y-6">
               <div>
                 <h3 className="text-xl font-bold text-white">Account Privacy</h3>
-                <p className="text-xs text-neutral-400 mt-1">Control who can see your photos and visual stories.</p>
+                <p className="text-xs text-neutral-400 mt-1">See how Photogram handles your posts and messages.</p>
               </div>
-
-              <div className="p-5 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h4 className="font-semibold text-sm text-white">Private account</h4>
-                    <p className="text-xs text-neutral-400 mt-0.5 leading-relaxed">
-                      When your account is private, only people you approve can see your photos and videos.
-                    </p>
-                  </div>
-                  <button
-                    onClick={handleTogglePrivate}
-                    className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ml-4 ${
-                      isPrivateAccount ? 'bg-[#0095f6]' : 'bg-neutral-700'
-                    }`}
-                  >
-                    <span
-                      className={`block w-5 h-5 rounded-full bg-white transition-transform ${
-                        isPrivateAccount ? 'translate-x-6' : 'translate-x-0.5'
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                <div className="pt-4 border-t border-neutral-800 flex items-center justify-between">
-                  <div>
-                    <h4 className="font-semibold text-sm text-white">Activity Status</h4>
-                    <p className="text-xs text-neutral-400 mt-0.5">Allow accounts you follow to see when you were last active.</p>
-                  </div>
-                  <button
-                    onClick={() => setActivityStatus(!activityStatus)}
-                    className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ml-4 ${
-                      activityStatus ? 'bg-[#0095f6]' : 'bg-neutral-700'
-                    }`}
-                  >
-                    <span
-                      className={`block w-5 h-5 rounded-full bg-white transition-transform ${
-                        activityStatus ? 'translate-x-6' : 'translate-x-0.5'
-                      }`}
-                    />
-                  </button>
-                </div>
+              <div className="space-y-3 rounded-2xl border border-neutral-800 bg-neutral-900 p-5">
+                <p className="text-sm text-neutral-200">Published photos and stories are visible to other Photogram users. Only share media you want them to see.</p>
+                <Link href="/privacy" className="inline-block text-xs font-semibold text-sky-400 hover:underline">Read the privacy policy</Link>
               </div>
             </div>
           )}

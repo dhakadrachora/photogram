@@ -533,7 +533,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { success: false, error: sbErr.message };
       }
 
-      const newProfile = (sbData as Profile) || { ...user, ...updated };
+      if (!sbData) return { success: false, error: 'The profile changes were not saved. Please try again.' };
+      const newProfile = sbData as Profile;
       setUser(newProfile);
       setSessionCookie(newProfile);
       return { success: true };

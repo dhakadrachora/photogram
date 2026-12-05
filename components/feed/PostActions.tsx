@@ -34,6 +34,7 @@ export function PostActions({
             onClick={onToggleLike}
             className="group active:scale-75 transition-transform cursor-pointer"
             aria-label="Like post"
+            aria-pressed={hasLiked}
           >
             <Heart
               className={`w-6 h-6 transition-colors ${
@@ -79,6 +80,7 @@ export function PostActions({
           onClick={onToggleSave}
           className="text-white dark:text-white light:text-black hover:text-neutral-400 active:scale-75 transition-transform cursor-pointer"
           aria-label="Save post"
+          aria-pressed={hasSaved}
         >
           <Bookmark
             className={`w-6 h-6 ${

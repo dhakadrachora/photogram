@@ -7,6 +7,7 @@ import { X, ChevronLeft, ChevronRight, Pause, Play, Heart, Send, Eye, BadgeCheck
 import { Story } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { sendDirectMessage } from '@/lib/direct-messages';
 
 export interface StoryViewerModalProps {
   isOpen: boolean;
@@ -25,8 +26,9 @@ export function StoryViewerModal({
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [progress, setProgress] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [isLiked, setIsLiked] = useState(false);
   const [replyText, setReplyText] = useState('');
+  const [replyStatus, setReplyStatus] = useState('');
+  const [isSendingReply, setIsSendingReply] = useState(false);
   const [viewers, setViewers] = useState<Array<{
     id: string;
     username: string;
@@ -49,13 +51,33 @@ export function StoryViewerModal({
   useEffect(() => {
     setCurrentIndex(initialIndex);
     setProgress(0);
-    setIsLiked(false);
     setShowViewersDrawer(false);
   }, [initialIndex, isOpen]);
 
+  useEffect(() => {
+    setReplyText('');
+    setReplyStatus('');
+  }, [currentStory?.id, isOpen]);
+
+  async function sendReply(text: string) {
+    const authorId = currentStory?.user_id;
+    if (!user || !authorId || isAuthor || !text.trim() || isSendingReply) return;
+    setIsSendingReply(true);
+    setReplyStatus('');
+    try {
+      await sendDirectMessage(user.id, authorId, `Story reply: ${text.trim()}`);
+      setReplyText('');
+      setReplyStatus('Sent to Direct Messages.');
+    } catch (error) {
+      setReplyStatus(error instanceof Error ? error.message : 'Could not send your reply.');
+    } finally {
+      setIsSendingReply(false);
+    }
+  }
+
   // Record story view when other users view, or load views for author
   useEffect(() => {
-    if (!currentStory?.id) return;
+    if (!isOpen || !currentStory?.id) return;
     const storyId = currentStory.id;
     const storageKey = `photogram_story_views_${storyId}`;
 
@@ -138,13 +160,12 @@ export function StoryViewerModal({
         }
       }
     }
-  }, [currentStory?.id, isAuthor, user]);
+  }, [currentStory?.id, isAuthor, isOpen, user]);
 
   const handleNext = useCallback(() => {
     if (currentIndex < stories.length - 1) {
       setCurrentIndex((prev) => prev + 1);
       setProgress(0);
-      setIsLiked(false);
     } else {
       onClose();
     }
@@ -154,26 +175,21 @@ export function StoryViewerModal({
     if (currentIndex > 0) {
       setCurrentIndex((prev) => prev - 1);
       setProgress(0);
-      setIsLiked(false);
     }
   }, [currentIndex]);
 
   // Progress timer for auto-advance (5 seconds per story)
   useEffect(() => {
-    if (!isOpen || stories.length === 0 || isPaused) return;
+    if (!isOpen || stories.length === 0 || isPaused || replyText || isSendingReply || replyStatus) return;
 
-    const interval = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          handleNext();
-          return 0;
-        }
-        return prev + 2;
-      });
-    }, 100);
+    const interval = setInterval(() => setProgress((prev) => Math.min(100, prev + 2)), 100);
 
     return () => clearInterval(interval);
-  }, [isOpen, stories.length, isPaused, handleNext]);
+  }, [isOpen, stories.length, isPaused, replyText, isSendingReply, replyStatus]);
+
+  useEffect(() => {
+    if (isOpen && progress === 100) handleNext();
+  }, [isOpen, progress, handleNext]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -327,33 +343,29 @@ export function StoryViewerModal({
             <span className="text-[11px] text-white/70 font-medium">Your story</span>
           </div>
         ) : (
-          <div className="absolute bottom-4 left-3 right-3 z-30 flex items-center gap-2">
-            <div className="flex-1 flex items-center bg-black/40 backdrop-blur-md border border-white/20 rounded-full px-4 py-2 text-xs">
-              <input
-                type="text"
-                placeholder={`Reply to ${currentStory.user?.username || 'story'}...`}
-                value={replyText}
-                onChange={(e) => setReplyText(e.target.value)}
-                className="w-full bg-transparent text-white placeholder-white/60 outline-none"
-              />
-              {replyText.trim() && (
-                <button
-                  onClick={() => setReplyText('')}
-                  className="text-xs font-semibold text-[#0095f6] ml-2"
-                >
-                  <Send className="w-4 h-4" />
-                </button>
-              )}
+          <div className="absolute bottom-4 left-3 right-3 z-30 space-y-2">
+            {replyStatus && <p role="status" className="rounded-lg bg-black/75 px-3 py-2 text-xs text-white">{replyStatus}</p>}
+            <div className="flex items-center gap-2">
+              <form onSubmit={(event) => { event.preventDefault(); void sendReply(replyText); }} className="flex flex-1 items-center rounded-full border border-white/20 bg-black/40 px-4 py-2 text-xs backdrop-blur-md">
+                <input
+                  type="text"
+                  aria-label="Story reply"
+                  placeholder={`Reply to ${currentStory.user?.username || 'story'}...`}
+                  value={replyText}
+                  maxLength={2000}
+                  onChange={(event) => setReplyText(event.target.value)}
+                  className="w-full bg-transparent text-white placeholder-white/60 outline-none"
+                />
+                {replyText.trim() && (
+                  <button type="submit" aria-label="Send story reply" disabled={isSendingReply} className="ml-2 text-[#0095f6] disabled:opacity-50">
+                    <Send className="h-4 w-4" />
+                  </button>
+                )}
+              </form>
+              <button type="button" aria-label="Send a heart reaction" disabled={isSendingReply} onClick={() => void sendReply('❤️')} className="rounded-full border border-white/20 bg-black/40 p-2.5 text-white backdrop-blur-md hover:text-red-500 disabled:opacity-50">
+                <Heart className="h-5 w-5" />
+              </button>
             </div>
-
-            <button
-              onClick={() => setIsLiked((l) => !l)}
-              className="p-2.5 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white hover:text-red-500 transition-colors"
-            >
-              <Heart
-                className={`w-5 h-5 ${isLiked ? 'fill-red-500 text-red-500' : ''}`}
-              />
-            </button>
           </div>
         )}
 

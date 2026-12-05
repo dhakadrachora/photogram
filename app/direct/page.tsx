@@ -1,21 +1,18 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { Conversation, Message } from '@/lib/types';
 import {
   Send,
   Image as ImageIcon,
   Heart,
-  Smile,
-  Phone,
-  Video,
   Info,
   ChevronDown,
   SquarePen,
   Search,
   ArrowLeft,
-  Mic,
   X,
   UserCheck,
   UserPlus,
@@ -25,7 +22,8 @@ import {
 import Image from 'next/image';
 import { uploadToCloudinary } from '@/lib/cloudinary';
 import { getUploadPermissions, checkUploadPermission } from '@/lib/uploadPermissions';
-import { getOrCreateDeviceKeyPair, encryptTextMessage, decryptTextMessage } from '@/lib/crypto';
+import { getOrCreateDeviceKeyPair, decryptTextMessage } from '@/lib/crypto';
+import { sendDirectMessage } from '@/lib/direct-messages';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 interface DirectContact {
@@ -468,22 +466,7 @@ export default function DirectPage() {
     sendingMessage.current = true;
     setMessageError('');
     try {
-      const myKeys = await getOrCreateDeviceKeyPair(user.id);
-      const { data: recipient, error: recipientError } = await supabase
-        .from('profiles').select('public_key').eq('id', receiverId).single();
-      if (recipientError) throw new Error('Could not find the recipient’s messaging key. Please try again.');
-      if (!recipient?.public_key) {
-        throw new Error('The recipient needs to open Photogram once before receiving new messages.');
-      }
-      const { encryptedText, iv } = await encryptTextMessage(text, myKeys, recipient.public_key);
-      const { data, error } = await supabase.from('messages').insert({
-        sender_id: user.id,
-        receiver_id: receiverId,
-        encrypted_text: encryptedText,
-        iv,
-        media_url: mediaUrl,
-      }).select('id, created_at').single();
-      if (error || !data) throw new Error('Could not send the message.');
+      const data = await sendDirectMessage(user.id, receiverId, text, mediaUrl);
 
       const newMessage: Message = {
         id: data.id,
@@ -766,21 +749,13 @@ export default function DirectPage() {
                       Encrypted text
                     </span>
                   </div>
-                  <span className="text-[10px] text-neutral-400">Active now • No Admin Access</span>
+                  <span className="text-[10px] text-neutral-400">@{activeConv.user.username}</span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 text-neutral-300">
-                <button className="p-1.5 hover:bg-neutral-800 rounded-full cursor-pointer">
-                  <Phone className="w-5 h-5" />
-                </button>
-                <button className="p-1.5 hover:bg-neutral-800 rounded-full cursor-pointer">
-                  <Video className="w-5 h-5" />
-                </button>
-                <button className="p-1.5 hover:bg-neutral-800 rounded-full cursor-pointer">
-                  <Info className="w-5 h-5" />
-                </button>
-              </div>
+              <Link href={`/profile/${encodeURIComponent(activeConv.user.username)}`} aria-label="View profile" className="p-1.5 rounded-full text-neutral-300 hover:bg-neutral-800">
+                <Info className="w-5 h-5" />
+              </Link>
             </div>
 
             {/* Messages Scroll Area */}
@@ -842,9 +817,6 @@ export default function DirectPage() {
             {/* Message Input Bar */}
             <div className="p-3 border-t border-neutral-800">
               <div className="flex items-center gap-2 bg-neutral-900 border border-neutral-800 rounded-full px-3.5 py-2 focus-within:border-neutral-600 transition-colors">
-                <button className="text-neutral-400 hover:text-white cursor-pointer">
-                  <Smile className="w-5 h-5" />
-                </button>
                 <input
                   type="text"
                   placeholder="Message..."
@@ -869,9 +841,6 @@ export default function DirectPage() {
                       onChange={handleSendChatPhoto}
                       className="hidden"
                     />
-                    <button className="hover:text-white cursor-pointer" title="Record Voice">
-                      <Mic className="w-5 h-5" />
-                    </button>
                     <button
                       onClick={() => chatMediaInputRef.current?.click()}
                       className="hover:text-white cursor-pointer"

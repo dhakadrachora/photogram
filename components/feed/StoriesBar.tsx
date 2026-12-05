@@ -262,8 +262,10 @@ export function StoriesBar() {
         {communityStories.map((story, idx) => {
           const adjustedIdx = userStory ? idx + 1 : idx;
           return (
-            <div
+            <button
+              type="button"
               key={story.id}
+              aria-label={`View story by ${story.user.username}`}
               onClick={() => handleOpenStory(adjustedIdx)}
               className="flex flex-col items-center shrink-0 cursor-pointer group"
             >
@@ -283,7 +285,7 @@ export function StoriesBar() {
               <span className="text-[11px] text-neutral-300 mt-1.5 truncate max-w-[70px]">
                 {story.user.username}
               </span>
-            </div>
+            </button>
           );
         })}
       </div>
