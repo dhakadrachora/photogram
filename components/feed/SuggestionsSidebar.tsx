@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
+import { usePosts } from '@/context/PostsContext';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 interface SuggestedUser {
@@ -15,8 +16,9 @@ interface SuggestedUser {
 }
 
 export function SuggestionsSidebar() {
-  const { user, updateProfile } = useAuth();
-  const [followingMap, setFollowingMap] = useState<Record<string, boolean>>({});
+  const { user } = useAuth();
+  const { isFollowing, toggleFollow } = usePosts();
+  const [followError, setFollowError] = useState(false);
   const [suggestions, setSuggestions] = useState<SuggestedUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -57,59 +59,9 @@ export function SuggestionsSidebar() {
     fetchRealUsers();
   }, [user?.id]);
 
-  useEffect(() => {
-    if (!user) return;
-    try {
-      const userKey = user.id || user.username;
-      const stored = localStorage.getItem(`photogram_following_${userKey}`);
-      if (stored) {
-        setFollowingMap(JSON.parse(stored));
-      } else {
-        setFollowingMap({});
-      }
-    } catch {
-      setFollowingMap({});
-    }
-  }, [user]);
-
-  const toggleFollow = async (targetUser: SuggestedUser) => {
-    if (!user) return;
-    const isFollowed = !!followingMap[targetUser.username];
-    const newFollowingMap = { ...followingMap, [targetUser.username]: !isFollowed };
-    setFollowingMap(newFollowingMap);
-
-    const userKey = user.id || user.username;
-    try {
-      localStorage.setItem(`photogram_following_${userKey}`, JSON.stringify(newFollowingMap));
-    } catch {}
-
-    // Calculate real following count based on active follows
-    const activeFollowsCount = Object.values(newFollowingMap).filter(Boolean).length;
-    updateProfile({ following_count: activeFollowsCount });
-
-    // Sync with Supabase followers table if configured
-    if (isSupabaseConfigured() && user.id && user.id !== 'usr_me') {
-      try {
-        if (!isFollowed) {
-          await supabase.from('followers').insert({
-            follower_id: user.id,
-            following_id: targetUser.id,
-          });
-        } else {
-          await supabase
-            .from('followers')
-            .delete()
-            .eq('follower_id', user.id)
-            .eq('following_id', targetUser.id);
-        }
-      } catch (err) {
-        console.warn('Supabase follower sync note:', err);
-      }
-    }
-  };
-
   return (
     <aside className="hidden lg:block w-80 pl-8 pt-4 space-y-6 flex-shrink-0 select-none">
+      {followError && <p role="status" className="text-xs text-amber-200">Could not update follow status.</p>}
       {/* Current User Summary */}
       <div className="flex items-center justify-between">
         <Link href="/profile" className="flex items-center gap-3">
@@ -173,7 +125,7 @@ export function SuggestionsSidebar() {
         ) : (
           <div className="space-y-3.5">
             {suggestions.map((item) => {
-              const isFollowed = !!followingMap[item.username];
+              const isFollowed = isFollowing(item);
               return (
                 <div key={item.id} className="flex items-center justify-between">
                   <Link href={`/profile/${item.username}`} className="flex items-center gap-3 group">
@@ -204,7 +156,7 @@ export function SuggestionsSidebar() {
                   </Link>
 
                   <button
-                    onClick={() => toggleFollow(item)}
+                    onClick={async () => setFollowError(!(await toggleFollow(item)))}
                     className={`text-xs font-semibold transition-all cursor-pointer ${
                       isFollowed
                         ? 'text-neutral-400 hover:text-neutral-300'

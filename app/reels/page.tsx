@@ -11,155 +11,98 @@ import {
   Volume2,
   VolumeX,
   Play,
-  Pause,
   Music,
   Check,
-  MoreVertical,
   X,
-  Send,
-  Camera,
-  Lock,
+  AlertCircle,
   Plus,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { usePosts } from '@/context/PostsContext';
-import { Reel } from '@/lib/types';
-import { supabase } from '@/lib/supabase';
-import { CreateModal, parseVideoUrl } from '@/components/modals/CreateModal';
-
-interface ExtendedReel extends Reel {
-  music_title?: string;
-  is_verified?: boolean;
-}
+import { CreateModal } from '@/components/modals/CreateModal';
+import { parseVideoUrl } from '@/lib/video';
 
 export default function ReelsPage() {
   const { user } = useAuth();
-  const { posts, toggleLike, toggleSave, refreshPosts } = usePosts();
+  const { posts, toggleLike, toggleSave, addComment, isFollowing, toggleFollow } = usePosts();
   const [isCreateReelOpen, setIsCreateReelOpen] = useState(false);
+  const reels = React.useMemo(() => posts.flatMap((post) => {
+    const video = post.media.find((media) => media.media_type === 'video');
+    return video ? [{ ...post, video_url: video.media_url }] : [];
+  }), [posts]);
 
-  const reels: ExtendedReel[] = React.useMemo(() => {
-    const userVideoReels: ExtendedReel[] = [];
-    posts.forEach((p) => {
-      const vid = p.media.find((m) => m.media_type === 'video');
-      if (vid) {
-        userVideoReels.push({
-          id: p.id,
-          user_id: p.user_id,
-          user: p.user,
-          video_url: vid.media_url,
-          caption: p.caption,
-          likes_count: p.likes_count,
-          comments_count: p.comments_count,
-          has_liked: p.has_liked,
-          has_saved: p.has_saved,
-          created_at: p.created_at,
-          music_title: `Original Audio • ${p.user?.username || 'Creator'}`,
-        });
-      }
-    });
-    return userVideoReels;
-  }, [posts]);
-
-  const [selectedIndex, setCurrentIdx] = useState(0);
-  const currentIdx = Math.min(selectedIndex, Math.max(0, reels.length - 1));
-  const activeReelId = reels[currentIdx]?.id;
-  const openedSharedReel = useRef(false);
-  useEffect(() => {
-    if (openedSharedReel.current) return;
-    const sharedId = window.location.hash.slice(1);
-    const index = reels.findIndex((reel) => reel.id === sharedId);
-    if (index >= 0) {
-      openedSharedReel.current = true;
-      setCurrentIdx(index);
-    }
-  }, [reels]);
+  const [currentId, setCurrentId] = useState('');
   const [isMuted, setIsMuted] = useState(true);
   const [isPlaying, setIsPlaying] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [activeCommentsReel, setActiveCommentsReel] = useState<ExtendedReel | null>(null);
+  const [commentsReelId, setCommentsReelId] = useState<string | null>(null);
   const [commentText, setCommentText] = useState('');
-  const [comments, setComments] = useState<{ id: string; text: string }[]>([]);
-  const [commentError, setCommentError] = useState('');
-  const [isPostingComment, setIsPostingComment] = useState(false);
-  const activeCommentId = activeCommentsReel?.id;
-  useEffect(() => {
-    setComments([]);
-    setCommentError('');
-    setCommentText('');
-    if (!activeCommentId) return;
-    let isCurrent = true;
-    void supabase.from('comments').select('id, text').eq('post_id', activeCommentId)
-      .order('created_at', { ascending: true }).then(({ data, error }) => {
-        if (!isCurrent) return;
-        if (error) setCommentError('Could not load comments.');
-        else setComments(data ?? []);
-      });
-    return () => { isCurrent = false; };
-  }, [activeCommentId]);
+  const [isCommenting, setIsCommenting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const touchStart = useRef<number | null>(null);
+  const lastWheel = useRef(0);
+  const match = reels.findIndex((reel) => reel.id === currentId);
+  const currentIdx = Math.max(0, match);
+  const currentReel = reels[currentIdx];
+  const activeCommentsReel = reels.find((reel) => reel.id === commentsReelId);
 
-  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  // Play current video and pause others
   useEffect(() => {
-    videoRefs.current.forEach((video, idx) => {
-      if (!video) return;
-      if (idx === currentIdx) {
-        video.muted = isMuted;
-        video.play().catch(() => {});
-        setIsPlaying(true);
-      } else {
-        video.pause();
-      }
-    });
-  }, [currentIdx, activeReelId, isMuted]);
+    const readHash = () => setCurrentId(window.location.hash.slice(1));
+    readHash();
+    window.addEventListener('hashchange', readHash);
+    return () => window.removeEventListener('hashchange', readHash);
+  }, []);
 
-  // Handle keyboard arrow navigation
+  const step = React.useCallback((direction: number) => {
+    const reel = reels[currentIdx + direction];
+    if (reel) {
+      setCurrentId(reel.id);
+      if (window.location.hash) window.history.replaceState(null, '', `/reels#${reel.id}`);
+      setNotice(null);
+    }
+  }, [reels, currentIdx]);
+
+  const togglePlayPause = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) void video.play().catch(() => {});
+    else video.pause();
+  };
+
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, button, a, [contenteditable]')) return;
-      if (e.key === 'ArrowDown' && currentIdx < reels.length - 1) {
-        setCurrentIdx((prev) => prev + 1);
-      } else if (e.key === 'ArrowUp' && currentIdx > 0) {
-        setCurrentIdx((prev) => prev - 1);
-      } else if (e.key === 'm' || e.key === 'M') {
-        setIsMuted((prev) => !prev);
-      } else if (e.key === ' ') {
-        e.preventDefault();
+    if (commentsReelId || isCreateReelOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLElement && event.target.closest('input, textarea, button, [contenteditable]')) return;
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        step(event.key === 'ArrowDown' ? 1 : -1);
+      } else if (event.key.toLowerCase() === 'm') {
+        setIsMuted((value) => !value);
+      } else if (event.key === ' ') {
+        event.preventDefault();
         togglePlayPause();
       }
     };
-
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentIdx, reels.length]);
+  }, [commentsReelId, isCreateReelOpen, step]);
 
-  const togglePlayPause = () => {
-    const currentVideo = videoRefs.current[currentIdx];
-    if (!currentVideo) return;
-
-    if (currentVideo.paused) {
-      currentVideo.play().catch(() => {});
-      setIsPlaying(true);
-    } else {
-      currentVideo.pause();
-      setIsPlaying(false);
-    }
+  const handleReaction = async (reaction: () => Promise<boolean>) => {
+    setNotice(await reaction() ? null : 'Could not update this reel. Please try again.');
   };
 
-  const [shareError, setShareError] = useState('');
   const handleShare = async (reelId: string) => {
-    setShareError('');
     try {
       await navigator.clipboard.writeText(`${window.location.origin}/reels#${reelId}`);
       setCopiedId(reelId);
       setTimeout(() => setCopiedId(null), 2000);
     } catch {
-      setShareError('Could not copy the reel link.');
+      setNotice('Could not copy the reel link.');
     }
   };
 
-  const handleShareWhatsApp = (reel: ExtendedReel) => {
+  const handleShareWhatsApp = (reel: (typeof reels)[number]) => {
     if (typeof window === 'undefined') return;
     const origin = window.location.origin;
     const reelUrl = `${origin}/reels#${reel.id}`;
@@ -167,59 +110,56 @@ export default function ReelsPage() {
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
   };
 
-  const handleAddComment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const text = commentText.trim();
-    if (!text || !activeCommentId || isPostingComment) return;
-    setIsPostingComment(true);
-    setCommentError('');
-    try {
-      const { data: { user: sessionUser } } = await supabase.auth.getUser();
-      if (!sessionUser) throw new Error('Sign in to post a comment.');
-      const { data, error } = await supabase.from('comments')
-        .insert({ post_id: activeCommentId, user_id: sessionUser.id, text })
-        .select('id, text').single();
-      if (error || !data) throw new Error('Could not post the comment. Please try again.');
-      setComments((previous) => [...previous, data]);
-      refreshPosts();
-      setCommentText('');
-    } catch (error) {
-      setCommentError(error instanceof Error ? error.message : 'Could not post the comment.');
-    } finally {
-      setIsPostingComment(false);
-    }
+  const handleAddComment = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!activeCommentsReel || !commentText.trim() || isCommenting) return;
+    setIsCommenting(true);
+    const saved = await addComment(activeCommentsReel.id, commentText);
+    setIsCommenting(false);
+    if (saved) setCommentText('');
+    setNotice(saved ? null : 'Could not post your comment. Please try again.');
   };
 
   return (
     <div
-      ref={containerRef}
       className="w-full h-[calc(100vh-64px)] md:h-screen flex items-center justify-center bg-black overflow-hidden select-none"
     >
       {/* Centered 9:16 Video Feed Reel */}
-      <div className="relative w-full max-w-[420px] h-full md:h-[calc(100vh-32px)] my-0 md:my-4 rounded-none md:rounded-2xl overflow-hidden bg-neutral-950 flex shadow-2xl border-0 md:border md:border-neutral-800">
-        {reels.length === 0 && (
-          <div className="m-auto space-y-4 p-6 text-center text-white">
-            <p className="font-medium">No reels yet</p>
-            {user ? (
-              <button type="button" onClick={() => setIsCreateReelOpen(true)} className="rounded-full bg-teal-200 px-4 py-2 text-neutral-950">
-                Create a reel
-              </button>
-            ) : (
-              <Link href="/login" className="text-teal-200">Sign in to share a reel</Link>
-            )}
+      <div
+        className="relative w-full max-w-[420px] h-full md:h-[calc(100vh-32px)] my-0 md:my-4 rounded-none md:rounded-2xl overflow-hidden bg-neutral-950 flex shadow-2xl border-0 md:border md:border-neutral-800 touch-pan-x"
+        onTouchStart={(event) => { touchStart.current = event.touches[0].clientY; }}
+        onTouchCancel={() => { touchStart.current = null; }}
+        onTouchEnd={(event) => {
+          if (touchStart.current === null) return;
+          const distance = touchStart.current - event.changedTouches[0].clientY;
+          touchStart.current = null;
+          if (Math.abs(distance) >= 55) step(Math.sign(distance));
+        }}
+        onWheel={(event) => {
+          if (Math.abs(event.deltaY) < 20 || Date.now() - lastWheel.current < 450) return;
+          lastWheel.current = Date.now();
+          step(Math.sign(event.deltaY));
+        }}
+      >
+        {!currentReel && (
+          <div className="m-auto p-6 text-center text-white space-y-4">
+            <p>{currentId ? 'This reel is unavailable.' : 'No reels yet'}</p>
+            <button onClick={() => setIsCreateReelOpen(true)} className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold">
+              Add Reel
+            </button>
           </div>
         )}
-        {reels.map((reel, idx) => {
-          const isActive = idx === currentIdx;
-          if (!isActive) return null;
-
+        {currentReel && (() => {
+          const reel = currentReel;
+          const video = parseVideoUrl(reel.video_url);
           return (
             <div key={reel.id} className="relative w-full h-full bg-black">
               {/* Video Element (Supports Direct MP4 & Zero-Storage YouTube Shorts Embeds) */}
-              {parseVideoUrl(reel.video_url).isYouTube ? (
+              {video?.isYouTube ? (
                 <div className="w-full h-full relative bg-black flex items-center justify-center pointer-events-auto">
                   <iframe
-                    src={parseVideoUrl(reel.video_url).embedUrl}
+                    src={video.embedUrl}
+                    title={reel.caption || `Reel by ${reel.user.username}`}
                     className="w-full h-full border-0 pointer-events-auto"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
@@ -227,9 +167,10 @@ export default function ReelsPage() {
                 </div>
               ) : (
                 <video
-                  ref={(el) => {
-                    videoRefs.current[idx] = el;
-                  }}
+                  ref={videoRef}
+                  autoPlay
+                  onPlay={() => setIsPlaying(true)}
+                  onPause={() => setIsPlaying(false)}
                   src={reel.video_url}
                   loop
                   playsInline
@@ -240,7 +181,7 @@ export default function ReelsPage() {
               )}
 
               {/* Pause/Play Center Overlay Icon */}
-              {!isPlaying && (
+              {!video?.isYouTube && !isPlaying && (
                 <div
                   onClick={togglePlayPause}
                   className="absolute inset-0 flex items-center justify-center bg-black/30 pointer-events-auto cursor-pointer"
@@ -252,7 +193,7 @@ export default function ReelsPage() {
               )}
 
               {/* Top Mute / Sound Toggle */}
-              <button
+              {!video?.isYouTube && <button
                 onClick={(e) => {
                   e.stopPropagation();
                   setIsMuted((prev) => !prev);
@@ -261,7 +202,7 @@ export default function ReelsPage() {
                 title={isMuted ? 'Unmute' : 'Mute'}
               >
                 {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-              </button>
+              </button>}
 
               {/* Top Reel Upload / Link Action */}
               <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
@@ -276,14 +217,20 @@ export default function ReelsPage() {
               </div>
 
               {/* Upload Restriction Notice Banner */}
-
+              {notice && !activeCommentsReel && (
+                <div className="absolute top-16 left-4 right-4 z-30 p-2.5 bg-neutral-900/90 border border-amber-500/40 text-amber-200 text-xs rounded-xl shadow-xl backdrop-blur-md flex items-center gap-2 animate-in fade-in">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
+                  <span>{notice}</span>
+                </div>
+              )}
 
               {/* Right Action Icons Column */}
               <div className="absolute right-3 bottom-20 flex flex-col items-center gap-5 z-20 text-white">
                 {/* Like Button */}
                 <div className="flex flex-col items-center gap-1">
                   <button
-                    onClick={() => toggleLike(reel.id)}
+                    aria-label={reel.has_liked ? "Unlike reel" : "Like reel"}
+                    onClick={() => void handleReaction(() => toggleLike(reel.id))}
                     className="p-2.5 rounded-full bg-neutral-900/40 backdrop-blur-md hover:bg-neutral-800/60 transition-transform active:scale-125 cursor-pointer"
                   >
                     <Heart
@@ -300,7 +247,8 @@ export default function ReelsPage() {
                 {/* Comment Button */}
                 <div className="flex flex-col items-center gap-1">
                   <button
-                    onClick={() => setActiveCommentsReel(reel)}
+                    aria-label="Open comments"
+                    onClick={() => { setCommentText(''); setNotice(null); setCommentsReelId(reel.id); }}
                     className="p-2.5 rounded-full bg-neutral-900/40 backdrop-blur-md hover:bg-neutral-800/60 transition-colors cursor-pointer"
                   >
                     <MessageCircle className="w-7 h-7 text-white" />
@@ -313,7 +261,8 @@ export default function ReelsPage() {
                 {/* Share Button */}
                 <div className="flex flex-col items-center gap-1">
                   <button
-                    onClick={() => handleShare(reel.id)}
+                    aria-label="Copy reel link"
+                    onClick={() => void handleShare(reel.id)}
                     className="p-2.5 rounded-full bg-neutral-900/40 backdrop-blur-md hover:bg-neutral-800/60 transition-colors cursor-pointer"
                   >
                     {copiedId === reel.id ? (
@@ -345,7 +294,8 @@ export default function ReelsPage() {
 
                 {/* Save Bookmark */}
                 <button
-                  onClick={() => toggleSave(reel.id)}
+                  aria-label={reel.has_saved ? "Unsave reel" : "Save reel"}
+                  onClick={() => void handleReaction(() => toggleSave(reel.id))}
                   className="p-2.5 rounded-full bg-neutral-900/40 backdrop-blur-md hover:bg-neutral-800/60 transition-colors cursor-pointer"
                 >
                   <Bookmark
@@ -380,9 +330,11 @@ export default function ReelsPage() {
                     <span>{reel.user.username}</span>
                     {reel.user.is_verified && <span className="text-[#0095f6] text-xs">●</span>}
                   </Link>
-                  <button className="text-xs font-semibold px-3 py-1 rounded-lg border border-white/40 hover:bg-white/20 transition-colors ml-1 cursor-pointer">
-                    Follow
-                  </button>
+                  {user?.id !== reel.user_id && (
+                    <button onClick={() => void handleReaction(() => toggleFollow(reel.user))} className="text-xs font-semibold px-3 py-1 rounded-lg border border-white/40 hover:bg-white/20 ml-1">
+                      {isFollowing(reel.user) ? 'Following' : 'Follow'}
+                    </button>
+                  )}
                 </div>
 
                 {/* Caption */}
@@ -390,26 +342,19 @@ export default function ReelsPage() {
                   {reel.caption}
                 </p>
 
-                {/* Audio Track Ticker */}
-                {reel.music_title && (
-                  <div className="flex items-center gap-2 text-[11px] text-neutral-300">
-                    <Music className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">{reel.music_title}</span>
-                  </div>
-                )}
               </div>
 
               {/* Subtle Bottom Gradient */}
               <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/80 via-black/30 to-transparent pointer-events-none" />
             </div>
           );
-        })}
+        })()}
       </div>
 
       {/* Up/Down Arrow Stepper Controls (Desktop only) */}
       <div className="hidden lg:flex flex-col gap-3 ml-4">
         <button
-          onClick={() => setCurrentIdx((p) => Math.max(0, p - 1))}
+          onClick={() => step(-1)}
           disabled={currentIdx === 0}
           className="p-3 rounded-full bg-neutral-900 border border-neutral-800 text-white hover:bg-neutral-800 disabled:opacity-30 disabled:hover:bg-neutral-900 transition-colors cursor-pointer"
           title="Previous reel (Up Arrow)"
@@ -417,7 +362,7 @@ export default function ReelsPage() {
           ▲
         </button>
         <button
-          onClick={() => setCurrentIdx((p) => Math.min(reels.length - 1, p + 1))}
+          onClick={() => step(1)}
           disabled={currentIdx >= reels.length - 1}
           className="p-3 rounded-full bg-neutral-900 border border-neutral-800 text-white hover:bg-neutral-800 disabled:opacity-30 disabled:hover:bg-neutral-900 transition-colors cursor-pointer"
           title="Next reel (Down Arrow)"
@@ -426,17 +371,11 @@ export default function ReelsPage() {
         </button>
       </div>
 
-      {shareError && (
-        <p role="alert" className="fixed bottom-20 left-1/2 z-40 -translate-x-1/2 rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white">
-          {shareError}
-        </p>
-      )}
-
       {/* Comments Drawer Modal */}
       {activeCommentsReel && (
         <div
           className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4 bg-black/70 backdrop-blur-sm"
-          onClick={() => setActiveCommentsReel(null)}
+          onClick={() => setCommentsReelId(null)}
         >
           <div
             className="w-full max-w-md h-[60vh] md:h-[500px] bg-[#262626] border border-neutral-700 rounded-t-2xl md:rounded-2xl p-4 flex flex-col text-white shadow-2xl"
@@ -445,7 +384,7 @@ export default function ReelsPage() {
             <div className="flex items-center justify-between pb-3 border-b border-neutral-700">
               <h3 className="font-semibold text-sm">Comments</h3>
               <button
-                onClick={() => setActiveCommentsReel(null)}
+                onClick={() => setCommentsReelId(null)}
                 className="p-1 rounded-full text-neutral-400 hover:text-white"
               >
                 <X className="w-5 h-5" />
@@ -471,24 +410,30 @@ export default function ReelsPage() {
                 </div>
               </div>
 
-              {comments.map((comment) => (
-                <p key={comment.id} className="py-2.5 text-sm text-neutral-200">{comment.text}</p>
+              {activeCommentsReel.comments?.map((comment) => (
+                <div key={comment.id} className="py-2.5 text-xs">
+                  <Link href={`/profile/${encodeURIComponent(comment.user.username)}`} className="font-semibold hover:underline">
+                    {comment.user.username}
+                  </Link>
+                  <p className="text-neutral-200 mt-0.5">{comment.text}</p>
+                </div>
               ))}
-              {commentError && <p role="alert" className="py-2 text-sm text-rose-300">{commentError}</p>}
             </div>
 
+            {notice && <p role="status" className="text-xs text-amber-200 pb-2">{notice}</p>}
             {/* Comment Form */}
             <form onSubmit={handleAddComment} className="pt-3 border-t border-neutral-700 flex items-center gap-2">
               <input
                 type="text"
                 placeholder="Add a comment..."
                 value={commentText}
+                maxLength={2200}
                 onChange={(e) => setCommentText(e.target.value)}
                 className="flex-1 bg-neutral-900 border border-neutral-700 rounded-full text-xs text-white px-3.5 py-2 outline-none focus:border-neutral-500"
               />
               <button
                 type="submit"
-                disabled={!commentText.trim() || isPostingComment}
+                disabled={!commentText.trim() || isCommenting}
                 className="text-xs font-semibold text-[#0095f6] hover:text-sky-400 disabled:opacity-40 px-2"
               >
                 Post

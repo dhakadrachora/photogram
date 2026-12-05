@@ -40,6 +40,7 @@ export interface Post {
   media: PostMedia[];
   likes_count: number;
   comments_count: number;
+  comments?: Comment[];
   has_liked?: boolean;
   has_saved?: boolean;
   created_at: string;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Bookmark, Compass, ImageIcon } from 'lucide-react';
 import { usePosts } from '@/context/PostsContext';
@@ -9,10 +9,22 @@ import { StoriesBar } from '@/components/feed/StoriesBar';
 import { SuggestionsSidebar } from '@/components/feed/SuggestionsSidebar';
 
 export default function HomePage() {
-  const { posts, savedPosts } = usePosts();
-  const [feed, setFeed] = useState<'latest' | 'saved'>('latest');
+  const { posts, savedPosts, isFollowing } = usePosts();
+  const [feed, setFeed] = useState<'latest' | 'following' | 'saved'>('latest');
   const isSaved = feed === 'saved';
-  const visiblePosts = isSaved ? savedPosts : posts;
+  const visiblePosts = isSaved ? savedPosts : feed === 'following' ? posts.filter((post) => isFollowing(post.user)) : posts;
+  useEffect(() => {
+    const openSharedPost = () => {
+      const id = window.location.hash.slice(1);
+      if (!id) return;
+      setFeed('latest');
+      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
+    };
+    openSharedPost();
+    window.addEventListener('hashchange', openSharedPost);
+    return () => window.removeEventListener('hashchange', openSharedPost);
+  }, [posts]);
+
   const EmptyIcon = isSaved ? Bookmark : ImageIcon;
 
   return (
@@ -32,7 +44,7 @@ export default function HomePage() {
         <StoriesBar />
 
         <div className="my-4 flex gap-2 border-b border-white/10 pb-3" role="group" aria-label="Choose feed">
-          {(['latest', 'saved'] as const).map((option) => (
+          {(['latest', 'following', 'saved'] as const).map((option) => (
             <button
               key={option}
               type="button"
@@ -44,7 +56,7 @@ export default function HomePage() {
                   : 'text-neutral-300 hover:bg-white/10 hover:text-white'
               }`}
             >
-              {option === 'latest' ? 'Latest' : 'Saved'}
+              {option === 'latest' ? 'Latest' : option === 'following' ? 'Following' : 'Saved'}
             </button>
           ))}
         </div>
@@ -63,7 +75,7 @@ export default function HomePage() {
               <p className="mx-auto mt-2 max-w-xs text-sm text-neutral-400">
                 {isSaved
                   ? 'Tap the bookmark on a post to find it here later.'
-                  : 'Share your first photo using the Create button.'}
+                  : feed === 'following' ? 'Follow creators to see their posts here.' : 'Share your first photo using the Create button.'}
               </p>
             </div>
           )}

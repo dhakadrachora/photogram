@@ -280,7 +280,8 @@ export async function uploadToCloudinary(
       if (onProgress) onProgress(30);
 
       let uploadPayload: Blob | File = file;
-      let finalFormat = isVideo ? 'mp4' : 'webp';
+      const videoFormat = file.type === 'video/quicktime' ? 'mov' : file.type.split('/')[1];
+      const finalFormat = isVideo ? videoFormat : 'webp';
       let finalWidth = 1080;
       let finalHeight = 1080;
 
@@ -296,7 +297,7 @@ export async function uploadToCloudinary(
 
       const cleanFileName = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${finalFormat}`;
       const filePath = `${category || 'media'}/${cleanFileName}`;
-      const contentType = isVideo ? 'video/mp4' : 'image/webp';
+      const contentType = isVideo ? file.type : 'image/webp';
 
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('media')

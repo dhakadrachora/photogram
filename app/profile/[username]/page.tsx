@@ -38,8 +38,8 @@ export default function UserProfilePage() {
   const rawUsername = params?.username as string;
   const targetUsername = decodeURIComponent(rawUsername || '').toLowerCase();
 
-  const { user: currentUser, updateProfile } = useAuth();
-  const { posts, savedPosts, toggleLike, addComment } = usePosts();
+  const { user: currentUser } = useAuth();
+  const { posts, savedPosts, isFollowing: followsProfile, toggleFollow } = usePosts();
 
   const isOwner =
     Boolean(currentUser?.username) &&
@@ -47,7 +47,8 @@ export default function UserProfilePage() {
 
   const [profileData, setProfileData] = useState<Profile | null>(null);
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
-  const [isFollowing, setIsFollowing] = useState(false);
+  const isFollowing = profileData ? followsProfile(profileData) : false;
+  const [followError, setFollowError] = useState(false);
   const [activeTab, setActiveTab] = useState<'posts' | 'saved' | 'reels'>('posts');
 
   const [liveFollowersCount, setLiveFollowersCount] = useState<number>(0);
@@ -160,16 +161,6 @@ export default function UserProfilePage() {
   useEffect(() => {
     if (!profileData?.id || !currentUser?.id) return;
 
-    // Check localStorage follow state
-    try {
-      const userKey = currentUser.id || currentUser.username;
-      const stored = localStorage.getItem(`photogram_following_${userKey}`);
-      if (stored) {
-        const map = JSON.parse(stored);
-        setIsFollowing(Boolean(map[profileData.username]));
-      }
-    } catch {}
-
     // Live follow counts from Supabase
     if (isSupabaseConfigured() && profileData.id !== 'usr_me') {
       supabase
@@ -193,40 +184,9 @@ export default function UserProfilePage() {
   const handleToggleFollow = async () => {
     if (!currentUser || !profileData) return;
 
-    const nextState = !isFollowing;
-    setIsFollowing(nextState);
-    setLiveFollowersCount((prev) => Math.max(0, prev + (nextState ? 1 : -1)));
-
-    // Save locally
-    const userKey = currentUser.id || currentUser.username;
-    try {
-      const stored = localStorage.getItem(`photogram_following_${userKey}`);
-      const map = stored ? JSON.parse(stored) : {};
-      map[profileData.username] = nextState;
-      localStorage.setItem(`photogram_following_${userKey}`, JSON.stringify(map));
-      const activeCount = Object.values(map).filter(Boolean).length;
-      updateProfile({ following_count: activeCount });
-    } catch {}
-
-    // Sync with Supabase follows table
-    if (isSupabaseConfigured() && currentUser.id && profileData.id) {
-      try {
-        if (nextState) {
-          await supabase.from('follows').insert({
-            follower_id: currentUser.id,
-            following_id: profileData.id,
-          });
-        } else {
-          await supabase
-            .from('follows')
-            .delete()
-            .eq('follower_id', currentUser.id)
-            .eq('following_id', profileData.id);
-        }
-      } catch (err) {
-        console.warn('Supabase follow sync note:', err);
-      }
-    }
+    const changed = await toggleFollow(profileData);
+    setFollowError(!changed);
+    if (changed) setLiveFollowersCount((count) => Math.max(0, count + (isFollowing ? -1 : 1)));
   };
 
   const handleShareProfile = () => {
@@ -358,6 +318,7 @@ export default function UserProfilePage() {
                 >
                   {isFollowing ? 'Following' : 'Follow'}
                 </button>
+                {followError && <span role="status" className="text-xs text-amber-200">Could not update follow status.</span>}
 
                 {/* Direct Message Button (Seamless Flow) */}
                 <Link

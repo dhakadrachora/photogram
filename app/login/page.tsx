@@ -22,6 +22,8 @@ type AuthMode = 'login' | 'signup' | 'forgot';
 function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const requestedPath = searchParams.get('next') || '';
+  const returnTo = /^\/(?![\/\\])[^\\\x00-\x20]*$/.test(requestedPath) ? requestedPath : '/';
   const { login, signup, resetPassword, updatePassword, checkUsernameAvailability } = useAuth();
 
   const initialMode = (searchParams.get('mode') as AuthMode) || 'login';
@@ -110,7 +112,7 @@ function LoginFormContent() {
       const res = await login(identifier, password);
       if (res.success) {
         setSuccessMsg('Logged in successfully! Redirecting...');
-        window.location.href = '/';
+        window.location.href = returnTo;
       } else {
         setError(res.error || 'Sorry, your password was incorrect. Please double-check your password.');
       }
@@ -152,7 +154,7 @@ function LoginFormContent() {
       if (res.success) {
         setSuccessMsg(`Welcome @${cleanUsername}! Account created successfully.`);
         setTimeout(() => {
-          window.location.href = '/';
+          window.location.href = returnTo;
         }, 400);
       } else {
         setError(res.error || 'Could not create account. Please try a different username.');
@@ -212,7 +214,7 @@ function LoginFormContent() {
       if (res.success) {
         setSuccessMsg('Your password has been updated successfully! Redirecting...');
         setTimeout(() => {
-          window.location.href = '/';
+          window.location.href = returnTo;
         }, 500);
       } else {
         setError(res.error || 'Failed to update password.');

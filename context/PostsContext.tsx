@@ -1,52 +1,104 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { Post, Comment } from '@/lib/types';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
+import { Post, Comment, Profile } from '@/lib/types';
+import { useAuth } from '@/context/AuthContext';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+
+type FollowTarget = Pick<Profile, 'id' | 'username'>;
 
 interface PostsContextType {
   posts: Post[];
   savedPosts: Post[];
-  toggleLike: (postId: string) => void;
-  addComment: (postId: string, text: string) => void;
-  toggleSave: (postId: string) => void;
+  isFollowing: (profile: FollowTarget) => boolean;
+  toggleFollow: (profile: FollowTarget) => Promise<boolean>;
+  toggleLike: (postId: string) => Promise<boolean>;
+  addComment: (postId: string, text: string) => Promise<boolean>;
+  toggleSave: (postId: string) => Promise<boolean>;
   createPost: (newPost: Omit<Post, 'id' | 'likes_count' | 'comments_count' | 'created_at'>) => Promise<void>;
   updatePost: (postId: string, data: { caption?: string; location?: string }) => Promise<{ success: boolean; error?: string }>;
-  deletePost: (postId: string) => void;
+  deletePost: (postId: string) => Promise<boolean>;
   refreshPosts: () => void;
 }
 
 const PostsContext = createContext<PostsContextType>({
   posts: [],
   savedPosts: [],
-  toggleLike: () => {},
-  addComment: () => {},
-  toggleSave: () => {},
+  isFollowing: () => false,
+  toggleFollow: async () => false,
+  toggleLike: async () => false,
+  addComment: async () => false,
+  toggleSave: async () => false,
   createPost: async () => {},
   updatePost: async () => ({ success: true }),
-  deletePost: () => {},
+  deletePost: async () => false,
   refreshPosts: () => {},
 });
 
-const getActiveUser = () => {
-  if (typeof window === 'undefined') return null;
-  try {
-    const stored =
-      localStorage.getItem('photogram_active_session') ||
-      localStorage.getItem('insta_current_user');
-    return stored ? JSON.parse(stored) : null;
-  } catch (e) {
-    return null;
-  }
-};
-
 export function PostsProvider({ children }: { children: React.ReactNode }) {
-  // Pure Real Posts - No Fake Accounts
+  const { user, isLoading } = useAuth();
+  const viewerId = user?.id;
+  const pendingReactions = useRef(new Set<string>());
+  const fetchVersion = useRef(0);
   const [posts, setPosts] = useState<Post[]>([]);
+  const [following, setFollowing] = useState<Record<string, boolean>>({});
+  const followsInProgress = useRef(new Set<string>());
+
+  useEffect(() => {
+    setFollowing({});
+    if (!viewerId || isLoading) return;
+    if (!isSupabaseConfigured()) {
+      try {
+        setFollowing(JSON.parse(localStorage.getItem(`photogram_following_${viewerId}`) || '{}'));
+      } catch {}
+      return;
+    }
+    let active = true;
+    supabase.from('follows').select('following_id').eq('follower_id', viewerId).then(({ data, error }) => {
+      if (active && !error) {
+        setFollowing(Object.fromEntries((data || []).map((row) => [row.following_id, true])));
+      }
+    });
+    return () => { active = false; };
+  }, [viewerId, isLoading]);
+
+  const isFollowing = (profile: FollowTarget) => Boolean(following[
+    isSupabaseConfigured() ? profile.id : profile.username
+  ]);
+
+  const toggleFollow = async (profile: FollowTarget) => {
+    if (!viewerId || viewerId === profile.id || followsInProgress.current.has(profile.id)) return false;
+    const configured = isSupabaseConfigured();
+    const key = configured ? profile.id : profile.username;
+    const enabled = !isFollowing(profile);
+    followsInProgress.current.add(profile.id);
+    try {
+      if (configured) {
+        const match = { follower_id: viewerId, following_id: profile.id };
+        const { error } = enabled
+          ? await supabase.from('follows').upsert(match, { onConflict: 'follower_id,following_id', ignoreDuplicates: true })
+          : await supabase.from('follows').delete().match(match);
+        if (error) return false;
+      }
+      setFollowing((current) => ({ ...current, [key]: enabled }));
+      if (!configured) {
+        const cacheKey = `photogram_following_${viewerId}`;
+        localStorage.setItem(cacheKey, JSON.stringify({
+          ...JSON.parse(localStorage.getItem(cacheKey) || '{}'), [key]: enabled,
+        }));
+      }
+      return true;
+    } catch {
+      return false;
+    } finally {
+      followsInProgress.current.delete(profile.id);
+    }
+  };
 
   // Fetch real posts from Supabase PostgreSQL tables
   const fetchPostsFromSupabase = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
+    const version = ++fetchVersion.current;
     try {
       const { data, error } = await supabase
         .from('posts')
@@ -89,19 +141,16 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
         `)
         .order('created_at', { ascending: false });
 
-      if (!error && data) {
-        const activeUser = getActiveUser();
-        const currentUserId = activeUser?.id;
-
-        const formattedPosts: Post[] = data.filter((item) => item.post_media?.length > 0).map((item: any) => {
+      if (!error && data && version === fetchVersion.current) {
+        const formattedPosts: Post[] = data.filter((item) => item.post_media.length > 0).map((item: any) => {
           const mediaList = (item.post_media || []).sort(
             (a: any, b: any) => a.display_order - b.display_order
           );
-          const hasLiked = currentUserId
-            ? (item.likes || []).some((l: any) => l.user_id === currentUserId)
+          const hasLiked = viewerId
+            ? (item.likes || []).some((l: any) => l.user_id === viewerId)
             : false;
-          const hasSaved = currentUserId
-            ? (item.saved_posts || []).some((s: any) => s.user_id === currentUserId)
+          const hasSaved = viewerId
+            ? (item.saved_posts || []).some((s: any) => s.user_id === viewerId)
             : false;
 
           return {
@@ -119,6 +168,16 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
             media: mediaList,
             likes_count: (item.likes || []).length,
             comments_count: (item.comments || []).length,
+            comments: (item.comments || []).map((comment: {
+              id: string; user_id: string; text: string; created_at: string; profiles: Comment['user'] | null;
+            }): Comment => ({
+              id: comment.id,
+              post_id: item.id,
+              user_id: comment.user_id,
+              user: comment.profiles || { username: 'Photogram user', avatar_url: '' },
+              text: comment.text,
+              created_at: comment.created_at,
+            })).sort((a: Comment, b: Comment) => a.created_at.localeCompare(b.created_at)),
             has_liked: hasLiked,
             has_saved: hasSaved,
             created_at: item.created_at,
@@ -126,253 +185,189 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
         });
 
         setPosts(formattedPosts);
-        try {
-          localStorage.setItem('insta_posts', JSON.stringify(formattedPosts));
-        } catch {}
       }
     } catch (e) {
       console.warn('Could not fetch Supabase posts:', e);
     }
+  }, [viewerId]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured()) {
+      try {
+        const cached = localStorage.getItem('insta_posts');
+        if (cached) setPosts(JSON.parse(cached));
+      } catch {}
+    }
   }, []);
 
   useEffect(() => {
-    // 1. Load cached or fallback posts first
-    try {
-      const savedPosts = localStorage.getItem('insta_posts');
-      if (savedPosts) setPosts(JSON.parse(savedPosts));
-    } catch (e) {}
+    if (!isSupabaseConfigured() || isLoading) return;
+    void fetchPostsFromSupabase();
 
-    // 2. Load live Supabase posts
-    fetchPostsFromSupabase();
-
-    // 3. Supabase Realtime Listener for new/updated posts
-    if (isSupabaseConfigured()) {
-      const channel = supabase
-        .channel('public_posts_realtime')
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'posts' },
-          () => {
-            fetchPostsFromSupabase();
-          }
-        )
-        .subscribe();
-
-      return () => {
-        supabase.removeChannel(channel);
-      };
+    const channel = supabase.channel('public_posts_realtime');
+    for (const table of ['posts', 'post_media', 'likes', 'comments']) {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table }, fetchPostsFromSupabase);
     }
-  }, [fetchPostsFromSupabase]);
+    channel.subscribe();
+    window.addEventListener('focus', fetchPostsFromSupabase);
 
-  const savePostsToStorage = (updated: Post[]) => {
-    setPosts(updated);
+    return () => {
+      window.removeEventListener('focus', fetchPostsFromSupabase);
+      ++fetchVersion.current;
+      void supabase.removeChannel(channel);
+    };
+  }, [fetchPostsFromSupabase, isLoading]);
+
+  useEffect(() => {
+    if (isSupabaseConfigured() || posts.length === 0) return;
     try {
-      localStorage.setItem('insta_posts', JSON.stringify(updated));
-    } catch (e) {}
-  };
+      localStorage.setItem('insta_posts', JSON.stringify(posts));
+    } catch {}
+  }, [posts]);
 
-  const toggleLike = async (postId: string) => {
-    const activeUser = getActiveUser();
-    const userId = activeUser?.id;
+  const toggleReaction = async (postId: string, kind: 'like' | 'save') => {
+    const target = posts.find((post) => post.id === postId);
+    if (!user || !target) return false;
 
-    let isNowLiked = false;
-    const updated = posts.map((p) => {
-      if (p.id === postId) {
-        isNowLiked = !p.has_liked;
-        return {
-          ...p,
-          has_liked: isNowLiked,
-          likes_count: isNowLiked ? p.likes_count + 1 : Math.max(0, p.likes_count - 1),
-        };
-      }
-      return p;
-    });
-    savePostsToStorage(updated);
+    const key = `${kind}:${postId}`;
+    if (pendingReactions.current.has(key)) return true;
+    pendingReactions.current.add(key);
 
-    // Sync with Supabase PostgreSQL
-    if (isSupabaseConfigured() && userId && userId !== 'usr_me') {
-      try {
-        if (isNowLiked) {
-          await supabase.from('likes').insert({ post_id: postId, user_id: userId });
-          const targetPost = posts.find((p) => p.id === postId);
-          if (targetPost && targetPost.user_id !== userId) {
-            await supabase.from('notifications').insert({
-              user_id: targetPost.user_id,
-              actor_id: userId,
-              type: 'like',
-              post_id: postId,
-            });
-          }
-        } else {
-          await supabase.from('likes').delete().match({ post_id: postId, user_id: userId });
+    const field = kind === 'like' ? 'has_liked' : 'has_saved';
+    const enabled = !target[field];
+    const table = kind === 'like' ? 'likes' : 'saved_posts';
+    try {
+      if (isSupabaseConfigured()) {
+        const match = { post_id: postId, user_id: user.id };
+        const { error } = enabled
+          ? await supabase.from(table).upsert(match, { onConflict: 'post_id,user_id', ignoreDuplicates: true })
+          : await supabase.from(table).delete().match(match);
+        if (error) return false;
+        await fetchPostsFromSupabase();
+        if (kind === 'like' && enabled && target.user_id !== user.id) {
+          void supabase.from('notifications').insert({
+            user_id: target.user_id, actor_id: user.id, type: 'like', post_id: postId,
+          }).then(() => {});
         }
-      } catch (err) {
-        console.warn('Supabase like sync error:', err);
+      } else {
+        setPosts((current) => current.map((post) => post.id === postId ? {
+          ...post,
+          [field]: enabled,
+          likes_count: kind === 'like'
+            ? Math.max(0, post.likes_count + (enabled ? 1 : -1))
+            : post.likes_count,
+        } : post));
       }
+      return true;
+    } catch {
+      return false;
+    } finally {
+      pendingReactions.current.delete(key);
     }
   };
 
   const addComment = async (postId: string, text: string) => {
-    if (!text.trim()) return;
-    const activeUser = getActiveUser();
-    if (!activeUser) return;
+    const message = text.trim();
+    const target = posts.find((post) => post.id === postId);
+    if (!user || !target || !message || message.length > 2200) return false;
 
-    const newComment: Comment = {
-      id: `c_${Date.now()}`,
+    const comment: Comment = {
+      id: crypto.randomUUID(),
       post_id: postId,
-      user_id: activeUser.id,
-      user: {
-        username: activeUser.username,
-        avatar_url: activeUser.avatar_url,
-        is_verified: !!activeUser.is_verified,
-      },
-      text: text.trim(),
+      user_id: user.id,
+      user,
+      text: message,
       created_at: new Date().toISOString(),
     };
-
-    const updated = posts.map((p) => {
-      if (p.id === postId) {
-        return {
-          ...p,
-          comments_count: p.comments_count + 1,
-        };
-      }
-      return p;
-    });
-    savePostsToStorage(updated);
-
-    // Sync with Supabase PostgreSQL
-    if (isSupabaseConfigured() && activeUser.id && activeUser.id !== 'usr_me') {
-      try {
-        await supabase.from('comments').insert({
-          post_id: postId,
-          user_id: activeUser.id,
-          text: text.trim(),
+    try {
+      if (isSupabaseConfigured()) {
+        const { error } = await supabase.from('comments').insert({
+          id: comment.id, post_id: postId, user_id: user.id, text: message,
         });
-        const targetPost = posts.find((p) => p.id === postId);
-        if (targetPost && targetPost.user_id !== activeUser.id) {
-          await supabase.from('notifications').insert({
-            user_id: targetPost.user_id,
-            actor_id: activeUser.id,
-            type: 'comment',
-            post_id: postId,
-          });
+        if (error) return false;
+        await fetchPostsFromSupabase();
+        if (target.user_id !== user.id) {
+          void supabase.from('notifications').insert({
+            user_id: target.user_id, actor_id: user.id, type: 'comment', post_id: postId,
+          }).then(() => {});
         }
-      } catch (err) {
-        console.warn('Supabase comment sync error:', err);
+      } else {
+        setPosts((current) => current.map((post) => post.id === postId ? {
+          ...post, comments: [...(post.comments || []), comment], comments_count: post.comments_count + 1,
+        } : post));
       }
-    }
-  };
-
-  const toggleSave = async (postId: string) => {
-    const activeUser = getActiveUser();
-    const userId = activeUser?.id;
-
-    let isNowSaved = false;
-    const updated = posts.map((p) => {
-      if (p.id === postId) {
-        isNowSaved = !p.has_saved;
-        return {
-          ...p,
-          has_saved: isNowSaved,
-        };
-      }
-      return p;
-    });
-    savePostsToStorage(updated);
-
-    // Sync with Supabase PostgreSQL
-    if (isSupabaseConfigured() && userId && userId !== 'usr_me') {
-      try {
-        if (isNowSaved) {
-          await supabase.from('saved_posts').insert({ post_id: postId, user_id: userId });
-        } else {
-          await supabase.from('saved_posts').delete().match({ post_id: postId, user_id: userId });
-        }
-      } catch (err) {
-        console.warn('Supabase save sync error:', err);
-      }
+      return true;
+    } catch {
+      return false;
     }
   };
 
   const createPost = async (newPostData: Omit<Post, 'id' | 'likes_count' | 'comments_count' | 'created_at'>) => {
-    if (!isSupabaseConfigured()) throw new Error('Publishing is temporarily unavailable.');
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) throw new Error('Sign in again to publish your post.');
-    if (!newPostData.media.length || newPostData.media.some((media) => !/^https?:\/\//i.test(media.media_url))) {
-      throw new Error('Upload a photo or video before publishing.');
+    if (!user) throw new Error('Sign in to publish a post.');
+    if (!newPostData.media.length) throw new Error('Add a photo or video to publish.');
+
+    if (isSupabaseConfigured()) {
+      const { data, error } = await supabase.from('posts').insert({
+        user_id: user.id,
+        caption: newPostData.caption || '',
+        location: newPostData.location || '',
+      }).select('id, created_at').single();
+      if (error) throw new Error(error.message);
+
+      const { error: mediaError } = await supabase.from('post_media').insert(
+        newPostData.media.map((media, index) => ({
+          post_id: data.id,
+          media_url: media.media_url,
+          media_type: media.media_type,
+          display_order: index,
+        }))
+      );
+      if (mediaError) {
+        await supabase.from('posts').delete().eq('id', data.id).eq('user_id', user.id);
+        throw new Error(mediaError.message);
+      }
+      await fetchPostsFromSupabase();
+      return;
     }
 
-    const { data: post, error: postError } = await supabase
-      .from('posts')
-      .insert({ user_id: user.id, caption: newPostData.caption, location: newPostData.location || '' })
-      .select('id, created_at')
-      .single();
-    if (postError || !post) throw new Error('Could not publish the post. Please try again.');
-
-    const mediaRows = newPostData.media.map((media, index) => ({
-      post_id: post.id,
-      media_url: media.media_url,
-      media_type: media.media_type,
-      display_order: index,
-    }));
-    const { error: mediaError } = await supabase.from('post_media').insert(mediaRows);
-    if (mediaError) {
-      const { error: cleanupError } = await supabase.from('posts').delete().eq('id', post.id);
-      if (cleanupError) console.error('Could not remove incomplete post:', cleanupError);
-      throw new Error('Could not attach the media. Please try again.');
-    }
-    await fetchPostsFromSupabase();
+    setPosts((current) => [{
+      ...newPostData,
+      id: crypto.randomUUID(),
+      likes_count: 0,
+      comments_count: 0,
+      comments: [],
+      has_liked: false,
+      has_saved: false,
+      created_at: new Date().toISOString(),
+    }, ...current]);
   };
 
-  const updatePost = async (
-    postId: string,
-    data: { caption?: string; location?: string }
-  ): Promise<{ success: boolean; error?: string }> => {
-    if (!isSupabaseConfigured()) {
-      return { success: false, error: 'Post editing is unavailable right now.' };
+  const updatePost = async (postId: string, data: { caption?: string; location?: string }) => {
+    if (!user || !posts.some((post) => post.id === postId && post.user_id === user.id)) {
+      return { success: false, error: 'Only the author can edit this post.' };
     }
-
-    try {
-      const { data: { user }, error: sessionError } = await supabase.auth.getUser();
-      if (sessionError || !user) {
-        return { success: false, error: 'Sign in again to edit your post.' };
-      }
-
-      const { data: updatedPost, error } = await supabase
-        .from('posts')
-        .update(data)
-        .eq('id', postId)
-        .eq('user_id', user.id)
-        .select('id, caption, location')
-        .maybeSingle();
-
-      if (error || !updatedPost) {
-        return { success: false, error: 'Could not save your changes. Please try again.' };
-      }
-
-      setPosts((previous) => previous.map((post) =>
-        post.id === updatedPost.id
-          ? { ...post, caption: updatedPost.caption ?? '', location: updatedPost.location ?? '' }
-          : post
-      ));
-      return { success: true };
-    } catch {
-      return { success: false, error: 'Could not save your changes. Please try again.' };
+    if (isSupabaseConfigured()) {
+      const { data: updated, error } = await supabase.from('posts').update(data)
+        .eq('id', postId).eq('user_id', user.id).select('id').maybeSingle();
+      if (error || !updated) return { success: false, error: error?.message || 'Post could not be updated.' };
     }
+    setPosts((current) => current.map((post) => post.id === postId ? { ...post, ...data } : post));
+    return { success: true };
   };
 
   const deletePost = async (postId: string) => {
-    const updated = posts.filter((p) => p.id !== postId);
-    savePostsToStorage(updated);
-
+    if (!user || !posts.some((post) => post.id === postId && post.user_id === user.id)) return false;
     if (isSupabaseConfigured()) {
-      try {
-        await supabase.from('posts').delete().eq('id', postId);
-      } catch (err) {
-        console.warn('Supabase post delete error:', err);
-      }
+      const { data, error } = await supabase.from('posts').delete()
+        .eq('id', postId).eq('user_id', user.id).select('id').maybeSingle();
+      if (error || !data) return false;
     }
+    setPosts((current) => {
+      const remaining = current.filter((post) => post.id !== postId);
+      if (!isSupabaseConfigured() && !remaining.length) localStorage.removeItem('insta_posts');
+      return remaining;
+    });
+    return true;
   };
 
   const savedPosts = posts.filter((p) => p.has_saved);
@@ -382,9 +377,11 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
       value={{
         posts,
         savedPosts,
-        toggleLike,
+        isFollowing,
+        toggleFollow,
+        toggleLike: (id) => toggleReaction(id, 'like'),
         addComment,
-        toggleSave,
+        toggleSave: (id) => toggleReaction(id, 'save'),
         createPost,
         updatePost,
         deletePost,

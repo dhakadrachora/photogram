@@ -22,7 +22,7 @@ export function PostCard({ post, priority = false }: PostCardProps) {
   const { user, updateProfile } = useAuth();
   const [activeMediaIdx, setActiveMediaIdx] = useState(0);
   const [commentText, setCommentText] = useState('');
-  const [commentsList, setCommentsList] = useState<string[]>([]);
+  const [isCommenting, setIsCommenting] = useState(false);
   const [showHeartPop, setShowHeartPop] = useState(false);
   const [lastTap, setLastTap] = useState(0);
   const [showAllComments, setShowAllComments] = useState(false);
@@ -42,7 +42,7 @@ export function PostCard({ post, priority = false }: PostCardProps) {
     const now = Date.now();
     if (now - lastTap < 300) {
       if (!post.has_liked) {
-        toggleLike(post.id);
+        void handleReaction(() => toggleLike(post.id));
       }
       setShowHeartPop(true);
       setTimeout(() => setShowHeartPop(false), 850);
@@ -50,20 +50,33 @@ export function PostCard({ post, priority = false }: PostCardProps) {
     setLastTap(now);
   };
 
-  const handleCommentSubmit = (e: React.FormEvent) => {
+  const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!commentText.trim()) return;
-    addComment(post.id, commentText);
-    setCommentsList((prev) => [...prev, commentText.trim()]);
+    if (!commentText.trim() || isCommenting) return;
+    setNotice(null);
+    setIsCommenting(true);
+    const saved = await addComment(post.id, commentText);
+    setIsCommenting(false);
+    if (!saved) {
+      setNotice('Could not post your comment. Please try again.');
+      return;
+    }
     setCommentText('');
     setShowAllComments(true);
   };
 
-  const handleShare = () => {
-    if (typeof window !== 'undefined') {
-      navigator.clipboard.writeText(`${window.location.origin}/#${post.id}`);
+  const handleReaction = async (reaction: () => Promise<boolean>) => {
+    if (!(await reaction())) setNotice('Could not update this post. Please try again.');
+    else setNotice(null);
+  };
+
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/#${post.id}`);
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2000);
+    } catch {
+      setNotice('Could not copy the post link.');
     }
   };
 
@@ -84,8 +97,13 @@ export function PostCard({ post, priority = false }: PostCardProps) {
     window.open(`https://t.me/share/url?url=${encodeURIComponent(postUrl)}&text=${encodeURIComponent(shareText)}`, '_blank');
   };
 
-  const handleDeletePost = () => {
-    deletePost(post.id);
+  const handleDeletePost = async () => {
+    if (!(await deletePost(post.id))) {
+      setNotice('Could not delete this post. Please try again.');
+      setIsMenuOpen(false);
+      setShowDeleteConfirm(false);
+      return;
+    }
     if (isAuthor && (user?.posts_count ?? 0) > 0) {
       updateProfile({ posts_count: Math.max(0, (user?.posts_count ?? 1) - 1) });
     }
@@ -94,7 +112,7 @@ export function PostCard({ post, priority = false }: PostCardProps) {
   };
 
   return (
-    <article className="w-full bg-[#000000] dark:bg-[#000000] light:bg-[#ffffff] border-y md:border md:rounded-xl border-[#262626] dark:border-[#262626] light:border-[#dbdbdb] pb-3 transition-colors relative">
+    <article id={post.id} className="w-full bg-[#000000] dark:bg-[#000000] light:bg-[#ffffff] border-y md:border md:rounded-xl border-[#262626] dark:border-[#262626] light:border-[#dbdbdb] pb-3 transition-colors relative">
       <PostHeader
         user={post.user}
         location={post.location}
@@ -114,9 +132,9 @@ export function PostCard({ post, priority = false }: PostCardProps) {
         hasLiked={post.has_liked}
         hasSaved={post.has_saved}
         likesCount={post.likes_count}
-        commentsCount={post.comments_count + commentsList.length}
-        onToggleLike={() => toggleLike(post.id)}
-        onToggleSave={() => toggleSave(post.id)}
+        commentsCount={post.comments_count}
+        onToggleLike={() => void handleReaction(() => toggleLike(post.id))}
+        onToggleSave={() => void handleReaction(() => toggleSave(post.id))}
         onOpenComments={() => setShowAllComments((prev) => !prev)}
         onShare={handleShare}
         onShareWhatsApp={handleShareWhatsApp}
@@ -141,25 +159,25 @@ export function PostCard({ post, priority = false }: PostCardProps) {
           />
         </div>
 
-        {commentsList.length > 0 && (
+        {post.comments_count > 0 && (
           <button
             onClick={() => setShowAllComments((prev) => !prev)}
             className="text-neutral-500 text-[11px] hover:underline block pt-0.5"
           >
             {showAllComments
               ? 'Hide comments'
-              : `View all ${post.comments_count + commentsList.length} comments`}
+              : `View all ${post.comments_count} comments`}
           </button>
         )}
 
         {showAllComments && (
           <div className="space-y-1 pt-1 border-t border-neutral-800/50">
-            {commentsList.map((c, i) => (
-              <p key={i} className="text-[11px] text-neutral-300">
-                <span className="font-semibold text-white mr-1.5">
-                  {user?.username || 'user'}
-                </span>
-                <FormattedText text={c} />
+            {post.comments?.map((comment) => (
+              <p key={comment.id} className="text-[11px] text-neutral-300">
+                <Link href={`/profile/${encodeURIComponent(comment.user.username)}`} className="font-semibold text-white mr-1.5 hover:underline">
+                  {comment.user.username}
+                </Link>
+                <FormattedText text={comment.text} />
               </p>
             ))}
           </div>
@@ -172,11 +190,12 @@ export function PostCard({ post, priority = false }: PostCardProps) {
             type="text"
             placeholder="Add a comment..."
             value={commentText}
+            maxLength={2200}
             onChange={(e) => setCommentText(e.target.value)}
             className="flex-1 bg-transparent text-xs text-white placeholder-neutral-500 outline-none"
           />
           {commentText.trim() && (
-            <button type="submit" className="text-xs font-semibold text-[#0095f6] hover:text-sky-400">
+            <button type="submit" disabled={isCommenting} className="text-xs font-semibold text-[#0095f6] hover:text-sky-400">
               Post
             </button>
           )}

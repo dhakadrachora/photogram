@@ -22,6 +22,8 @@ import { uploadToCloudinary, validateFreeTierMedia } from '@/lib/cloudinary';
 import { usePosts } from '@/context/PostsContext';
 import { useAuth } from '@/context/AuthContext';
 import { PostMedia } from '@/lib/types';
+import { parseVideoUrl } from '@/lib/video';
+import { isSupabaseConfigured } from '@/lib/supabase';
 import { getUploadPermissions, UploadPermissions } from '@/lib/uploadPermissions';
 
 interface CreateModalProps {
@@ -30,44 +32,12 @@ interface CreateModalProps {
   defaultMode?: 'photo' | 'video_link';
 }
 
-/**
- * Extracts YouTube embed URL from various YouTube and video link formats
- */
-export function parseVideoUrl(input: string): {
-  isYouTube: boolean;
-  embedUrl: string;
-  videoId?: string;
-  directUrl: string;
-} {
-  const trimmed = input.trim();
-  const shortsMatch = trimmed.match(/(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]+)/);
-  const ytMatch = trimmed.match(
-    /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([a-zA-Z0-9_-]+)/
-  );
-
-  const videoId = shortsMatch?.[1] || ytMatch?.[1];
-
-  if (videoId) {
-    return {
-      isYouTube: true,
-      videoId,
-      embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=1&loop=1&playlist=${videoId}&playsinline=1&controls=0&modestbranding=1`,
-      directUrl: trimmed,
-    };
-  }
-
-  return {
-    isYouTube: false,
-    embedUrl: trimmed,
-    directUrl: trimmed,
-  };
-}
-
 export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { createPost } = usePosts();
   const { user, updateProfile } = useAuth();
 
+  const videoCategory = defaultMode === 'video_link' ? 'allow_reels_uploads' : 'allow_video_posts';
   const [activeTab, setActiveTab] = useState<'photo' | 'video_link'>(defaultMode);
   const [permissions, setPermissions] = useState<UploadPermissions>(getUploadPermissions());
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -122,11 +92,17 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
 
     const filesArray = Array.from(filesList);
 
+    const containsVideo = filesArray.some((file) => file.type.startsWith('video'));
+    if (containsVideo && filesArray.length !== 1) {
+      setErrorMessage('Choose one video or a carousel of photos.');
+      return;
+    }
+
     // Validate each file
     for (const f of filesArray) {
       const isVid = f.type.startsWith('video');
       const cat = isVid
-        ? 'allow_video_posts'
+        ? videoCategory
         : filesArray.length > 1
         ? 'allow_carousel_images'
         : 'allow_image_posts';
@@ -167,6 +143,7 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
     setErrorMessage(null);
 
     try {
+      if (!user) throw new Error('Sign in to publish a post.');
       const mediaList: PostMedia[] = [];
 
       // =========================================================
@@ -201,7 +178,10 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
           const res = await uploadToCloudinary(file, (percent) => {
             const totalProgress = Math.round(((i * 100) + percent) / selectedFiles.length);
             setUploadProgress(totalProgress);
-          });
+          }, file.type.startsWith('video') ? videoCategory : undefined);
+          if (isSupabaseConfigured() && !res.secure_url.startsWith('https://')) {
+            throw new Error('Could not save the media online. Please try again.');
+          }
 
           mediaList.push({
             id: `m_${Date.now()}_${i}`,
@@ -224,8 +204,8 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
       }
 
       await createPost({
-        user_id: user?.id || 'usr_me',
-        user: user || ({} as any),
+        user_id: user.id,
+        user,
         caption,
         location,
         media: mediaList,
@@ -286,7 +266,7 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
               }`}
             >
               <ImageIcon className="w-3.5 h-3.5" />
-              <span>Share Photo</span>
+              <span>Upload Photo or Video</span>
             </button>
 
             <button
@@ -299,7 +279,7 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
               }`}
             >
               <Film className="w-3.5 h-3.5" />
-              <span>Reel / Video Link (0 MB)</span>
+              <span>Add Video Link</span>
             </button>
           </div>
 
@@ -454,10 +434,10 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
               </div>
 
               <h4 className="text-sm font-semibold text-white mb-1">
-                Select photos from your device
+                Select photos or a video
               </h4>
               <p className="text-xs text-neutral-400 mb-2 max-w-xs leading-relaxed">
-                Supports single or multi-photo carousels (JPG, PNG, WebP)
+                Choose a photo carousel or one video up to 15 MB.
               </p>
               <span className="text-[10px] text-emerald-400 font-medium mb-4 flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5" />
@@ -468,14 +448,14 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
                 type="button"
                 className="px-4 py-2 bg-[#0095f6] hover:bg-sky-500 text-xs font-semibold text-white rounded-lg transition-colors cursor-pointer"
               >
-                Choose Photos
+                Choose Files
               </button>
 
               <input
                 ref={fileInputRef}
                 type="file"
                 multiple
-                accept="image/*"
+                accept="image/*,video/mp4,video/webm,video/quicktime"
                 onChange={handleFileChange}
                 className="hidden"
               />
@@ -594,7 +574,7 @@ export function CreateModal({ isOpen, onClose, defaultMode = 'photo' }: CreateMo
                       <span>Optimizing...</span>
                     </>
                   ) : (
-                    <span>Share Photo</span>
+                    <span>Upload Photo or Video</span>
                   )}
                 </button>
               </div>

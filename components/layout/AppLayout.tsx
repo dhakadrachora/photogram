@@ -27,7 +27,8 @@ export function AppLayout({ children }: AppLayoutProps) {
   // Authentication Guard: If not logged in and not on auth page, redirect to /login
   useEffect(() => {
     if (!isLoading && !user && !isAuthPage) {
-      router.replace('/login');
+      const returnTo = pathname + window.location.hash;
+      router.replace(returnTo === '/' ? '/login' : `/login?next=${encodeURIComponent(returnTo)}`);
     }
   }, [user, isLoading, isAuthPage, router]);
 
