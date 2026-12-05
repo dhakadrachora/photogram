@@ -93,6 +93,11 @@ function LoginFormContent() {
     setError(null);
     setSuccessMsg(null);
     setResetSent(false);
+    setIdentifier('');
+    setPassword('');
+    setUsername('');
+    setFullName('');
+    setUsernameStatus({ checking: false, available: null });
     setMode(newMode);
   };
 

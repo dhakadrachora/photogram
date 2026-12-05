@@ -242,11 +242,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         query = query.neq('id', excludeUserId);
       }
 
-      const { data } = await query.maybeSingle();
+      const { data, error } = await query.maybeSingle();
+      if (error) {
+        return { available: false, reason: 'Could not verify username availability right now.' };
+      }
       if (data?.username) {
         return { available: false, reason: `Username @${clean} is already taken. Please try another.` };
       }
-    } catch {}
+    } catch {
+      return { available: false, reason: 'Could not verify username availability right now.' };
+    }
 
     return { available: true };
   };

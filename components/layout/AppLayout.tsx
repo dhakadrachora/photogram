@@ -20,25 +20,30 @@ export function AppLayout({ children }: AppLayoutProps) {
   const { user, isLoading } = useAuth();
 
   const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/accounts');
+  const isPublicPage =
+    isAuthPage ||
+    pathname.startsWith('/about') ||
+    pathname.startsWith('/privacy') ||
+    pathname.startsWith('/terms');
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
-  // Authentication Guard: If not logged in and not on auth page, redirect to /login
+  // Authentication Guard: If not logged in and not on public/auth page, redirect to /login
   useEffect(() => {
-    if (!isLoading && !user && !isAuthPage) {
+    if (!isLoading && !user && !isPublicPage) {
       const returnTo = pathname + window.location.hash;
       router.replace(returnTo === '/' ? '/login' : `/login?next=${encodeURIComponent(returnTo)}`);
     }
-  }, [user, isLoading, isAuthPage, router]);
+  }, [user, isLoading, isPublicPage, pathname, router]);
 
-  // Auth pages (login, signup, reset) render without the main app chrome
-  if (isAuthPage) {
+  // Public & Auth pages render without the main app chrome when unauthenticated
+  if (isAuthPage || (!user && isPublicPage)) {
     return <div className="min-h-screen bg-black text-white">{children}</div>;
   }
 
   // Splash loading screen while verifying persistent session
-  if (isLoading || (!user && !isAuthPage)) {
+  if (isLoading || (!user && !isPublicPage)) {
     return (
       <div className="min-h-screen bg-black flex flex-col items-center justify-center text-white select-none">
         <h1 className="text-3xl font-serif italic mb-4">Photogram</h1>
