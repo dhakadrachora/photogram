@@ -11,7 +11,7 @@ export default function NotFound() {
         <p className="text-xs md:text-sm text-neutral-400 leading-relaxed">
           The link you followed may be broken, or the page may have been removed.{' '}
           <Link href="/" className="text-[#0095f6] hover:underline font-medium">
-            Go back to Instagram.
+            Go back to Photogram.
           </Link>
         </p>
       </div>

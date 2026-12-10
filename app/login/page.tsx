@@ -26,7 +26,8 @@ function LoginFormContent() {
   const returnTo = /^\/(?![\/\\])[^\\\x00-\x20]*$/.test(requestedPath) ? requestedPath : '/';
   const { login, signup, resetPassword, updatePassword, checkUsernameAvailability } = useAuth();
 
-  const initialMode = (searchParams.get('mode') as AuthMode) || 'login';
+  const requestedMode = searchParams.get('mode');
+  const initialMode: AuthMode = requestedMode === 'signup' || requestedMode === 'forgot' ? requestedMode : 'login';
   const [mode, setMode] = useState<AuthMode>(initialMode);
 
   // Form Fields

@@ -26,6 +26,7 @@ interface CreateModalProps {
 
 export function CreateModal({ isOpen, onClose }: CreateModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const submittingRef = useRef(false);
   const { createPost } = usePosts();
   const { user, updateProfile } = useAuth();
 
@@ -45,10 +46,14 @@ export function CreateModal({ isOpen, onClose }: CreateModalProps) {
   if (!isOpen) return null;
 
   const processFiles = (filesList: FileList | null) => {
-    if (!filesList || filesList.length === 0) return;
+    if (submittingRef.current || !filesList || filesList.length === 0) return;
     setErrorMessage(null);
 
     const filesArray = Array.from(filesList);
+    if (filesArray.length > 10) {
+      setErrorMessage('Choose up to 10 photos per post.');
+      return;
+    }
 
     const category = filesArray.length > 1 ? 'allow_carousel_images' : 'allow_image_posts';
     for (const file of filesArray) {
@@ -79,6 +84,8 @@ export function CreateModal({ isOpen, onClose }: CreateModalProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || isDone) return;
+    submittingRef.current = true;
     setIsSubmitting(true);
     setUploadProgress(10);
     setErrorMessage(null);
@@ -125,6 +132,7 @@ export function CreateModal({ isOpen, onClose }: CreateModalProps) {
       console.error('Upload error:', err);
       setErrorMessage(err.message || 'Creation failed. Please try again.');
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
       setUploadProgress(null);
     }
@@ -146,7 +154,7 @@ export function CreateModal({ isOpen, onClose }: CreateModalProps) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in select-none"
-      onClick={onClose}
+      onClick={() => { if (!submittingRef.current) onClose(); }}
     >
       <div
         className="relative w-full max-w-lg bg-[#262626] border border-neutral-700 rounded-2xl overflow-hidden shadow-2xl flex flex-col"
@@ -157,7 +165,8 @@ export function CreateModal({ isOpen, onClose }: CreateModalProps) {
           <h2 className="text-sm font-semibold text-white">Create photo post</h2>
 
           <button
-            onClick={onClose}
+            onClick={() => { if (!submittingRef.current) onClose(); }}
+            disabled={isSubmitting}
             aria-label="Close create"
             className="p-1 rounded-full text-neutral-400 hover:text-white transition-colors cursor-pointer"
           >
@@ -201,7 +210,7 @@ export function CreateModal({ isOpen, onClose }: CreateModalProps) {
               </p>
               <span className="text-[10px] text-emerald-400 font-medium mb-4 flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Auto-compressed to WebP (&lt; 150KB) for instant loading</span>
+                <span>Up to 10 photos, 10 MB each; optimized for faster loading</span>
               </span>
 
               <button
@@ -260,6 +269,7 @@ export function CreateModal({ isOpen, onClose }: CreateModalProps) {
                 <button
                   type="button"
                   onClick={handleReset}
+                  disabled={isSubmitting}
                   className="absolute top-2 right-2 p-1.5 rounded-full bg-black/70 text-white hover:bg-black transition-colors"
                 >
                   <X className="w-4 h-4" />
@@ -318,6 +328,7 @@ export function CreateModal({ isOpen, onClose }: CreateModalProps) {
                 <button
                   type="button"
                   onClick={handleReset}
+                  disabled={isSubmitting}
                   className="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-xs font-semibold text-white rounded-lg transition-colors cursor-pointer"
                 >
                   Cancel

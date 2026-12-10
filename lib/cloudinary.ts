@@ -55,7 +55,7 @@ export async function compressImageToWebP(
     return { blob: file, width: 1080, height: 1080 };
   }
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const img = new window.Image();
     const objectUrl = URL.createObjectURL(file);
 
@@ -79,8 +79,8 @@ export async function compressImageToWebP(
       canvas.height = height;
       const ctx = canvas.getContext('2d');
 
-      if (!ctx) {
-        resolve({ blob: file, width, height });
+      if (!ctx || width < 1 || height < 1) {
+        reject(new Error('This photo could not be decoded. Choose a different photo.'));
         return;
       }
 
@@ -91,8 +91,8 @@ export async function compressImageToWebP(
       const attemptCompression = () => {
         canvas.toBlob(
           (blob) => {
-            if (!blob) {
-              resolve({ blob: file, width, height });
+            if (!blob || blob.type !== 'image/webp') {
+              reject(new Error('This browser could not encode the photo as WebP.'));
               return;
             }
             if (blob.size <= targetMaxBytes || quality <= 0.42) {
@@ -112,7 +112,7 @@ export async function compressImageToWebP(
 
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      resolve({ blob: file, width: 1080, height: 1080 });
+      reject(new Error('This photo could not be decoded. Choose a supported image.'));
     };
 
     img.src = objectUrl;
@@ -135,6 +135,10 @@ export function validateFreeTierMedia(
 
   if (!isPhotoFileType(file.type)) {
     return { valid: false, error: 'Only photos can be uploaded.' };
+  }
+
+  if (!file.size || file.size > FREE_TIER_LIMITS.MAX_IMAGE_BYTES) {
+    return { valid: false, error: 'Choose a non-empty photo no larger than 10 MB.' };
   }
 
   return { valid: true };
@@ -250,6 +254,8 @@ export async function uploadToCloudinary(
         };
 
         xhr.onerror = () => reject(new Error('Cloudinary network error'));
+        xhr.timeout = 60000;
+        xhr.ontimeout = () => reject(new Error('Photo upload timed out'));
         xhr.send(formData);
       });
 
