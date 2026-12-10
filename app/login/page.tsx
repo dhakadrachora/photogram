@@ -24,7 +24,7 @@ function LoginFormContent() {
   const searchParams = useSearchParams();
   const requestedPath = searchParams.get('next') || '';
   const returnTo = /^\/(?![\/\\])[^\\\x00-\x20]*$/.test(requestedPath) ? requestedPath : '/';
-  const { login, signup, resetPassword, updatePassword, checkUsernameAvailability } = useAuth();
+  const { login, signup, resetPassword, updatePassword, checkUsernameAvailability, recoveryReady } = useAuth();
 
   const requestedMode = searchParams.get('mode');
   const initialMode: AuthMode = requestedMode === 'signup' || requestedMode === 'forgot' ? requestedMode : 'login';
@@ -65,6 +65,10 @@ function LoginFormContent() {
       setMode(urlMode);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    if (recoveryReady) setMode('forgot');
+  }, [recoveryReady]);
 
   // Debounced real-time username availability check
   useEffect(() => {
@@ -189,7 +193,7 @@ function LoginFormContent() {
     setSuccessMsg(null);
 
     if (!resetIdentifier.trim()) {
-      setError('Please enter your email, phone, or username.');
+      setError('Please enter your registered email address.');
       return;
     }
 
@@ -198,9 +202,9 @@ function LoginFormContent() {
       const res = await resetPassword(resetIdentifier);
       if (res.success) {
         setResetSent(true);
-        setSuccessMsg(res.message || 'Account found! You can now set your new password below.');
+        setSuccessMsg(res.message || 'Check your email and open the password reset link before setting a new password.');
       } else {
-        setError(res.error || 'No account found with that email or username.');
+        setError(res.error || 'Could not send a reset link. Please try again.');
       }
     } catch (err: any) {
       setError(err?.message || 'Error finding account.');
@@ -215,6 +219,10 @@ function LoginFormContent() {
     setError(null);
     setSuccessMsg(null);
 
+    if (!recoveryReady) {
+      setError('Open the password reset link from your email first.');
+      return;
+    }
     if (!newPassword || newPassword.length < 6) {
       setError('New password must be at least 6 characters.');
       return;
@@ -555,7 +563,7 @@ function LoginFormContent() {
 
                   <h2 className="text-base font-bold text-white mb-2">Trouble logging in?</h2>
                   <p className="text-xs text-neutral-400 text-center mb-4 leading-relaxed">
-                    Enter your email, phone, or username and we&apos;ll send you a link to get back into your account.
+                    Enter your registered email address. Open the reset link in your inbox to choose a new password.
                   </p>
 
                   {error && (
@@ -572,11 +580,12 @@ function LoginFormContent() {
                     </div>
                   )}
 
-                  {!resetSent ? (
+                  {!recoveryReady ? (
                     <form onSubmit={handleResetRequest} className="w-full space-y-3">
                       <input
-                        type="text"
-                        placeholder="Email, Phone, or Username"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="Registered email address"
                         value={resetIdentifier}
                         onChange={(e) => setResetIdentifier(e.target.value)}
                         className="w-full bg-[#121212] border border-[#262626] text-xs text-white px-2.5 py-2.5 rounded-sm outline-none focus:border-neutral-500 placeholder:text-neutral-500"
@@ -587,7 +596,7 @@ function LoginFormContent() {
                         disabled={loading || !resetIdentifier.trim()}
                         className="w-full py-2 bg-[#0095f6] hover:bg-[#1877f2] disabled:opacity-40 disabled:hover:bg-[#0095f6] text-white text-xs font-semibold rounded-lg transition-colors"
                       >
-                        {loading ? 'Searching account...' : 'Send login link'}
+                        {loading ? 'Sending link...' : resetSent ? 'Resend reset link' : 'Send reset link'}
                       </button>
                     </form>
                   ) : (

@@ -38,6 +38,7 @@ interface AuthResult {
 interface AuthContextType {
   user: Profile | null;
   isLoading: boolean;
+  recoveryReady: boolean;
   login: (identifier: string, pass: string) => Promise<AuthResult>;
   signup: (identifier: string, pass: string, username: string, name: string) => Promise<AuthResult>;
   logout: () => Promise<void>;
@@ -50,6 +51,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType>({
   user: null,
   isLoading: true,
+  recoveryReady: false,
   login: async () => ({ success: false }),
   signup: async () => ({ success: false }),
   logout: async () => {},
@@ -73,6 +75,7 @@ function clearLegacyLocalSession() {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [recoveryReady, setRecoveryReady] = useState(false);
 
   const setSessionCookie = (profile: Profile, email?: string) => {
     if (typeof document !== 'undefined') {
@@ -134,7 +137,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email: authUser.email || '',
         avatar_url: chosenAvatar,
         bio: 'Photogram creator 📸✨',
-        is_verified: Boolean(meta.is_verified),
         updated_at: new Date().toISOString(),
       };
 
@@ -186,6 +188,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active || event === 'TOKEN_REFRESHED') return;
+      if (event === 'PASSWORD_RECOVERY' && session?.user) setRecoveryReady(true);
+      if (event === 'SIGNED_OUT' || !session) setRecoveryReady(false);
       clearTimeout(syncTimer);
       const currentRevision = ++revision;
       const isCurrent = () => active && currentRevision === revision;
@@ -439,29 +443,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     setIsLoading(true);
-    const target = emailOrUsername.trim().toLowerCase();
-    let targetEmail = target.includes('@') ? target : '';
+    const targetEmail = emailOrUsername.trim().toLowerCase();
 
     try {
-      if (!targetEmail) {
-        const { data: prof } = await supabase
-          .from('profiles')
-          .select('email')
-          .filter('username', ...exactUsernameFilter(target))
-          .maybeSingle();
-
-        if (prof?.email && prof.email.includes('@')) {
-          targetEmail = prof.email;
-        }
-      }
-
-      if (!targetEmail) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
         setIsLoading(false);
-        return {
-          success: false,
-          error: 'Please enter your registered email address to receive a password reset link.',
-        };
+        return { success: false, error: 'Please enter your registered email address.' };
       }
+      setRecoveryReady(false);
 
       const { error } = await supabase.auth.resetPasswordForEmail(targetEmail, {
         redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/login?mode=forgot` : undefined,
@@ -474,7 +463,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       return {
         success: true,
-        message: `Password reset link sent to ${targetEmail}. Check your inbox!`,
+        message: 'If an account exists for that email, a reset link will be sent. Check your inbox and spam folder.',
       };
     } catch (e: any) {
       setIsLoading(false);
@@ -495,6 +484,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (error) {
         return { success: false, error: error.message };
       }
+      setRecoveryReady(false);
       return { success: true, message: 'Password updated successfully.' };
     } catch (e: any) {
       setIsLoading(false);
@@ -549,6 +539,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         isLoading,
+        recoveryReady,
         login,
         signup,
         logout,

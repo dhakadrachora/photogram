@@ -162,17 +162,17 @@ DROP POLICY IF EXISTS "Profiles viewable by everyone" ON public.profiles;
 CREATE POLICY "Profiles viewable by everyone" ON public.profiles FOR SELECT USING (true);
 
 DROP POLICY IF EXISTS "Users can insert own profile" ON public.profiles;
-CREATE POLICY "Users can insert own profile" ON public.profiles FOR INSERT WITH CHECK (true);
+CREATE POLICY "Users can insert own profile" ON public.profiles FOR INSERT TO authenticated WITH CHECK ((select auth.uid()) = id);
 
 DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
-CREATE POLICY "Users can update own profile" ON public.profiles FOR UPDATE USING (auth.uid() = id OR true);
+CREATE POLICY "Users can update own profile" ON public.profiles FOR UPDATE TO authenticated USING ((select auth.uid()) = id) WITH CHECK ((select auth.uid()) = id);
 
 -- Story Views Policies
 DROP POLICY IF EXISTS "Story views viewable by all" ON public.story_views;
 CREATE POLICY "Story views viewable by all" ON public.story_views FOR SELECT USING (true);
 
 DROP POLICY IF EXISTS "Users can record own story views" ON public.story_views;
-CREATE POLICY "Users can record own story views" ON public.story_views FOR INSERT WITH CHECK (true);
+CREATE POLICY "Users can record own story views" ON public.story_views FOR INSERT TO authenticated WITH CHECK ((select auth.uid()) = viewer_id);
 
 -- 2. Posts & Media
 CREATE POLICY "Posts viewable by everyone" ON public.posts FOR SELECT USING (true);
