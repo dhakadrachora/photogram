@@ -1,21 +1,27 @@
+import PublicPageSchema from '@/components/layout/PublicPageSchema';
 import { publicPage } from '@/lib/pageMetadata';
 import Link from 'next/link';
 
-export const metadata = publicPage("/help", "Photogram Help: Photos, Saved Posts and Passwords", "Learn how to post a photo, find saved posts, message friends and recover access to your Photogram account.");
+const title = "Help with Photos, Accounts and Messages";
+const description = "Learn how to post a photo, find saved posts, message friends and recover access to your Photogram account.";
+
+export const metadata = publicPage('/help', title, description);
 
 export default function HelpPage() {
   return (
     <main className="mx-auto max-w-xl space-y-6 px-5 py-10 pb-28">
+      <PublicPageSchema path="/help" title={title} description={description} type="WebPage" />
       <Link href="/" className="text-teal-400">Back to Photogram</Link>
       <h1 className="text-3xl font-semibold">Photogram help</h1>
+      <p>Use this guide to share a photo, find saved posts, message a friend or recover your account. The steps work in the Photogram web app. Some options only appear after you sign in, so use the email and username associated with your own account.</p>
       <section><h2 className="font-semibold">Share a photo</h2>
-        <p>Choose Create, select a photo and review the preview before sharing. Use your own images or photos you have permission to share.</p>
+        <p>Choose Create, select a photo and check the preview before sharing. Use your own images or photos you have permission to share. If a caption explains who or what is in the photo, check that it does not reveal someone’s address, phone number or account details. Once the image is posted, use the post menu to manage it.</p>
       </section>
       <section><h2 className="font-semibold">Find a saved post</h2>
-        <p>Tap the bookmark below a photo. Open Saved in your feed and choose Check older posts if you saved it a while ago.</p>
+        <p>Tap the bookmark below a photo. Open Saved in your feed and choose Check older posts if you saved it a while ago. If you cannot find it, first check that you are signed in to the same account. If the original poster removed the photo, saving it does not make a separate copy in your account.</p>
       </section>
       <section><h2 className="font-semibold">Message a friend</h2>
-        <p>Search for their username, open their profile and select Message. If their messaging key is missing, ask them to open Photogram first.</p>
+        <p>Search for their username, open their profile and select Message. If their messaging key is missing, ask them to open Photogram first. Do not share passwords or verification codes. World Chat is visible to signed-in members, so treat it differently from a direct conversation.</p>
       </section>
       <section><h2 className="font-semibold">Are videos accepted?</h2>
         <p>No. Photogram accepts photos up to 2 MB. If your image is too large, resize it or export a smaller JPEG and check that it still looks sharp before uploading.</p>
@@ -25,6 +31,7 @@ export default function HelpPage() {
       </section>
       <Link className="block text-teal-400" href="/settings">Account settings</Link>
       <nav className="flex gap-4 text-sm" aria-label="Photogram information">
+        <Link href="/about" className="text-teal-400 underline">About Photogram</Link>
         <Link href="/privacy" className="text-teal-400 underline">Privacy Policy</Link>
         <Link href="/terms" className="text-teal-400 underline">Community Rules</Link>
       </nav>

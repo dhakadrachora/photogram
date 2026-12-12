@@ -1,11 +1,16 @@
+import PublicPageSchema from '@/components/layout/PublicPageSchema';
 import { publicPage } from '@/lib/pageMetadata';
 import Link from 'next/link';
 
-export const metadata = publicPage("/privacy", "Privacy Policy", "What information Photogram uses, what other people can see, and how to manage your account.");
+const title = "Privacy Policy and Account Data";
+const description = "What information Photogram uses, what other people can see, and how to manage your account.";
+
+export const metadata = publicPage('/privacy', title, description);
 
 export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-5 py-10 pb-28">
+      <PublicPageSchema path="/privacy" title={title} description={description} type="WebPage" />
       <Link href="/" className="text-teal-400 hover:underline">Back to Photogram</Link>
       <h1 className="text-3xl font-semibold">Photogram Privacy Policy</h1>
       <p>This policy describes the Photogram photo-sharing service at photogramweb.online. It does not describe a future app release with advertising.</p>

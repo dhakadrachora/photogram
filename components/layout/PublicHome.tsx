@@ -8,6 +8,9 @@ const application = {
   description: 'A browser-based photo sharing app with feeds, profiles and direct messaging.',
   applicationCategory: 'SocialNetworkingApplication',
   operatingSystem: 'Web browser',
+  author: { '@type': 'Organization', '@id': 'https://photogramweb.online/#organization',
+    name: 'Photogram', url: 'https://photogramweb.online/',
+    logo: { '@type': 'ImageObject', url: 'https://photogramweb.online/icon-512.png', width: 512, height: 512 } },
   image: 'https://photogramweb.online/app-logo.png',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 };

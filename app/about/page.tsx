@@ -1,14 +1,19 @@
+import PublicPageSchema from '@/components/layout/PublicPageSchema';
 import { publicPage } from '@/lib/pageMetadata';
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Sparkles, Zap, Heart, ArrowLeft, Camera } from 'lucide-react';
 
-export const metadata = publicPage("/about", "About Photogram", "What Photogram is, who can use it, and how its photo-first feed, groups and messaging fit together.");
+const title = "About the Photo Sharing App";
+const description = "How Photogram works for creators and friends, from sharing a photo in your browser to finding accounts and opening direct conversations.";
+
+export const metadata = publicPage('/about', title, description);
 
 export default function AboutPage() {
   return (
     <div className="min-h-screen bg-black text-white px-4 py-12 max-w-3xl mx-auto select-none">
+      <PublicPageSchema path="/about" title={title} description={description} type="AboutPage" />
       <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-white mb-8">
         <ArrowLeft className="w-4 h-4" />
         <span>Back to Photogram</span>
@@ -16,10 +21,10 @@ export default function AboutPage() {
 
       <div className="flex items-center gap-4 mb-6">
         <div className="w-14 h-14 rounded-2xl overflow-hidden ring-1 ring-white/20 shadow-xl">
-          <Image src="/app-logo.png" alt="Photogram" width={56} height={56} className="object-cover w-full h-full" />
+          <Image src="/app-logo.png" alt="Photogram app icon" width={56} height={56} className="object-cover w-full h-full" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold font-serif italic">Photogram</h1>
+          <h1 className="text-2xl font-bold font-serif italic">About Photogram</h1>
           <p className="text-xs text-neutral-400">Capture • Share • Connect</p>
         </div>
       </div>
@@ -30,6 +35,15 @@ export default function AboutPage() {
           platform engineered for creators, photographers, and communities who value speed, privacy, and simplicity.
         </p>
 
+        <section className="space-y-2 text-sm">
+          <h2 className="text-base font-semibold text-white">How is Photogram different?</h2>
+          <p>Photogram is a browser-first photo-sharing app. You can post a single photo or a carousel, use captions to explain what you are sharing, and bookmark posts you want to return to. The app focuses on photos rather than short videos. If you just want to see updates from people you know, the Following feed puts those posts together.</p>
+        </section>
+        <section className="space-y-2 text-sm">
+          <h2 className="text-base font-semibold text-white">Where should new members start?</h2>
+          <p>Start by creating an account and choosing a username that friends can search for. Visit Explore after signing in to find creators or enter the username of a person you know. To send a message, open their profile and choose Message. Global conversations take place in World Chat; use direct messages instead when a conversation is intended for one other person.</p>
+          <p>If you want to post a photo, use Create and review the preview first. For an image larger than 2 MB, save a smaller version and make sure the important detail is still readable before posting. You can keep the original in your own photo library.</p>
+        </section>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
           <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-1.5">
             <Zap className="w-5 h-5 text-amber-400" />
@@ -49,6 +63,12 @@ export default function AboutPage() {
             <p className="text-[11px] text-neutral-400">The current web app does not display sponsored posts.</p>
           </div>
         </div>
+        <nav className="flex flex-wrap gap-4" aria-label="About Photogram">
+          <Link href="/help" className="text-teal-300 underline">Photo and account help</Link>
+          <Link href="/privacy" className="text-teal-300 underline">Privacy Policy</Link>
+          <Link href="/terms" className="text-teal-300 underline">Community Rules</Link>
+          <Link href="/login" className="text-teal-300 underline">Log in</Link>
+        </nav>
       </div>
     </div>
   );

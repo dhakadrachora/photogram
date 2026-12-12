@@ -1,13 +1,18 @@
+import PublicPageSchema from '@/components/layout/PublicPageSchema';
 import { publicPage } from '@/lib/pageMetadata';
 import React from 'react';
 import Link from 'next/link';
 import { FileText, ArrowLeft } from 'lucide-react';
 
-export const metadata = publicPage("/terms", "Terms and Community Rules", "Read Photogram’s community rules, photo ownership requirements and account responsibilities.");
+const title = "Community Rules and Terms of Service";
+const description = "Read Photogram\u2019s community rules, photo ownership requirements and account responsibilities.";
+
+export const metadata = publicPage('/terms', title, description);
 
 export default function TermsPage() {
   return (
     <div className="min-h-screen bg-black text-white px-4 py-12 max-w-3xl mx-auto select-none">
+      <PublicPageSchema path="/terms" title={title} description={description} type="WebPage" />
       <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-white mb-8">
         <ArrowLeft className="w-4 h-4" />
         <span>Back to Photogram</span>
