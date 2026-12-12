@@ -1,5 +1,6 @@
 'use client';
 
+import { QRCodeSVG } from 'qrcode.react';
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -55,42 +56,17 @@ export function ProfileQrModal({
           <h4 className="font-bold text-base text-neutral-900">@{user?.username}</h4>
           <p className="text-xs text-neutral-500 mb-5">{user?.full_name}</p>
 
-          <div className="w-44 h-44 border-4 border-black rounded-2xl p-3 flex flex-col justify-between bg-white relative">
-            <div className="flex justify-between">
-              <div className="w-10 h-10 border-4 border-black rounded-lg flex items-center justify-center p-1">
-                <div className="w-full h-full bg-black rounded-xs" />
-              </div>
-              <div className="w-10 h-10 border-4 border-black rounded-lg flex items-center justify-center p-1">
-                <div className="w-full h-full bg-black rounded-xs" />
-              </div>
-            </div>
-
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="w-10 h-10 rounded-xl overflow-hidden ring-2 ring-white shadow">
-                <Image src="/app-logo.png" alt="Logo" width={40} height={40} className="object-cover" />
-              </div>
-            </div>
-
-            <div className="flex justify-between">
-              <div className="w-10 h-10 border-4 border-black rounded-lg flex items-center justify-center p-1">
-                <div className="w-full h-full bg-black rounded-xs" />
-              </div>
-              <div className="grid grid-cols-3 gap-1 w-9 h-9 p-0.5">
-                <div className="bg-black rounded-xs" />
-                <div className="bg-black rounded-xs" />
-                <div className="bg-transparent" />
-                <div className="bg-transparent" />
-                <div className="bg-black rounded-xs" />
-                <div className="bg-black rounded-xs" />
-                <div className="bg-black rounded-xs" />
-                <div className="bg-transparent" />
-                <div className="bg-black rounded-xs" />
-              </div>
-            </div>
-          </div>
+          {user?.username && (
+            <QRCodeSVG
+              title={`Open @${user.username} on Photogram`}
+              value={new URL('/profile/' + encodeURIComponent(user.username), window.location.origin).href}
+              size={208} level="M" marginSize={4}
+              className="max-w-full h-auto"
+            />
+          )}
 
           <p className="text-[11px] text-neutral-500 text-center mt-4">
-            Scan to follow @{user?.username} on Photogram
+            Scan to view @{user?.username} on Photogram
           </p>
         </div>
 

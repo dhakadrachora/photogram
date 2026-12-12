@@ -209,7 +209,8 @@ export default function ProfilePage() {
             <button
               onClick={() => {
                 if (typeof window === 'undefined') return;
-                const profileUrl = `${window.location.origin}/profile`;
+                if (!user?.username) return;
+                const profileUrl = new URL("/profile/" + encodeURIComponent(user.username), window.location.origin).href;
                 const text = `Follow my official profile @${user?.username || 'me'} on PHOTOGRAM! 📸✨\n\n👉 Join & follow me here: ${profileUrl}`;
                 window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
               }}
