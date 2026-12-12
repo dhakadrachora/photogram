@@ -4,6 +4,7 @@ import path from 'path';
 const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname),
   reactStrictMode: true,
+  env: { NEXT_PUBLIC_PHOTOGRAM_BUILD: process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA || "local" },
   async redirects() {
     return [{ source: '/reels/:path*', destination: '/', permanent: true }];
   },

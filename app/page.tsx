@@ -1,5 +1,6 @@
 'use client';
 
+import { InstallApp } from '@/components/AppUpdates';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Bookmark, Compass, ImageIcon } from 'lucide-react';
@@ -61,6 +62,7 @@ export default function HomePage() {
             Explore
           </Link>
         </header>
+        <InstallApp />
 
         <div className="my-4 flex gap-2 border-b border-white/10 pb-3" role="group" aria-label="Choose feed">
           {(['latest', 'following', 'saved'] as const).map((option) => {

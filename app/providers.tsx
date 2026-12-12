@@ -1,5 +1,6 @@
 'use client';
 
+import { AppUpdates } from '@/components/AppUpdates';
 import React, { useEffect } from 'react';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { AuthProvider } from '@/context/AuthContext';
@@ -19,6 +20,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ErrorBoundary>
       <ThemeProvider>
+        <AppUpdates />
         <AuthProvider>
           <PostsProvider>
             <AppLayout>{children}</AppLayout>

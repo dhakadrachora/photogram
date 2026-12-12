@@ -1,5 +1,6 @@
 'use client';
 
+import { InstallApp } from '@/components/AppUpdates';
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -705,6 +706,7 @@ function LoginFormContent() {
         </div>
       </div>
 
+      <InstallApp />
       <footer className="w-full max-w-4xl pt-8 pb-4 text-[11px] text-neutral-500 flex flex-col items-center gap-3">
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
           <Link href="/about" className="hover:underline">About</Link>

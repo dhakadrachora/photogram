@@ -132,17 +132,14 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html: `
-              if ('serviceWorker' in navigator) {
-                window.addEventListener('load', function() {
-                  navigator.serviceWorker.register('/sw.js', { scope: '/' })
-                    .then(function(reg) {
-                      console.log('[Photogram PWA] Service Worker registered:', reg.scope);
-                    })
-                    .catch(function(err) {
-                      console.warn('[Photogram PWA] Service Worker registration error:', err);
-                    });
-                });
-              }
+              window.addEventListener('beforeinstallprompt', function(event) {
+                event.preventDefault();
+                window.photogramInstall = event;
+              });
+              window.addEventListener('appinstalled', function() {
+                delete window.photogramInstall;
+                window.photogramInstalled = true;
+              });
             `,
           }}
         />
