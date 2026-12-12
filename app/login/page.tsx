@@ -70,6 +70,26 @@ function LoginFormContent() {
   // Reset Password Specific Fields
   const [resetIdentifier, setResetIdentifier] = useState('');
   const [resetSent, setResetSent] = useState(false);
+  const [resendAfter, setResendAfter] = useState(0);
+  const [secondsUntilResend, setSecondsUntilResend] = useState(0);
+  const [invalidRecoveryLink, setInvalidRecoveryLink] = useState(false);
+  useEffect(() => {
+    if (!resendAfter) return;
+    const tick = () => setSecondsUntilResend(Math.max(0, Math.ceil((resendAfter - Date.now()) / 1000)));
+    tick();
+    const interval = window.setInterval(tick, 1000);
+    return () => window.clearInterval(interval);
+  }, [resendAfter]);
+  useEffect(() => {
+    if (recoveryReady || mode !== 'forgot') return;
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const errorCode = hash.get('error_code') || searchParams.get('error_code');
+    if (errorCode && ['otp_expired', 'access_denied', 'bad_code_verifier', 'flow_state_expired'].includes(errorCode)) {
+      setInvalidRecoveryLink(true);
+      // Don't expose the provider's error_description or other URL values.
+      window.history.replaceState(null, '', '/login?mode=forgot');
+    }
+  }, [mode, recoveryReady, searchParams]);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -214,6 +234,7 @@ function LoginFormContent() {
     setError(null);
     setSuccessMsg(null);
 
+    if (loading || Date.now() < resendAfter) return;
     if (!resetIdentifier.trim()) {
       setError('Please enter your registered email address.');
       return;
@@ -224,6 +245,9 @@ function LoginFormContent() {
       const res = await resetPassword(resetIdentifier);
       if (res.success) {
         setResetSent(true);
+        setInvalidRecoveryLink(false);
+        setSecondsUntilResend(60);
+        setResendAfter(Date.now() + 60_000);
         setSuccessMsg(res.message || 'Check your email and open the password reset link before setting a new password.');
       } else {
         setError(res.error || 'Could not send a reset link. Please try again.');
@@ -580,7 +604,9 @@ function LoginFormContent() {
 
                   <h2 className="text-base font-bold text-white mb-2">Trouble logging in?</h2>
                   <p className="text-xs text-neutral-400 text-center mb-4 leading-relaxed">
-                    Enter your registered email address. Open the reset link in your inbox to choose a new password.
+                    {recoveryReady
+                      ? 'Choose a new password below.'
+                      : 'Enter your registered email address. Open the reset link in your inbox to choose a new password.'}
                   </p>
 
                   {error && (
@@ -597,10 +623,15 @@ function LoginFormContent() {
                     </div>
                   )}
 
+                  {!recoveryReady && invalidRecoveryLink && !resetSent && (
+                    <p role="alert" className="mb-3 text-xs text-amber-300">This reset link is invalid or expired. Request a new one below.</p>
+                  )}
                   {!recoveryReady ? (
                     <form onSubmit={handleResetRequest} className="w-full space-y-3">
                       <input
                         type="email"
+                        aria-label="Registered email address"
+                        required
                         autoComplete="email"
                         placeholder="Registered email address"
                         value={resetIdentifier}
@@ -610,10 +641,10 @@ function LoginFormContent() {
 
                       <button
                         type="submit"
-                        disabled={loading || !resetIdentifier.trim()}
+                        disabled={loading || secondsUntilResend > 0 || !resetIdentifier.trim()}
                         className="w-full py-2 bg-[#0095f6] hover:bg-[#1877f2] disabled:opacity-40 disabled:hover:bg-[#0095f6] text-white text-xs font-semibold rounded-lg transition-colors"
                       >
-                        {loading ? 'Sending link...' : resetSent ? 'Resend reset link' : 'Send reset link'}
+                        {loading ? 'Sending link...' : secondsUntilResend > 0 ? `Resend in ${secondsUntilResend}s` : resetSent ? 'Resend reset link' : 'Send reset link'}
                       </button>
                     </form>
                   ) : (
@@ -628,6 +659,8 @@ function LoginFormContent() {
                         <input
                           type={showNewPassword ? 'text' : 'password'}
                           placeholder="New Password (min 6 chars)"
+                          aria-label="New password"
+                          autoComplete="new-password"
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
                           className="w-full bg-[#121212] border border-[#262626] text-xs text-white px-2.5 py-2 rounded-sm outline-none focus:border-neutral-500"
@@ -644,6 +677,8 @@ function LoginFormContent() {
                       <input
                         type="password"
                         placeholder="Confirm New Password"
+                        aria-label="Confirm new password"
+                        autoComplete="new-password"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         className="w-full bg-[#121212] border border-[#262626] text-xs text-white px-2.5 py-2 rounded-sm outline-none focus:border-neutral-500"

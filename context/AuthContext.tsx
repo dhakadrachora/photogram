@@ -452,16 +452,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       setIsLoading(false);
       if (error) {
-        return { success: false, error: error.message };
+        return { success: false, error: error.status === 429
+          ? 'Too many requests. Wait a few minutes before trying again.'
+          : 'Could not send a reset link right now. Please try again later.' };
       }
 
       return {
         success: true,
         message: 'If an account exists for that email, a reset link will be sent. Check your inbox and spam folder.',
       };
-    } catch (e: any) {
+    } catch {
       setIsLoading(false);
-      return { success: false, error: e?.message || 'Could not send reset email.' };
+      return { success: false, error: 'Could not send a reset link right now. Please try again later.' };
     }
   };
 
