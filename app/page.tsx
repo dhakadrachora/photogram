@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Bookmark, Compass, ImageIcon } from 'lucide-react';
 import { usePosts } from '@/context/PostsContext';
@@ -15,17 +15,31 @@ export default function HomePage() {
   const isSaved = feed === 'saved';
   const visiblePosts = isSaved ? savedPosts : feed === 'following' ? posts.filter((post) => isFollowing(post.user)) : posts;
 
+  const [sharedId, setSharedId] = useState('');
+  const requestedLimit = useRef(-1);
   useEffect(() => {
     const openSharedPost = () => {
       const id = window.location.hash.slice(1);
-      if (!id) return;
-      setFeed('latest');
-      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
+      requestedLimit.current = -1;
+      setSharedId(/^[a-f0-9-]{36}$/i.test(id) ? id : '');
+      if (id) setFeed('latest');
     };
     openSharedPost();
     window.addEventListener('hashchange', openSharedPost);
     return () => window.removeEventListener('hashchange', openSharedPost);
-  }, [posts]);
+  }, []);
+
+  useEffect(() => {
+    if (!sharedId || isLoadingPosts) return;
+    const target = document.getElementById(sharedId);
+    if (target) {
+      target.scrollIntoView({ block: 'center' });
+      setSharedId('');
+    } else if (hasMorePosts && requestedLimit.current !== posts.length) {
+      requestedLimit.current = posts.length;
+      loadMorePosts();
+    }
+  }, [sharedId, posts, hasMorePosts, isLoadingPosts, loadMorePosts]);
 
   const EmptyIcon = isSaved ? Bookmark : ImageIcon;
 
@@ -61,7 +75,10 @@ export default function HomePage() {
                 key={option}
                 type="button"
                 aria-pressed={feed === option}
-                onClick={() => setFeed(option)}
+                onClick={() => {
+                  setSharedId('');
+                  setFeed(option);
+                }}
                 className={`rounded-full px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-teal-300 ${
                   feed === option
                     ? 'bg-teal-200 text-neutral-950'
@@ -74,6 +91,9 @@ export default function HomePage() {
           })}
         </div>
 
+        {sharedId && !isLoadingPosts && !hasMorePosts && !posts.some(post => post.id === sharedId) && (
+          <p role="status" className="mb-4 text-neutral-400">This shared photo is unavailable.</p>
+        )}
         <FeatureErrorBoundary name="Photo Feed">
           <div className="space-y-5">
             {isLoadingPosts && posts.length === 0 ? (
@@ -83,23 +103,12 @@ export default function HomePage() {
                 {visiblePosts.map((post, index) => (
                   <PostCard key={post.id} post={post} priority={index < 2} />
                 ))}
-                {feed === 'latest' && hasMorePosts && (
-                  <div className="pt-2 text-center">
-                    <button
-                      type="button"
-                      onClick={loadMorePosts}
-                      className="rounded-full border border-white/15 bg-white/5 px-6 py-2.5 text-sm font-medium text-white hover:bg-white/10 transition-colors"
-                    >
-                      Load more posts
-                    </button>
-                  </div>
-                )}
               </>
             ) : (
               <div className="rounded-2xl border border-white/10 bg-neutral-950 px-5 py-10 text-center">
                 <EmptyIcon className="mx-auto mb-4 size-7 text-teal-300" aria-hidden="true" />
                 <h2 className="font-medium text-white">
-                  {isSaved ? 'No saved posts yet' : 'No posts in your feed yet'}
+                  {isSaved ? 'No saved photos in these posts' : feed === 'following' ? 'No matching photos yet' : 'No posts in your feed yet'}
                 </h2>
                 <p className="mx-auto mt-2 max-w-xs text-sm text-neutral-400">
                   {isSaved
@@ -110,6 +119,17 @@ export default function HomePage() {
                 </p>
               </div>
             )}
+                {hasMorePosts && !isLoadingPosts && (
+                  <div className="pt-2 text-center">
+                    <button
+                      type="button"
+                      onClick={loadMorePosts}
+                      className="rounded-full border border-white/15 bg-white/5 px-6 py-2.5 text-sm font-medium text-white hover:bg-white/10 transition-colors"
+                    >
+                      {feed === 'latest' ? 'Load more posts' : 'Check older posts'}
+                    </button>
+                  </div>
+                )}
           </div>
         </FeatureErrorBoundary>
       </section>

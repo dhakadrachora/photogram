@@ -124,7 +124,7 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
             avatar_url,
             is_verified
           ),
-          post_media (
+          post_media!inner (
             id,
             media_url,
             media_type,
@@ -150,6 +150,7 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
         `)
         .eq('post_media.media_type', 'image')
         .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
         .limit(postLimit + 1);
 
       if (!error && data && version === fetchVersion.current) {

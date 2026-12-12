@@ -31,7 +31,7 @@ function LoginFormContent() {
   const [mode, setMode] = useState<AuthMode>(initialMode);
 
   // Form Fields
-  const [identifier, setIdentifier] = useState(''); // Email, Phone, or Username
+  const [identifier, setIdentifier] = useState(''); // Email or username
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
@@ -118,7 +118,7 @@ function LoginFormContent() {
     setSuccessMsg(null);
 
     if (!identifier.trim() || !password) {
-      setError('Please enter your phone number, username, or email and password.');
+      setError('Please enter your username or email and password.');
       return;
     }
 
@@ -347,7 +347,7 @@ function LoginFormContent() {
                     <div className="relative">
                       <input
                         type="text"
-                        placeholder="Phone number, username, or email"
+                        placeholder="Username or email"
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
                         className="w-full bg-[#121212] border border-[#262626] text-xs text-white px-2.5 py-2.5 rounded-sm outline-none focus:border-neutral-500 placeholder:text-neutral-500 transition-colors"
