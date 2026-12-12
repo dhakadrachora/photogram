@@ -3,6 +3,7 @@
 import { InstallApp } from '@/components/AppUpdates';
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
+import { googleEnabled, supabase } from '@/lib/supabase';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -27,6 +28,24 @@ function LoginFormContent() {
   const returnTo = /^\/(?![\/\\])[^\\\x00-\x20]*$/.test(requestedPath) ? requestedPath : '/';
   const { login, signup, resetPassword, updatePassword, checkUsernameAvailability, recoveryReady } = useAuth();
 
+  const [googleReady, setGoogleReady] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    googleEnabled(controller.signal).then(setGoogleReady).catch(()=>{});
+    return () => controller.abort();
+  }, []);
+  async function continueGoogle() {
+    setLoading(true);
+    try {
+      const {error} = await supabase.auth.signInWithOAuth({
+        provider:'google', options:{redirectTo:new URL(returnTo,location.origin).href}
+      });
+      if(error) throw error;
+    } catch {
+      setError('Google sign-in could not start. Try email instead.');
+      setLoading(false);
+    }
+  }
   const requestedMode = searchParams.get('mode');
   const initialMode: AuthMode = requestedMode === 'signup' || requestedMode === 'forgot' ? requestedMode : 'login';
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -57,6 +76,8 @@ function LoginFormContent() {
 
   // States
   const [loading, setLoading] = useState(false);
+  const googleButton = googleReady ? <button type="button" disabled={loading} onClick={continueGoogle}
+    className="my-3 w-full rounded-lg bg-white px-4 py-2 text-sm font-semibold text-black">Continue with Google</button> : null;
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -297,7 +318,7 @@ function LoginFormContent() {
                   </span>
                   <p className="text-sm font-bold mt-2">Pure Visual Web</p>
                   <p className="text-[11px] text-neutral-400 mt-0.5">
-                    Real Accounts • Zero Bots • Instant Direct Chat
+                    Photo sharing • World Chat • Direct messages
                   </p>
                 </div>
               </div>
@@ -328,6 +349,7 @@ function LoginFormContent() {
                     </h1>
                   </div>
 
+                  {googleButton}
                   {/* Feedback Messages */}
                   {error && (
                     <div className="w-full bg-red-950/40 border border-red-800 text-red-300 text-xs p-2.5 rounded-sm mb-3 flex items-center gap-2">
@@ -418,6 +440,7 @@ function LoginFormContent() {
                   <p className="text-sm font-semibold text-neutral-400 text-center mb-4 leading-snug">
                     Sign up to see photos from your friends.
                   </p>
+                  {googleButton}
 
                   {error && (
                     <div className="w-full bg-red-950/40 border border-red-800 text-red-300 text-xs p-2.5 rounded-sm mb-3 flex items-center gap-2">

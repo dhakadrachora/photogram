@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import {
   Home,
   Search,
-  Compass,
+  Compass, Globe2,
   MessageCircle,
   Heart,
   PlusSquare,
@@ -32,13 +32,14 @@ export function DesktopSidebar({
   const [showMoreMenu, setShowMoreMenu] = useState(false);
 
   return (
-    <aside className="hidden md:flex flex-col justify-between fixed top-0 left-0 h-screen w-18 xl:w-60 border-r border-[#262626] dark:border-[#262626] light:border-[#dbdbdb] bg-[#000000] dark:bg-[#000000] light:bg-[#ffffff] px-3 py-5 z-40 transition-all select-none">
+    <aside className="hidden md:flex flex-col justify-between fixed top-0 left-0 h-screen overflow-y-auto w-18 xl:w-60 border-r border-[#262626] dark:border-[#262626] light:border-[#dbdbdb] bg-[#000000] dark:bg-[#000000] light:bg-[#ffffff] px-3 py-5 z-40 transition-all select-none">
       <div className="space-y-6">
         <SidebarBrand />
 
         <nav className="space-y-1">
           <SidebarItem label="Home" href="/" icon={Home} isActive={pathname === '/'} />
           <SidebarItem label="Search" action={onOpenSearch} icon={Search} />
+          <SidebarItem label="World Chat" href="/world" icon={Globe2} isActive={pathname === '/world'} />
           <SidebarItem label="Explore" href="/explore" icon={Compass} isActive={pathname === '/explore'} />
           <SidebarItem
             label="Messages"

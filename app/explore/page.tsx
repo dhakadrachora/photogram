@@ -58,7 +58,8 @@ export default function ExplorePage() {
   // (b) Direct Live Supabase ILIKE Search on Query Change
   useEffect(() => {
     const clean = searchQuery.trim().replace(/^@/, '').replace(/^#/, '').toLowerCase();
-    if (!clean) {
+    const pattern = clean.replace(/[^\p{L}\p{M}0-9._ ]/gu,'').trim().replaceAll('_','\\_');
+    if (!pattern) {
       setMatchedCreators([]);
       return;
     }
@@ -67,7 +68,7 @@ export default function ExplorePage() {
       supabase
         .from('profiles')
         .select('id, username, full_name, avatar_url, is_verified').not('id', 'in', QA_IDS)
-        .or(`username.ilike.%${clean}%,full_name.ilike.%${clean}%`)
+        .or(`username.ilike.%${pattern}%,full_name.ilike.%${pattern}%`)
         .limit(12)
         .then(({ data }) => {
           if (data) setMatchedCreators(data);

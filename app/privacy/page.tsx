@@ -15,6 +15,10 @@ export default function PrivacyPage() {
         <span>Back to Photogram</span>
       </Link>
 
+      <section className="mb-6 rounded-xl border border-teal-400/20 p-4">
+        <h2 className="font-semibold text-teal-300">World Chat is public to members</h2>
+        <p className="mt-2 text-sm text-neutral-300">Signed-in members can read your username and World Chat text. Messages are checked for abusive words before posting and expire individually after 24 hours. Cleanup runs every minute. Do not share sensitive details. This rule does not erase your direct messages.</p>
+      </section>
       <div className="flex items-center gap-3 mb-6">
         <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
           <Shield className="w-6 h-6" />

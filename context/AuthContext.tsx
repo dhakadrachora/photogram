@@ -235,6 +235,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!clean) {
       return { available: false, reason: 'Please enter a username.' };
     }
+    if (clean.length > 30) return { available:false, reason:'Username must be at most 30 characters.' };
     if (clean.length < 3) {
       return { available: false, reason: 'Username must be at least 3 characters.' };
     }

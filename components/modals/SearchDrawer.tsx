@@ -61,7 +61,8 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
   // (b) Real-time Supabase live search on query change
   useEffect(() => {
     const clean = query.trim().replace(/^@/, '').toLowerCase();
-    if (!clean) {
+    const pattern = clean.replace(/[^\p{L}\p{M}0-9._ ]/gu,'').trim().replaceAll('_','\\_');
+    if (!pattern) {
       setLiveSearchResults([]);
       return;
     }
@@ -81,7 +82,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
           const { data, error } = await supabase
             .from('profiles')
             .select('id, username, full_name, avatar_url, is_verified').not('id', 'in', QA_IDS)
-            .or(`username.ilike.%${clean}%,full_name.ilike.%${clean}%`)
+            .or(`username.ilike.%${pattern}%,full_name.ilike.%${pattern}%`)
             .limit(25);
 
           if (!error && data && isSubscribed) {
@@ -89,6 +90,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
               (v, idx, arr) =>
                 arr.findIndex((t) => t.username.toLowerCase() === v.username.toLowerCase()) === idx
             );
+            merged.sort((a,b)=>Number(b.username.toLowerCase()===clean)-Number(a.username.toLowerCase()===clean));
             setLiveSearchResults(merged);
             return;
           }
