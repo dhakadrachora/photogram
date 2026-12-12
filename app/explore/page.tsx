@@ -1,5 +1,6 @@
 'use client';
-import { QA_IDS } from '@/lib/discovery';
+import { SuggestionsSidebar } from '@/components/feed/SuggestionsSidebar';
+import { usePeopleSearch } from '@/hooks/usePeopleSearch';
 
 import React, { useState, useEffect } from 'react';
 import { MorePhotos } from '@/components/MorePhotos';
@@ -8,7 +9,7 @@ import { Search, Heart, MessageCircle, Copy, X, BadgeCheck } from 'lucide-react'
 import Image from 'next/image';
 import Link from 'next/link';
 import { FormattedText } from '@/components/common/FormattedText';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+
 
 const EXPLORE_TAGS = [
   'For you',
@@ -34,47 +35,7 @@ export default function ExplorePage() {
     caption: string;
   } | null>(null);
 
-  const [matchedCreators, setMatchedCreators] = useState<
-    Array<{ id?: string; username: string; full_name: string; avatar_url: string; is_verified?: boolean }>
-  >([]);
-  const [suggestedCreators, setSuggestedCreators] = useState<
-    Array<{ id?: string; username: string; full_name: string; avatar_url: string; is_verified?: boolean }>
-  >([]);
-
-  // (b) Fetch real suggested creators on mount
-  useEffect(() => {
-    if (isSupabaseConfigured()) {
-      supabase
-        .from('profiles')
-        .select('id, username, full_name, avatar_url, is_verified').not('id', 'in', QA_IDS)
-        .order('created_at', { ascending: false })
-        .limit(10)
-        .then(({ data }) => {
-          if (data) setSuggestedCreators(data);
-        });
-    }
-  }, []);
-
-  // (b) Direct Live Supabase ILIKE Search on Query Change
-  useEffect(() => {
-    const clean = searchQuery.trim().replace(/^@/, '').replace(/^#/, '').toLowerCase();
-    const pattern = clean.replace(/[^\p{L}\p{M}0-9._ ]/gu,'').trim().replaceAll('_','\\_');
-    if (!pattern) {
-      setMatchedCreators([]);
-      return;
-    }
-
-    if (isSupabaseConfigured()) {
-      supabase
-        .from('profiles')
-        .select('id, username, full_name, avatar_url, is_verified').not('id', 'in', QA_IDS)
-        .or(`username.ilike.%${pattern}%,full_name.ilike.%${pattern}%`)
-        .limit(12)
-        .then(({ data }) => {
-          if (data) setMatchedCreators(data);
-        });
-    }
-  }, [searchQuery]);
+  const {people:matchedCreators,pending,failed}=usePeopleSearch(searchQuery);
 
   // Read URL query parameter (?q=hashtag or username) on mount
   useEffect(() => {
@@ -121,7 +82,7 @@ export default function ExplorePage() {
         <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
         <input
           type="text"
-          placeholder="Search #hashtags, @creators, or photos..."
+          placeholder="Search by name, @username or #hashtag"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="w-full bg-neutral-900 border border-neutral-800 text-white text-xs pl-10 pr-9 py-2.5 rounded-xl outline-none focus:border-neutral-600 transition-colors"
@@ -136,6 +97,8 @@ export default function ExplorePage() {
         )}
       </div>
 
+      {!searchQuery.trim() && <SuggestionsSidebar placement="explore" />}
+      {searchQuery.trim() && <p role="status" className="text-xs text-neutral-400 mb-2">{pending?'Searching people…':failed?'Search unavailable. Try again.':!matchedCreators.length?'No matching people.':''}</p>}
       {/* Filter Chips Horizontal Bar */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-4 px-2">
         {EXPLORE_TAGS.map((tag) => (

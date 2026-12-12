@@ -1,4 +1,5 @@
 'use client';
+import { usePeopleSearch } from '@/hooks/usePeopleSearch';
 import { QA_IDS } from '@/lib/discovery';
 
 import React, { useState, useEffect } from 'react';
@@ -21,9 +22,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
   const [liveDbAccounts, setLiveDbAccounts] = useState<
     Array<{ id?: string; username: string; full_name: string; avatar_url: string; is_verified?: boolean }>
   >([]);
-  const [liveSearchResults, setLiveSearchResults] = useState<
-    Array<{ id?: string; username: string; full_name: string; avatar_url: string; is_verified?: boolean }>
-  >([]);
+  const {people:liveSearchResults,pending,failed}=usePeopleSearch(isOpen ? query : '');
 
   // (b) Load all real registered profiles from Supabase on open
   useEffect(() => {
@@ -57,58 +56,6 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
 
     fetchRealProfiles();
   }, [isOpen]);
-
-  // (b) Real-time Supabase live search on query change
-  useEffect(() => {
-    const clean = query.trim().replace(/^@/, '').toLowerCase();
-    const pattern = clean.replace(/[^\p{L}\p{M}0-9._ ]/gu,'').trim().replaceAll('_','\\_');
-    if (!pattern) {
-      setLiveSearchResults([]);
-      return;
-    }
-
-    let isSubscribed = true;
-    const timer = setTimeout(async () => {
-      // 1. Local matches from loaded accounts
-      const localMatches = liveDbAccounts.filter(
-        (a) =>
-          a.username.toLowerCase().includes(clean) ||
-          a.full_name?.toLowerCase().includes(clean)
-      );
-
-      // 2. Direct Supabase live ILIKE query
-      if (isSupabaseConfigured()) {
-        try {
-          const { data, error } = await supabase
-            .from('profiles')
-            .select('id, username, full_name, avatar_url, is_verified').not('id', 'in', QA_IDS)
-            .or(`username.ilike.%${pattern}%,full_name.ilike.%${pattern}%`)
-            .limit(25);
-
-          if (!error && data && isSubscribed) {
-            const merged = [...data, ...localMatches].filter(
-              (v, idx, arr) =>
-                arr.findIndex((t) => t.username.toLowerCase() === v.username.toLowerCase()) === idx
-            );
-            merged.sort((a,b)=>Number(b.username.toLowerCase()===clean)-Number(a.username.toLowerCase()===clean));
-            setLiveSearchResults(merged);
-            return;
-          }
-        } catch (e) {
-          console.warn('Live search query note:', e);
-        }
-      }
-
-      if (isSubscribed) {
-        setLiveSearchResults(localMatches);
-      }
-    }, 150);
-
-    return () => {
-      isSubscribed = false;
-      clearTimeout(timer);
-    };
-  }, [query, liveDbAccounts]);
 
   if (!isOpen) return null;
 
@@ -155,7 +102,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search #hashtags, creators, places..."
+            placeholder="Search by name, @username or #hashtag"
             className="w-full pl-10 pr-9 py-2.5 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white placeholder-neutral-500 outline-none focus:border-neutral-600 transition-colors"
           />
           {query && (
@@ -262,7 +209,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
 
               {matchedUsers.length === 0 && matchedPosts.length === 0 && (
                 <div className="py-12 text-center text-xs text-neutral-400">
-                  No accounts or photos found for &quot;{query}&quot;
+                  {pending?'Searching people…':failed?'Search unavailable. Try again.':`No accounts or photos found for “${query}”`}
                 </div>
               )}
             </>

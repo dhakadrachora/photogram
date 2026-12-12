@@ -45,7 +45,7 @@ export default function HomePage() {
   const EmptyIcon = isSaved ? Bookmark : ImageIcon;
 
   return (
-    <div className="mx-auto grid w-full max-w-5xl justify-center gap-8 px-3 pb-24 pt-5 sm:px-5 md:py-8 lg:grid-cols-[minmax(0,540px)_280px]">
+    <div className="mx-auto grid w-full max-w-5xl justify-center gap-8 px-3 pb-24 pt-5 sm:px-5 md:py-8 grid-cols-[minmax(0,540px)] lg:grid-cols-[minmax(0,540px)_280px]">
       <section className="w-full min-w-0 max-w-[540px]" aria-label="Photo feed">
         <header className="mb-5 flex items-center justify-between gap-4">
           <div className="flex items-baseline gap-2.5">
@@ -64,6 +64,7 @@ export default function HomePage() {
         </header>
         <Link href="/world" className="flex items-center justify-between rounded-2xl border border-teal-400/20 bg-teal-400/5 px-4 py-3 text-teal-200"><strong>World Chat</strong><span className="text-xs">Join the conversation →</span></Link>
         <InstallApp />
+        <FeatureErrorBoundary name="People"><SuggestionsSidebar placement="mobile" /></FeatureErrorBoundary>
 
         <div className="my-4 flex gap-2 border-b border-white/10 pb-3" role="group" aria-label="Choose feed">
           {(['latest', 'following', 'saved'] as const).map((option) => {

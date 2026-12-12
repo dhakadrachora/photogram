@@ -16,17 +16,40 @@ interface SuggestedUser {
   is_verified?: boolean;
 }
 
-export function SuggestionsSidebar() {
+export function SuggestionsSidebar({placement='desktop'}:{placement?:'desktop'|'mobile'|'explore'}) {
+  const compact=placement!=='desktop';
+  const [visible,setVisible]=useState(placement==='explore');
+  useEffect(()=>{
+    if(placement==='explore')return;
+    const desktop=window.matchMedia('(min-width: 1024px)');
+    const sync=()=>setVisible(desktop.matches===(placement==='desktop'));
+    sync();
+    desktop.addEventListener('change',sync);
+    return ()=>desktop.removeEventListener('change',sync);
+  },[placement]);
   const { user } = useAuth();
   const { isFollowing, toggleFollow } = usePosts();
+  const [copied,setCopied]=useState(false);
+  const [failed,setFailed]=useState(false);
+  async function invite(){
+    const url=window.location.origin+'/login?mode=signup';
+    try {
+      if(navigator.share){await navigator.share({title:'Join me on Photogram',url});return;}
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    }catch(e){if((e as Error).name!=='AbortError')window.prompt('Copy invitation link',url);}
+  }
   const [followError, setFollowError] = useState(false);
   const [suggestions, setSuggestions] = useState<SuggestedUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // Fetch real users from Supabase profiles
   useEffect(() => {
+    if(!visible || !user?.id)return;
+    const abort=new AbortController();
     const fetchRealUsers = async () => {
       setIsLoading(true);
+      setFailed(false);
       if (!isSupabaseConfigured()) {
         setSuggestions([]);
         setIsLoading(false);
@@ -37,34 +60,43 @@ export function SuggestionsSidebar() {
         let query = supabase
           .from('profiles')
           .select('id, username, full_name, avatar_url, is_verified').not('id', 'in', QA_IDS)
-          .limit(5);
+          .order('created_at',{ascending:false})
+          .limit(placement==='explore'?40:15);
 
         if (user?.id) {
           query = query.neq('id', user.id);
         }
 
-        const { data, error } = await query;
+        const { data, error } = await query.abortSignal(abort.signal);
+        if(abort.signal.aborted)return;
         if (!error && data) {
           setSuggestions(data as SuggestedUser[]);
         } else {
+          setFailed(true);
           setSuggestions([]);
         }
       } catch (e) {
-        console.warn('Failed to fetch suggestions:', e);
+        setFailed(true);
         setSuggestions([]);
       } finally {
         setIsLoading(false);
       }
     };
 
-    fetchRealUsers();
-  }, [user?.id]);
+    void fetchRealUsers();
+    return ()=>abort.abort();
+  }, [user?.id,visible,placement]);
+
+  if(!visible)return null;
+  const people=suggestions.filter(p=>p.id!==user?.id && p.username)
+    .sort((a,b)=>Number(isFollowing(a))-Number(isFollowing(b)))
+    .slice(0,placement==='explore'?40:placement==='mobile'?8:5);
 
   return (
-    <aside className="hidden lg:block w-80 pl-8 pt-4 space-y-6 flex-shrink-0 select-none">
+    <aside aria-label="Suggested people" className={compact?'my-4 min-w-0 max-w-full':'hidden lg:block w-full pt-4 space-y-6 select-none'}>
       {followError && <p role="status" className="text-xs text-amber-200">Could not update follow status.</p>}
       {/* Current User Summary */}
-      <div className="flex items-center justify-between">
+      {!compact && <div className="flex items-center justify-between">
         <Link href="/profile" className="flex items-center gap-3">
           <div className="relative w-11 h-11 rounded-full overflow-hidden bg-neutral-800 ring-1 ring-neutral-700">
             <Image
@@ -90,15 +122,15 @@ export function SuggestionsSidebar() {
         >
           Switch
         </Link>
-      </div>
+      </div>}
 
       {/* Suggested for You (100% Real Users) */}
       <div className="space-y-3">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-semibold text-neutral-400">Suggested for you</span>
-          <Link href="/explore" className="font-semibold hover:underline text-[11px] text-white">
+          <span className="font-semibold text-neutral-400">Suggested people</span>
+          {placement!=='explore' && <Link href="/explore" className="font-semibold hover:underline text-[11px] text-white">
             See All
-          </Link>
+          </Link>}
         </div>
 
         {isLoading ? (
@@ -116,21 +148,22 @@ export function SuggestionsSidebar() {
               </div>
             ))}
           </div>
-        ) : suggestions.length === 0 ? (
+        ) : failed ? <p className="text-xs text-neutral-400">Unable to load people. Please refresh.</p> : people.length === 0 ? (
           <div className="py-4 px-3 text-center bg-neutral-900/40 rounded-xl border border-neutral-800/80">
             <p className="text-xs text-neutral-300 font-medium">No other creators yet</p>
             <p className="text-[11px] text-neutral-500 mt-1">
-              Real creators will appear here as they register on Photogram.
+              New members will appear here when they join.
             </p>
+            <button type="button" className="mt-2 rounded-full bg-teal-400/10 px-4 py-2 text-xs font-semibold text-teal-300" onClick={invite}>{copied?'Invite link copied':'Invite friends'}</button>
           </div>
         ) : (
-          <div className="space-y-3.5">
-            {suggestions.map((item) => {
+          <div className={placement==='mobile'?'flex max-w-full gap-3 overflow-x-auto pb-1 snap-x':placement==='explore'?'grid grid-cols-1 gap-3 lg:grid-cols-2':'space-y-3.5'}>
+            {people.map((item) => {
               const isFollowed = isFollowing(item);
               return (
-                <div key={item.id} className="flex items-center justify-between">
-                  <Link href={`/profile/${item.username}`} className="flex items-center gap-3 group">
-                    <div className="relative w-10 h-10 rounded-full overflow-hidden bg-neutral-800">
+                <div key={item.id} className={`flex items-center justify-between gap-2 ${compact?'rounded-2xl border border-white/10 bg-neutral-900/60 p-3':''} ${placement==='mobile'?'w-[min(280px,85%)] shrink-0 snap-start':''}`}>
+                  <Link href={`/profile/${encodeURIComponent(item.username)}`} className="flex min-w-0 items-center gap-3 group">
+                    <div className="relative shrink-0 w-10 h-10 rounded-full overflow-hidden bg-neutral-800">
                       <Image
                         src={
                           item.avatar_url ||
@@ -141,9 +174,9 @@ export function SuggestionsSidebar() {
                         className="object-cover"
                       />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-1">
-                        <h5 className="font-semibold text-xs text-white group-hover:underline cursor-pointer">
+                        <h5 className="truncate font-semibold text-xs text-white group-hover:underline cursor-pointer">
                           {item.username}
                         </h5>
                         {item.is_verified && (
@@ -158,7 +191,7 @@ export function SuggestionsSidebar() {
 
                   <button
                     onClick={async () => setFollowError(!(await toggleFollow(item)))}
-                    className={`text-xs font-semibold transition-all cursor-pointer ${
+                    className={`shrink-0 py-2 text-xs font-semibold transition-all cursor-pointer ${
                       isFollowed
                         ? 'text-neutral-400 hover:text-neutral-300'
                         : 'text-[#0095f6] hover:text-sky-400'
@@ -174,7 +207,7 @@ export function SuggestionsSidebar() {
       </div>
 
       {/* Photogram Web Footer Links */}
-      <div className="text-[11px] text-neutral-500 space-y-2">
+      {!compact && <div className="text-[11px] text-neutral-500 space-y-2">
         <div className="flex flex-wrap gap-x-2 gap-y-1">
           <Link href="/about" className="hover:underline">About</Link>
           <span>•</span>
@@ -187,7 +220,7 @@ export function SuggestionsSidebar() {
         <p className="text-[10px] uppercase tracking-wider text-neutral-600">
           © 2026 PHOTOGRAM • PURE VISUAL WEB
         </p>
-      </div>
+      </div>}
     </aside>
   );
 }
