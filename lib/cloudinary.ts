@@ -27,17 +27,17 @@ export const isCloudinaryAvailable = Boolean(
 // Safety Limits
 export const FREE_TIER_LIMITS = {
   MAX_IMAGE_BYTES: MAX_PHOTO_BYTES,
-  TARGET_COMPRESSED_IMAGE_BYTES: 150 * 1024, // 150 KB max for Supabase storage fallback
+  TARGET_COMPRESSED_IMAGE_BYTES: 110 * 1024, // 110 KB max for Supabase storage fallback
 };
 
 /**
- * Compresses an image file client-side to WebP format under targetMaxBytes (150 KB)
+ * Compresses an image file client-side to WebP format under targetMaxBytes (110 KB)
  * using an HTML5 Canvas without losing visual clarity.
  */
 export async function compressImageToWebP(
   file: File,
   maxDimension = 1280,
-  targetMaxBytes = 150 * 1024
+  targetMaxBytes = 110 * 1024
 ): Promise<{ blob: Blob; width: number; height: number }> {
   // If not in browser environment or if already small WebP, return as is
   if (typeof window === 'undefined') {
@@ -75,7 +75,7 @@ export async function compressImageToWebP(
 
       ctx.drawImage(img, 0, 0, width, height);
 
-      // Iteratively optimize WebP quality until under 150KB
+      // Iteratively optimize WebP quality until under 110KB
       let quality = 0.82;
       const attemptCompression = () => {
         canvas.toBlob(
@@ -84,7 +84,7 @@ export async function compressImageToWebP(
               reject(new Error('This browser could not encode the photo as WebP.'));
               return;
             }
-            if (blob.size > targetMaxBytes && quality <= 0.42 && Math.max(width,height) > 320) {
+            if (blob.size > targetMaxBytes && quality <= 0.42 && Math.max(width,height) > 160) {
               width = Math.max(1, Math.floor(width * 0.75));
               height = Math.max(1, Math.floor(height * 0.75));
               canvas.width = width;
@@ -92,9 +92,13 @@ export async function compressImageToWebP(
               ctx.drawImage(img, 0, 0, width, height);
               quality = 0.72;
               attemptCompression();
-            } else if (blob.size <= targetMaxBytes || quality <= 0.42) {
+            } else if (blob.size <= targetMaxBytes) {
               resolve({ blob, width, height });
             } else {
+              if (quality <= 0.42) {
+                reject(new Error('Unable to optimize this image. Try another photo.'));
+                return;
+              }
               quality -= 0.12;
               attemptCompression();
             }
@@ -153,29 +157,6 @@ export function trackMediaUploadUsage(bytes: number) {
 }
 
 /**
- * Returns storage usage statistics for the admin dashboard
- */
-export function getStorageUsageStats() {
-  if (typeof window === 'undefined') {
-    return { totalBytes: 0, totalMb: 0, freeTierQuotaMb: 25 * 1024, percentUsed: 0 };
-  }
-  try {
-    const bytes = Number(localStorage.getItem('photogram_total_uploaded_bytes') || '0');
-    const totalMb = bytes / (1024 * 1024);
-    const quotaMb = 25 * 1024; // 25 GB Cloudinary Free Tier
-    const percentUsed = (totalMb / quotaMb) * 100;
-    return {
-      totalBytes: bytes,
-      totalMb: Number(totalMb.toFixed(2)),
-      freeTierQuotaMb: quotaMb,
-      percentUsed: Number(percentUsed.toFixed(3)),
-    };
-  } catch {
-    return { totalBytes: 0, totalMb: 0, freeTierQuotaMb: 25 * 1024, percentUsed: 0 };
-  }
-}
-
-/**
  * Optimizes any Cloudinary URL automatically with f_auto,q_auto
  */
 export function getOptimizedMediaUrl(url: string): string {
@@ -191,7 +172,7 @@ export function getOptimizedMediaUrl(url: string): string {
 /**
  * Upload a photo using the configured storage provider.
  * 1. Cloudinary with WebP auto-compression if keys present.
- * 2. Supabase Storage 'media' bucket with client-side 150KB WebP compression if Cloudinary keys missing.
+ * 2. Supabase Storage 'media' bucket with client-side 110KB WebP compression if Cloudinary keys missing.
  * 3. Base64 Data URL if offline.
  */
 export async function uploadToCloudinary(
@@ -208,7 +189,7 @@ export async function uploadToCloudinary(
   // STRATEGY 1: Real Cloudinary Upload (if keys exist in .env.local)
   // ==============================================================
   const avatar = category === 'allow_profile_photos';
-  const compressed = await compressImageToWebP(file, avatar ? 512 : 1280, (avatar ? 70 : 150) * 1024);
+  const compressed = await compressImageToWebP(file, avatar ? 448 : 1280, avatar ? 42 * 1024 : FREE_TIER_LIMITS.TARGET_COMPRESSED_IMAGE_BYTES);
   if (compressed.blob.size > MAX_PHOTO_BYTES) throw new Error('Photo exceeds 2 MB.');
   if (isCloudinaryAvailable && CLOUD_NAME && UPLOAD_PRESET) {
     try {
@@ -265,12 +246,12 @@ export async function uploadToCloudinary(
       if (onProgress) onProgress(100);
       return res;
     } catch (cloudinaryErr) {
-      console.warn('Cloudinary upload failed, falling back to Supabase 150KB WebP:', cloudinaryErr);
+      console.warn('Cloudinary upload failed, falling back to Supabase 110KB WebP:', cloudinaryErr);
     }
   }
 
   // ==============================================================
-  // STRATEGY 2: Smart Client-Side 150KB WebP Supabase Upload
+  // STRATEGY 2: Smart Client-Side 110KB WebP Supabase Upload
   // ==============================================================
   if (isSupabaseConfigured()) {
     try {
@@ -278,9 +259,19 @@ export async function uploadToCloudinary(
 
 
       if (onProgress) onProgress(60);
-      const cleanFileName = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}.webp`;
-      const filePath = `${category || 'media'}/${cleanFileName}`;
-
+      // Reuse immutable WebP objects only within the same account and media category.
+      let folder = category || 'media';
+      let filename = Date.now() + '_' + Math.random().toString(36).slice(2) + '.webp';
+      let reusable = false;
+      if (window.crypto?.subtle && (avatar || category === 'allow_image_posts' || category === 'allow_carousel_images')) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) throw new Error('Sign in again before uploading.');
+        const digest = await crypto.subtle.digest('SHA-256', await compressed.blob.arrayBuffer());
+        folder += '/' + session.user.id;
+        filename = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('') + '.webp';
+        reusable = true;
+      }
+      const filePath = folder + '/' + filename;
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('media')
         .upload(filePath, compressed.blob, {
@@ -289,14 +280,21 @@ export async function uploadToCloudinary(
           upsert: false,
         });
 
-      if (!uploadError && uploadData) {
+      let reused = false;
+      if (uploadError && reusable) {
+        // A conflict or lost response alone is insufficient. Check owner-visible metadata.
+        const existing = await supabase.storage.from('media').list(folder, {search: filename, limit: 2});
+        reused = !!existing.data?.some(row => row.name === filename &&
+          Number(row.metadata?.size) === compressed.blob.size && row.metadata?.mimetype === 'image/webp');
+      }
+      if (reused || (!uploadError && uploadData)) {
         if (onProgress) onProgress(100);
         const { data: publicUrlData } = supabase.storage
           .from('media')
           .getPublicUrl(filePath);
 
         if (publicUrlData?.publicUrl) {
-          trackMediaUploadUsage(compressed.blob.size);
+          if (!reused) trackMediaUploadUsage(compressed.blob.size);
           return {
             secure_url: publicUrlData.publicUrl,
             public_id: filePath,

@@ -349,10 +349,10 @@ export default function ProfilePage() {
       </FeatureErrorBoundary>
 
       {/* Edit Profile Modal */}
-      <EditProfileModal
+      {isEditModalOpen && <EditProfileModal
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
-      />
+      />}
 
       {/* Create Post Modal */}
       <CreateModal

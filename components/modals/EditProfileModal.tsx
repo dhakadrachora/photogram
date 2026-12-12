@@ -25,6 +25,11 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [usernameError, setUsernameError] = useState<string | null>(null);
 
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
+  React.useEffect(() => () => {
+    if (avatarUrl.startsWith('blob:')) URL.revokeObjectURL(avatarUrl);
+  }, [avatarUrl]);
+
   if (!isOpen) return null;
 
   // Real DP Upload from User's Device / Gallery
@@ -39,15 +44,9 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
     }
 
     setUsernameError(null);
-    setIsUploading(true);
-    try {
-      const photo = await uploadToCloudinary(file, undefined, 'allow_profile_photos');
-      setAvatarUrl(photo.secure_url);
-    } catch (err) {
-      setUsernameError(err instanceof Error ? err.message : 'Upload failed. Please retry.');
-    } finally {
-      setIsUploading(false);
-    }
+    setPendingPhoto(file);
+    setAvatarUrl(URL.createObjectURL(file));
+    e.target.value = '';
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -72,12 +71,27 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
       }
     }
 
+    let savedAvatar = avatarUrl;
+    if (pendingPhoto) {
+      setIsUploading(true);
+      try {
+        savedAvatar = (await uploadToCloudinary(pendingPhoto, undefined, 'allow_profile_photos')).secure_url;
+        setAvatarUrl(savedAvatar);
+        setPendingPhoto(null);
+      } catch (err) {
+        setUsernameError(err instanceof Error ? err.message : 'Photo upload failed.');
+        setIsSaving(false);
+        return;
+      } finally {
+        setIsUploading(false);
+      }
+    }
     const res = await updateProfile({
       username: cleanUser,
       full_name: name.trim(),
       bio,
       website,
-      avatar_url: avatarUrl,
+      avatar_url: savedAvatar,
     });
 
     setIsSaving(false);
@@ -96,7 +110,7 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in select-none"
-      onClick={onClose}
+      onClick={isSaving ? undefined : onClose}
     >
       <div
         className="w-full max-w-md bg-[#262626] border border-neutral-700 rounded-2xl p-6 shadow-2xl text-white relative max-h-[90vh] overflow-y-auto"
@@ -105,7 +119,7 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
         <div className="flex items-center justify-between pb-4 border-b border-white/10">
           <h3 className="font-semibold text-base">Edit Profile</h3>
           <button
-            onClick={onClose}
+            onClick={isSaving ? undefined : onClose}
             className="p-1 rounded-full text-neutral-400 hover:text-white cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -149,11 +163,11 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                disabled={isUploading}
+                disabled={isSaving || isUploading}
                 className="px-3 py-1.5 bg-[#0095f6] hover:bg-[#1877f2] disabled:opacity-50 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5" />
-                <span>{isUploading ? 'Uploading...' : 'Upload New Photo'}</span>
+                <span>{isUploading ? 'Uploading...' : pendingPhoto ? 'Change preview' : 'Choose photo'}</span>
               </button>
             </div>
           </div>
@@ -228,7 +242,7 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
             <button
               type="button"
-              onClick={onClose}
+              onClick={isSaving ? undefined : onClose}
               className="px-4 py-2 text-xs font-semibold text-neutral-300 hover:text-white"
             >
               Cancel
