@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { FileText, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { FileText, ArrowLeft } from 'lucide-react';
 
 export const metadata = {
   title: 'Terms of Service',
@@ -27,15 +27,17 @@ export default function TermsPage() {
 
       <div className="space-y-4 text-xs text-neutral-300 leading-relaxed">
         <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-2">
-          <h3 className="font-bold text-white text-sm">1. Community Guidelines</h3>
+          <h2 className="font-bold text-white text-sm">1. Community Guidelines</h2>
           <p>
-            Users are expected to share original photography and visual content. Harassment, hate speech,
-            copyright infringement, spam, and bot automation are strictly prohibited on Photogram.
+            Share photos you own or have permission to publish. These rules also apply to profiles, captions,
+            comments, World Chat and direct messages. Do not post harassment, hate speech, threats, sexual
+            content involving minors, non-consensual intimate images or private information about others.
+            Copyright infringement, scams, spam and automated abuse are not allowed.
           </p>
         </div>
 
         <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-2">
-          <h3 className="font-bold text-white text-sm">2. Account Responsibility</h3>
+          <h2 className="font-bold text-white text-sm">2. Account Responsibility</h2>
           <p>
             You are responsible for keeping your login credentials safe. Each user must have a unique
             username and provide valid authentication details.
@@ -43,13 +45,17 @@ export default function TermsPage() {
         </div>
 
         <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-2">
-          <h3 className="font-bold text-white text-sm">3. Content Ownership</h3>
+          <h2 className="font-bold text-white text-sm">3. Content Ownership</h2>
           <p>
             You retain all rights and ownership to the photos and visual media you upload to Photogram.
-            You can remove or delete your content at any time.
+            You can remove posts you own with the post controls.
           </p>
         </div>
       </div>
+      <nav className="mt-6 flex gap-4 text-sm" aria-label="Photogram information">
+        <Link href="/privacy" className="text-sky-400 underline">Privacy Policy</Link>
+        <Link href="/help" className="text-sky-400 underline">Photogram Help</Link>
+      </nav>
     </div>
   );
 }

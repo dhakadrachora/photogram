@@ -15,6 +15,10 @@ export default function HelpPage() {
         <p>Search for their username, open their profile and select Message. If their messaging key is missing, ask them to open Photogram first.</p>
       </section>
       <Link className="block text-teal-400" href="/settings">Account settings</Link>
+      <nav className="flex gap-4 text-sm" aria-label="Photogram information">
+        <Link href="/privacy" className="text-teal-400 underline">Privacy Policy</Link>
+        <Link href="/terms" className="text-teal-400 underline">Community Rules</Link>
+      </nav>
     </main>
   );
 }

@@ -1,71 +1,38 @@
-import React from 'react';
 import Link from 'next/link';
-import { Shield, Lock, EyeOff, Server, ArrowLeft } from 'lucide-react';
 
 export const metadata = {
-  title: 'Privacy and Security',
-  description: 'Learn how Photogram handles messages, photos, and account data.',
+  title: 'Photogram Privacy Policy',
+  description: 'What information Photogram uses, what other people can see, and where to manage your account.',
 };
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-black text-white px-4 py-12 max-w-3xl mx-auto select-none">
-      <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-white mb-8">
-        <ArrowLeft className="w-4 h-4" />
-        <span>Back to Photogram</span>
-      </Link>
+    <main className="mx-auto max-w-2xl space-y-6 px-5 py-10 pb-28">
+      <Link href="/" className="text-teal-400 hover:underline">Back to Photogram</Link>
+      <h1 className="text-3xl font-semibold">Photogram Privacy Policy</h1>
+      <p>This policy describes the Photogram photo-sharing service at photogramweb.online. It does not describe a future app release with advertising.</p>
 
-      <section className="mb-6 rounded-xl border border-teal-400/20 p-4">
-        <h2 className="font-semibold text-teal-300">World Chat is public to members</h2>
-        <p className="mt-2 text-sm text-neutral-300">Signed-in members can read your username and World Chat text. Messages are checked for abusive words before posting and expire individually after 24 hours. Cleanup runs every minute. Do not share sensitive details. This rule does not erase your direct messages.</p>
+      <section className="space-y-2">
+        <h2 className="text-xl font-semibold">Account and activity</h2>
+        <p>We use your email address to sign you in, verify your account, and help you recover access. We store your profile information and the content and activity you submit, including photos, stories, captions, comments, likes, follows, saved posts, and messages, to provide those features. If you choose Google sign-in when available, Google handles that sign-in and shares the account information needed to authenticate you.</p>
       </section>
-      <div className="flex items-center gap-3 mb-6">
-        <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-          <Shield className="w-6 h-6" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold">Privacy Policy &amp; Security Model</h1>
-          <p className="text-xs text-neutral-400">How Photogram handles your data</p>
-        </div>
-      </div>
 
-      <div className="space-y-6 text-xs text-neutral-300 leading-relaxed">
-        <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-2">
-          <div className="flex items-center gap-2 text-emerald-400 font-semibold text-sm">
-            <Lock className="w-4 h-4" />
-            <span>1. Direct messages</span>
-          </div>
-          <p>
-            New direct-message text is encrypted in the browser using device keys. Clearing browser data or
-            switching devices can prevent access to encrypted messages. Older messages may use a legacy format.
-            Media attachments are stored separately and people with the media link can open them.
-          </p>
-        </div>
+      <section className="space-y-2">
+        <h2 className="text-xl font-semibold">What other people can see</h2>
+        <p>Your profile and media can be visible to other people, depending on the feature and your account settings. World Chat is visible to signed-in members; it is not a private conversation. World Chat messages are designed to expire from the chat after 24 hours. This does not remove direct messages or copies other people have saved.</p>
+        <p>New direct-message text can be encrypted on your device. Messages in older formats and media attachments are handled differently. Anyone with a working link to an attachment may be able to open it, and clearing device storage can prevent you from reading some encrypted messages. Do not share sensitive files or credentials in messages.</p>
+      </section>
 
-        <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-2">
-          <div className="flex items-center gap-2 text-sky-400 font-semibold text-sm">
-            <EyeOff className="w-4 h-4" />
-            <span>2. Data Minimization &amp; No Third-Party Tracking</span>
-          </div>
-          <p>
-            We do not sell your personal information or track your online activity across other websites.
-            Data stored is limited to your public profile (username, avatar, bio), your published media posts,
-            and your follows/likes to provide core social functionality.
-          </p>
-        </div>
+      <section className="space-y-2">
+        <h2 className="text-xl font-semibold">Service providers and device storage</h2>
+        <p>Photogram uses service providers to deliver the website, authenticate accounts, store data and deliver images. This includes Supabase for authentication and application data, Vercel for web hosting, and Cloudinary or Supabase Storage for image delivery. Your browser may store session data, device messaging keys, preferences and cached app files.</p>
+      </section>
 
-        <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-2">
-          <div className="flex items-center gap-2 text-purple-400 font-semibold text-sm">
-            <Server className="w-4 h-4" />
-            <span>3. Cloud Storage &amp; Encryption in Transit</span>
-          </div>
-          <p>
-            All network communication takes place over HTTPS/TLS 1.3 encryption. Public images and videos are
-            delivered via high-speed global Content Delivery Networks with auto-compression. You have the right
-            at any time to delete any post or your entire account.
-          </p>
-        </div>
-      </div>
-    </div>
+      <section className="space-y-2">
+        <h2 className="text-xl font-semibold">Managing your information</h2>
+        <p>You can update your profile or password in <Link href="/settings" className="text-teal-400 underline">Settings</Link> and remove posts you own using their post controls. Removing a post from the feed does not necessarily remove copies others saved or guarantee that a previously shared media link stops working immediately.</p>
+        <p>See <Link href="/help" className="text-teal-400 underline">Photogram Help</Link> for available account controls, and the <Link href="/terms" className="text-teal-400 underline">Community Rules</Link> for what can be shared.</p>
+      </section>
+    </main>
   );
 }

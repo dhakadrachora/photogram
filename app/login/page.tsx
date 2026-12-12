@@ -545,17 +545,10 @@ function LoginFormContent() {
                       </p>
                     )}
 
-                    {/* Disclaimers */}
-                    <p className="text-[10px] text-neutral-500 text-center leading-relaxed pt-1">
-                      People who use our service may have uploaded your contact information to Photogram.{' '}
-                      <span className="text-neutral-400 hover:underline cursor-pointer">Learn More</span>
-                    </p>
-
-                    <p className="text-[10px] text-neutral-500 text-center leading-relaxed">
-                      By signing up, you agree to our{' '}
-                      <span className="text-neutral-400 hover:underline cursor-pointer">Terms</span>,{' '}
-                      <span className="text-neutral-400 hover:underline cursor-pointer">Privacy Policy</span> and{' '}
-                      <span className="text-neutral-400 hover:underline cursor-pointer">Cookies Policy</span>.
+                    <p className="text-xs text-neutral-400 text-center leading-relaxed">
+                      By creating an account you agree to the{' '}
+                      <Link href="/terms" className="text-sky-400 underline">Terms and Community Rules</Link>{' '}
+                      and acknowledge the <Link href="/privacy" className="text-sky-400 underline">Privacy Policy</Link>.
                     </p>
 
                     {/* Submit Button */}
