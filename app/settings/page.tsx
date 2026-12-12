@@ -396,16 +396,16 @@ export default function SettingsPage() {
 
               <div className="p-5 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-3.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-neutral-400">Application Version</span>
-                  <span className="font-semibold text-white">Photogram 2.4.0-prod</span>
+                  <span className="text-neutral-400">Build ID</span>
+                  <span className="font-semibold text-white">Photogram {process.env.NEXT_PUBLIC_PHOTOGRAM_BUILD?.slice(-8)}</span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-neutral-400">Live Domain</span>
                   <span className="font-semibold text-sky-400">photogramweb.online</span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-neutral-400">Media CDN</span>
-                  <span className="font-semibold text-white">Cloudinary Global CDN</span>
+                  <span className="text-neutral-400">Help</span>
+                  <Link className="font-semibold text-sky-400" href="/help">Open help</Link>
                 </div>
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-neutral-400">Database Engine</span>

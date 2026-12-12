@@ -23,6 +23,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/accounts');
   const isPublicPage =
     isAuthPage ||
+    pathname === '/help' ||
     pathname.startsWith('/about') ||
     pathname.startsWith('/privacy') ||
     pathname.startsWith('/terms');
@@ -33,7 +34,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   // Authentication Guard: If not logged in and not on public/auth page, redirect to /login
   useEffect(() => {
     if (!isLoading && !user && !isPublicPage) {
-      const returnTo = pathname + window.location.hash;
+      const returnTo = pathname + window.location.search + window.location.hash;
       router.replace(returnTo === '/' ? '/login' : `/login?next=${encodeURIComponent(returnTo)}`);
     }
   }, [user, isLoading, isPublicPage, pathname, router]);

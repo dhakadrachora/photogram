@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import { MorePhotos } from '@/components/MorePhotos';
 import { usePosts } from '@/context/PostsContext';
 import { EditProfileModal } from '@/components/modals/EditProfileModal';
 import { CreateModal } from '@/components/modals/CreateModal';
@@ -28,7 +29,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 export default function ProfilePage() {
   const { user, updateProfile } = useAuth();
-  const { posts, savedPosts } = usePosts();
+  const { isLoadingPosts, hasMorePosts, posts, savedPosts } = usePosts();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [activeTab, setActiveTab] = useState<'posts' | 'saved'>('posts');
@@ -75,9 +76,16 @@ export default function ProfilePage() {
 
   const displayedPosts = activeTab === 'saved' ? savedPosts : userPosts;
 
-  const handleShareProfile = () => {
+  const handleShareProfile = async () => {
     if (typeof window !== 'undefined') {
-      navigator.clipboard.writeText(window.location.href);
+      if (!user?.username) return;
+      const url = new URL('/profile/' + encodeURIComponent(user.username), window.location.origin).href;
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch {
+        window.prompt('Copy your profile link', url);
+        return;
+      }
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);
     }
@@ -335,8 +343,9 @@ export default function ProfilePage() {
             </div>
           ))}
         </div>
+      ) : isLoadingPosts || hasMorePosts ? null : activeTab === 'saved' ? (
+        <p className="py-16 text-center text-neutral-400">No saved photos yet. Tap the bookmark on a post to save it here.</p>
       ) : (
-        /* Official 1:1 Instagram Empty Profile State */
         <div className="py-20 flex flex-col items-center justify-center text-center px-4">
           <div className="w-16 h-16 rounded-full border-2 border-white flex items-center justify-center mb-4">
             <Camera className="w-8 h-8 text-white stroke-[1.5]" />
@@ -353,6 +362,8 @@ export default function ProfilePage() {
           </button>
         </div>
       )}
+
+      <MorePhotos />
 
       {/* QR Profile Code Modal */}
       <FeatureErrorBoundary name="Profile QR">

@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { MorePhotos } from '@/components/MorePhotos';
 import { usePosts } from '@/context/PostsContext';
 import { EditProfileModal } from '@/components/modals/EditProfileModal';
 import { CreateModal } from '@/components/modals/CreateModal';
@@ -38,7 +39,7 @@ export default function UserProfilePage() {
   const targetUsername = decodeURIComponent(rawUsername || '').toLowerCase();
 
   const { user: currentUser } = useAuth();
-  const { posts, savedPosts, isFollowing: followsProfile, toggleFollow } = usePosts();
+  const { isLoadingPosts, hasMorePosts, posts, savedPosts, isFollowing: followsProfile, toggleFollow } = usePosts();
 
   const isOwner =
     Boolean(currentUser?.username) &&
@@ -382,7 +383,9 @@ export default function UserProfilePage() {
 
       {/* Posts Grid */}
       <div className="pt-4">
-        {displayedPosts.length === 0 ? (
+        {displayedPosts.length === 0 && (hasMorePosts || isLoadingPosts) ? null : displayedPosts.length === 0 && activeTab === 'saved' ? (
+          <p className="py-16 text-center text-neutral-400">No saved photos yet.</p>
+        ) : displayedPosts.length === 0 ? (
           <div className="py-20 text-center text-neutral-400 space-y-2">
             <Camera className="w-12 h-12 mx-auto text-neutral-600 mb-2" />
             <p className="text-sm font-semibold text-white">No Posts Yet</p>
@@ -430,6 +433,8 @@ export default function UserProfilePage() {
           </div>
         )}
       </div>
+
+      <MorePhotos />
 
       {/* Selected Post Preview Modal */}
       {selectedPost && (

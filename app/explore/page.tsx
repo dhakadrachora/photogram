@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { MorePhotos } from '@/components/MorePhotos';
 import { usePosts } from '@/context/PostsContext';
 import { Search, Heart, MessageCircle, Copy, X, BadgeCheck } from 'lucide-react';
 import Image from 'next/image';
@@ -21,7 +22,7 @@ const EXPLORE_TAGS = [
 ];
 
 export default function ExplorePage() {
-  const { posts } = usePosts();
+  const { isLoadingPosts, hasMorePosts, posts } = usePosts();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTag, setActiveTag] = useState('For you');
   const [selectedPhoto, setSelectedPhoto] = useState<{
@@ -236,7 +237,7 @@ export default function ExplorePage() {
       </div>
 
       {/* Empty State */}
-      {filteredPhotos.length === 0 && (
+      {!isLoadingPosts && !hasMorePosts && filteredPhotos.length === 0 && (
         <div className="text-center py-20 px-4 bg-neutral-900/30 border border-neutral-800/60 rounded-2xl max-w-lg mx-auto my-8">
           <p className="text-sm font-semibold text-white">No photos found</p>
           <p className="text-xs text-neutral-400 mt-1.5">
@@ -248,10 +249,12 @@ export default function ExplorePage() {
             href="/"
             className="inline-block mt-4 text-xs font-semibold px-4 py-2 bg-[#0095f6] hover:bg-[#1877f2] text-white rounded-lg transition-colors"
           >
-            Create First Post
+            Back to feed
           </Link>
         </div>
       )}
+
+      <MorePhotos />
 
       {/* Detail Preview Modal */}
       {selectedPhoto && (
