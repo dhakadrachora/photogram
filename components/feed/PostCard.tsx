@@ -8,9 +8,10 @@ import { useAuth } from '@/context/AuthContext';
 import { PostHeader } from './PostHeader';
 import { PostMediaCarousel } from './PostMediaCarousel';
 import { PostActions } from './PostActions';
-import { Check, Smile, Trash2, Flag, EyeOff, Copy, X, Pencil } from 'lucide-react';
+import { Check, Smile, Trash2, Pencil } from 'lucide-react';
 import { FormattedText } from '@/components/common/FormattedText';
 import { EditPostModal } from '@/components/modals/EditPostModal';
+import { SafetyDialog } from '@/components/modals/SafetyDialog';
 
 interface PostCardProps {
   post: Post;
@@ -18,7 +19,7 @@ interface PostCardProps {
 }
 
 export function PostCard({ post, priority = false }: PostCardProps) {
-  const { toggleLike, addComment, toggleSave, deletePost } = usePosts();
+  const { toggleLike, addComment, toggleSave, deletePost, refreshPosts } = usePosts();
   const { user, updateProfile } = useAuth();
   const [activeMediaIdx, setActiveMediaIdx] = useState(0);
   const [commentText, setCommentText] = useState('');
@@ -31,6 +32,8 @@ export function PostCard({ post, priority = false }: PostCardProps) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [safetyAction, setSafetyAction] = useState<'report' | 'block' | null>(null);
+  const [blockedForViewer, setBlockedForViewer] = useState<string | null>(null);
 
   const isAuthor =
     (Boolean(user?.username) &&
@@ -110,6 +113,8 @@ export function PostCard({ post, priority = false }: PostCardProps) {
     setIsMenuOpen(false);
     setShowDeleteConfirm(false);
   };
+
+  if (blockedForViewer && user?.id === blockedForViewer && !safetyAction) return null;
 
   return (
     <article id={post.id} className="w-full bg-[#000000] dark:bg-[#000000] light:bg-[#ffffff] border-y md:border md:rounded-xl border-[#262626] dark:border-[#262626] light:border-[#dbdbdb] pb-3 transition-colors relative">
@@ -258,30 +263,28 @@ export function PostCard({ post, priority = false }: PostCardProps) {
                       <span>Delete</span>
                     </button>
                   </>
-                ) : (
+                ) : user ? (
                   <>
                     <button
                       onClick={() => {
-                        setNotice('Post reported to moderators.');
                         setIsMenuOpen(false);
-                        setTimeout(() => setNotice(null), 3000);
+                        setSafetyAction('report');
                       }}
-                      className="w-full py-3.5 text-xs font-bold text-red-500 hover:bg-neutral-800 transition-colors cursor-pointer"
+                      className="w-full py-3.5 text-xs font-bold text-red-300 hover:bg-neutral-800"
                     >
-                      Report
+                      Report post
                     </button>
                     <button
                       onClick={() => {
-                        setNotice('Post marked as Not Interested.');
                         setIsMenuOpen(false);
-                        setTimeout(() => setNotice(null), 3000);
+                        setSafetyAction('block');
                       }}
-                      className="w-full py-3.5 text-xs text-neutral-300 hover:bg-neutral-800 transition-colors cursor-pointer"
+                      className="w-full py-3.5 text-xs font-bold text-red-300 hover:bg-neutral-800"
                     >
-                      Not Interested
+                      Block account
                     </button>
                   </>
-                )}
+                ) : null}
 
                 <button
                   onClick={() => {
@@ -323,6 +326,17 @@ export function PostCard({ post, priority = false }: PostCardProps) {
             )}
           </div>
         </div>
+      )}
+
+      {safetyAction && user && !isAuthor && (
+        <SafetyDialog action={safetyAction === 'report'
+          ? { kind: 'report', target: { type: 'post', id: post.id } }
+          : { kind: 'block', userId: post.user_id, username: post.user.username }}
+          onBlockChange={blocked => { setBlockedForViewer(blocked ? user.id : null); }}
+          onClose={() => {
+            setSafetyAction(null);
+            if (safetyAction === 'block') refreshPosts();
+          }} />
       )}
 
       {/* Edit Post Modal (Author Only) */}

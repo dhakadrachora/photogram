@@ -32,6 +32,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { exactUsernameFilter } from '@/lib/username';
 import { Profile, Post } from '@/lib/types';
 import { FormattedText } from '@/components/common/FormattedText';
+import { SafetyDialog } from '@/components/modals/SafetyDialog';
 
 export default function UserProfilePage() {
   const params = useParams();
@@ -40,7 +41,7 @@ export default function UserProfilePage() {
   const targetUsername = decodeURIComponent(rawUsername || '').toLowerCase();
 
   const { user: currentUser } = useAuth();
-  const { isLoadingPosts, hasMorePosts, posts, savedPosts, isFollowing: followsProfile, toggleFollow } = usePosts();
+  const { isLoadingPosts, hasMorePosts, posts, savedPosts, isFollowing: followsProfile, toggleFollow, refreshPosts } = usePosts();
 
   const isOwner =
     Boolean(currentUser?.username) &&
@@ -57,6 +58,17 @@ export default function UserProfilePage() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [commentInput, setCommentInput] = useState('');
+  const [safety, setSafety] = useState<{ kind: 'report'; target: { type: 'post' | 'user'; id: string } } | { kind: 'block'; userId: string; username: string } | null>(null);
+  const [justBlocked, setJustBlocked] = useState(false);
+
+  function closeSafety() {
+    setSafety(null);
+    if (!justBlocked) return;
+    setJustBlocked(false);
+    setSelectedPost(null);
+    refreshPosts();
+    router.replace('/');
+  }
 
   // Fetch target profile from Supabase or localStorage
   useEffect(() => {
@@ -265,6 +277,19 @@ export default function UserProfilePage() {
                   <Send className="w-3.5 h-3.5 text-white" />
                   <span>Message</span>
                 </Link>
+
+                {currentUser && currentUser.id !== profileData.id && (
+                  <>
+                    <button type="button" className="rounded-lg bg-neutral-800 px-3 py-1.5 text-xs font-semibold text-red-200"
+                      onClick={() => setSafety({ kind: 'report', target: { type: 'user', id: profileData.id } })}>
+                      Report account
+                    </button>
+                    <button type="button" className="rounded-lg bg-neutral-800 px-3 py-1.5 text-xs font-semibold text-red-200"
+                      onClick={() => setSafety({ kind: 'block', userId: profileData.id, username: profileData.username })}>
+                      Block account
+                    </button>
+                  </>
+                )}
 
                 {/* WhatsApp Share Button */}
                 <button
@@ -475,6 +500,12 @@ export default function UserProfilePage() {
                   <span>{selectedPost.likes_count} likes</span>
                   <span>{selectedPost.comments_count} comments</span>
                 </div>
+                {currentUser && selectedPost.user_id !== currentUser.id && (
+                  <button type="button" className="w-full rounded-lg bg-neutral-800 py-2 text-xs font-semibold text-red-200"
+                    onClick={() => setSafety({ kind: 'report', target: { type:'post', id: selectedPost.id } })}>
+                    Report post
+                  </button>
+                )}
                 <button
                   onClick={() => setSelectedPost(null)}
                   className="w-full py-2 bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
@@ -485,6 +516,11 @@ export default function UserProfilePage() {
             </div>
           </div>
         </div>
+      )}
+
+      {safety && currentUser && (
+        <SafetyDialog action={safety} onClose={closeSafety}
+          onBlockChange={blocked => { if (blocked) setJustBlocked(true); }} />
       )}
 
       {/* Edit Profile Modal for Owner */}

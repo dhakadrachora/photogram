@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
+import { BlockedAccounts } from '@/components/settings/BlockedAccounts';
 
 type SettingsTab = 'profile' | 'privacy' | 'appearance' | 'security' | 'help';
 
@@ -284,6 +285,7 @@ export default function SettingsPage() {
                 <p className="text-sm text-neutral-200">Published photos are visible to other Photogram users. Only share media you want them to see.</p>
                 <Link href="/privacy" className="inline-block text-xs font-semibold text-sky-400 hover:underline">Read the privacy policy</Link>
               </div>
+              <BlockedAccounts viewer={user?.id ?? ''} />
             </div>
           )}
 

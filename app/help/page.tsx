@@ -14,6 +14,12 @@ export default function HelpPage() {
       <section><h2 className="font-semibold">Message a friend</h2>
         <p>Search for their username, open their profile and select Message. If their messaging key is missing, ask them to open Photogram first.</p>
       </section>
+      <section><h2 className="font-semibold">Report a post or account</h2>
+        <p>Open a photo’s menu and select Report post, or select Report account on the person’s profile. Choose a reason and submit. A report has been received only if you see a confirmation.</p>
+      </section>
+      <section><h2 className="font-semibold">Manage blocked accounts</h2>
+        <p>Use Block account on a user’s profile or on a post’s menu. Open Account Privacy in Settings to unblock an account.</p>
+      </section>
       <Link className="block text-teal-400" href="/settings">Account settings</Link>
       <nav className="flex gap-4 text-sm" aria-label="Photogram information">
         <Link href="/privacy" className="text-teal-400 underline">Privacy Policy</Link>
