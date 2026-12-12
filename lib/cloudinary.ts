@@ -1,15 +1,4 @@
-/**
- * PHOTOGRAM - Zero-Storage Smart Media System (Cloudinary + Supabase WebP Fallback)
- *
- * 1. If Cloudinary credentials exist in .env.local:
- *    Uploads to Cloudinary with automatic WebP transformation.
- * 2. If Cloudinary keys are missing or upload fails:
- *    Automatically compresses images client-side into WebP (< 150KB) using an HTML5 Canvas,
- *    and uploads cleanly to Supabase Storage 'media' bucket with zero errors!
- * 3. Never throws unhandled upload errors; gracefully falls back to local data URL if completely offline.
- */
-
-import { checkUploadPermission, isPhotoFileType, UploadCategory } from '@/lib/uploadPermissions';
+import { MAX_PHOTO_BYTES, checkUploadPermission, isPhotoFileType, UploadCategory } from '@/lib/uploadPermissions';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 export interface CloudinaryUploadResult {
@@ -37,7 +26,7 @@ export const isCloudinaryAvailable = Boolean(
 
 // Safety Limits
 export const FREE_TIER_LIMITS = {
-  MAX_IMAGE_BYTES: 10 * 1024 * 1024, // 10MB input limit
+  MAX_IMAGE_BYTES: MAX_PHOTO_BYTES,
   TARGET_COMPRESSED_IMAGE_BYTES: 150 * 1024, // 150 KB max for Supabase storage fallback
 };
 
@@ -95,7 +84,15 @@ export async function compressImageToWebP(
               reject(new Error('This browser could not encode the photo as WebP.'));
               return;
             }
-            if (blob.size <= targetMaxBytes || quality <= 0.42) {
+            if (blob.size > targetMaxBytes && quality <= 0.42 && Math.max(width,height) > 320) {
+              width = Math.max(1, Math.floor(width * 0.75));
+              height = Math.max(1, Math.floor(height * 0.75));
+              canvas.width = width;
+              canvas.height = height;
+              ctx.drawImage(img, 0, 0, width, height);
+              quality = 0.72;
+              attemptCompression();
+            } else if (blob.size <= targetMaxBytes || quality <= 0.42) {
               resolve({ blob, width, height });
             } else {
               quality -= 0.12;
@@ -138,7 +135,7 @@ export function validateFreeTierMedia(
   }
 
   if (!file.size || file.size > FREE_TIER_LIMITS.MAX_IMAGE_BYTES) {
-    return { valid: false, error: 'Choose a non-empty photo no larger than 10 MB.' };
+    return { valid: false, error: 'Choose a non-empty photo no larger than 2 MB.' };
   }
 
   return { valid: true };
@@ -210,12 +207,15 @@ export async function uploadToCloudinary(
   // ==============================================================
   // STRATEGY 1: Real Cloudinary Upload (if keys exist in .env.local)
   // ==============================================================
+  const avatar = category === 'allow_profile_photos';
+  const compressed = await compressImageToWebP(file, avatar ? 512 : 1280, (avatar ? 70 : 150) * 1024);
+  if (compressed.blob.size > MAX_PHOTO_BYTES) throw new Error('Photo exceeds 2 MB.');
   if (isCloudinaryAvailable && CLOUD_NAME && UPLOAD_PRESET) {
     try {
       if (onProgress) onProgress(15);
       const url = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`;
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', compressed.blob, 'photo.webp');
       formData.append('upload_preset', UPLOAD_PRESET);
       formData.append('folder', 'photogram_uploads');
 
@@ -256,6 +256,8 @@ export async function uploadToCloudinary(
         xhr.onerror = () => reject(new Error('Cloudinary network error'));
         xhr.timeout = 60000;
         xhr.ontimeout = () => reject(new Error('Photo upload timed out'));
+        xhr.timeout = 20000;
+        xhr.ontimeout = () => reject(new Error('Upload timed out'));
         xhr.send(formData);
       });
 
@@ -274,7 +276,7 @@ export async function uploadToCloudinary(
     try {
       if (onProgress) onProgress(30);
 
-      const compressed = await compressImageToWebP(file, 1280, 150 * 1024);
+
       if (onProgress) onProgress(60);
       const cleanFileName = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}.webp`;
       const filePath = `${category || 'media'}/${cleanFileName}`;

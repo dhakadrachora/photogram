@@ -210,7 +210,7 @@ export function CreateModal({ isOpen, onClose }: CreateModalProps) {
               </p>
               <span className="text-[10px] text-emerald-400 font-medium mb-4 flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Up to 10 photos, 10 MB each; optimized for faster loading</span>
+                <span>Up to 10 photos, 2 MB each · optimized for faster loading</span>
               </span>
 
               <button

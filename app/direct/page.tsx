@@ -1,4 +1,5 @@
 'use client';
+import { QA_IDS } from '@/lib/discovery';
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
@@ -66,7 +67,7 @@ export default function DirectPage() {
         try {
           const { data } = await supabase
             .from('profiles')
-            .select('id, username, full_name, avatar_url, is_verified')
+            .select('id, username, full_name, avatar_url, is_verified').not('id', 'in', QA_IDS)
             .order('created_at', { ascending: false })
             .limit(50);
           if (data) {
@@ -103,7 +104,8 @@ export default function DirectPage() {
     const targetUserId = params.get('user');
     let targetUsername = params.get('username');
 
-    if (!targetUsername && !targetUserId) return;
+    if (!user?.id || !isSupabaseConfigured() || (!targetUsername && !targetUserId)) return;
+    let cancelled = false;
 
     const setupConversation = async () => {
       let resolvedUser = {
@@ -124,6 +126,7 @@ export default function DirectPage() {
             query = query.eq('id', targetUserId);
           }
           const { data } = await query.maybeSingle();
+          if (cancelled || !data || data.id === user.id || (targetUserId && targetUserId !== data.id)) return;
           if (data) {
             resolvedUser = {
               id: data.id,
@@ -135,91 +138,28 @@ export default function DirectPage() {
             };
             targetUsername = data.username;
           }
-        } catch {}
+        } catch { return; }
       }
 
-      const lookupName = targetUsername || resolvedUser.username;
-      const existing = conversations.find(
-        (c) =>
-          (lookupName && c.user.username.toLowerCase() === lookupName.toLowerCase()) ||
-          (targetUserId && c.user.id === targetUserId)
-      );
-
-      if (existing) {
-        setActiveConvId(existing.id);
-      } else {
-        const convId = `conv_${resolvedUser.id || lookupName}`;
-        const initialMsg: Message = {
-          id: `msg_init_${Date.now()}`,
-          sender_id: user?.id || 'usr_me',
-          receiver_id: resolvedUser.id,
-          text: '👋',
-          created_at: new Date().toISOString(),
-          is_read: true,
-        };
-        const newConv: Conversation = {
-          id: convId,
-          user: {
-            id: resolvedUser.id || `usr_${lookupName}`,
-            username: lookupName || 'user',
-            full_name: resolvedUser.full_name,
-            avatar_url: resolvedUser.avatar_url,
-            is_verified: resolvedUser.is_verified,
-            bio: resolvedUser.bio,
-            posts_count: 0,
-            followers_count: 0,
-            following_count: 0,
-          },
-          last_message: initialMsg,
-          unread_count: 0,
-        };
-
-        setConversations((prev) => {
-          if (prev.some((c) => c.id === convId)) return prev;
-          const updated = [newConv, ...prev];
-          if (user) {
-            const userKey = user.id || user.username;
-            try {
-              localStorage.setItem(`photogram_conversations_${userKey}`, JSON.stringify(updated));
-            } catch {}
-          }
-          return updated;
-        });
-        setActiveConvId(convId);
-      }
+      const id = 'conv_' + resolvedUser.id;
+      setConversations(prev => prev.some(c=>c.id===id) ? prev : [{
+        id, user: {...resolvedUser, posts_count:0, followers_count:0, following_count:0}, unread_count:0
+      }, ...prev]);
+      setActiveConvId(id);
     };
 
-    setupConversation();
-  }, [conversations, user]);
+    void setupConversation();
+    return () => {cancelled = true;};
+  }, [user?.id]);
 
   // Load real conversations and messages history for the current user
   useEffect(() => {
     if (!user) return;
     try {
       const userKey = user.id || user.username;
-      const savedConvs = localStorage.getItem(`photogram_conversations_${userKey}`);
-      const savedMsgs = localStorage.getItem(`photogram_messages_${userKey}`);
-
-      if (savedConvs) {
-        const parsed = JSON.parse(savedConvs);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setConversations(parsed);
-          setActiveConvId(parsed[0].id);
-        } else {
-          setConversations([]);
-          setActiveConvId(null);
-        }
-      } else {
-        setConversations([]);
-        setActiveConvId(null);
-      }
-
-      if (savedMsgs) {
-        setMessagesHistory(JSON.parse(savedMsgs));
-      } else {
-        setMessagesHistory({});
-      }
-
+      setConversations([]);
+      setActiveConvId(null);
+      setMessagesHistory({});
       const savedNote = localStorage.getItem(`photogram_note_${userKey}`);
       if (savedNote) {
         setUserNote(savedNote);
@@ -231,12 +171,13 @@ export default function DirectPage() {
       setActiveConvId(null);
       setMessagesHistory({});
     }
-  }, [user]);
+  }, [user?.id]);
 
   // Live Supabase Realtime Messaging Listener (Zero-Knowledge DMs)
   useEffect(() => {
     if (!user?.id || !isSupabaseConfigured() || user.id === 'usr_me') return;
 
+    let disposed = false;
     const fetchLiveMessages = async () => {
       try {
         const { data, error } = await supabase
@@ -252,9 +193,10 @@ export default function DirectPage() {
             created_at
           `)
           .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
-          .order('created_at', { ascending: true });
+          .order('created_at', { ascending: false });
 
-        if (!error && data && data.length > 0) {
+        if (!disposed && !error && data && data.length > 0) {
+          data.reverse();
           const myKeys = await getOrCreateDeviceKeyPair(user.id);
           const newHistory: Record<string, Message[]> = {};
 
@@ -280,7 +222,7 @@ export default function DirectPage() {
             newHistory[convId].push(msg);
           }
 
-          if (Object.keys(newHistory).length > 0) {
+          if (!disposed && Object.keys(newHistory).length > 0) {
             setMessagesHistory((prev) => {
               const next = { ...prev };
               for (const [id, messages] of Object.entries(newHistory)) {
@@ -304,14 +246,17 @@ export default function DirectPage() {
                 .select('id, username, full_name, avatar_url, is_verified, bio')
                 .in('id', partnerIds);
 
-              if (partnerProfiles) {
+              if (partnerProfiles && !disposed) {
                 setConversations((prev) => {
                   const next = [...prev];
                   for (const prof of partnerProfiles as any[]) {
                     const cid = `conv_${prof.id}`;
                     const msgs = newHistory[cid] || [];
                     const lastMsg = msgs[msgs.length - 1];
-                    if (!next.some((c) => c.id === cid)) {
+                    const index = next.findIndex(c=>c.id===cid);
+                    if (index >= 0 && lastMsg && (!next[index].last_message || next[index].last_message!.created_at < lastMsg.created_at)) {
+                      next[index] = {...next[index],last_message:lastMsg,unread_count:msgs.filter(m=>m.receiver_id===user.id&&!m.is_read).length};
+                    } else if (index < 0) {
                       next.unshift({
                         id: cid,
                         user: {
@@ -360,6 +305,7 @@ export default function DirectPage() {
           const myKeys = await getOrCreateDeviceKeyPair(user.id);
           const plainText = await decryptTextMessage(newRow.encrypted_text, newRow.iv, myKeys, false);
 
+          if (disposed) return;
           const incomingMsg: Message = {
             id: newRow.id,
             sender_id: newRow.sender_id,
@@ -388,29 +334,10 @@ export default function DirectPage() {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      disposed = true;
+      void supabase.removeChannel(channel);
     };
   }, [user?.id]);
-
-  // Persist conversations
-  const persistConversations = (newConvs: Conversation[]) => {
-    setConversations(newConvs);
-    if (!user) return;
-    try {
-      const userKey = user.id || user.username;
-      localStorage.setItem(`photogram_conversations_${userKey}`, JSON.stringify(newConvs));
-    } catch (e) {}
-  };
-
-  // Persist messages history
-  const persistMessages = (newHistory: Record<string, Message[]>) => {
-    setMessagesHistory(newHistory);
-    if (!user) return;
-    try {
-      const userKey = user.id || user.username;
-      localStorage.setItem(`photogram_messages_${userKey}`, JSON.stringify(newHistory));
-    } catch (e) {}
-  };
 
   const activeConv = conversations.find((c) => c.id === activeConvId);
   const activeMessages = useMemo(() => {
@@ -420,6 +347,26 @@ export default function DirectPage() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [activeMessages]);
+
+  useEffect(() => {
+    if (!activeConvId || !user?.id) return;
+    const unread = activeMessages.filter(m => m.receiver_id === user.id && !m.is_read).map(m=>m.id);
+    if (!unread.length) return;
+    const markRead = async () => {
+      if (document.hidden) return;
+      for (let start=0; start<unread.length; start+=80) {
+        const ids=unread.slice(start,start+80);
+        const {error}=await supabase.from('messages').update({is_read:true}).eq('receiver_id',user.id).in('id',ids);
+        if (error) return;
+      }
+      const seen = new Set(unread);
+      setMessagesHistory(prev=>({...prev,[activeConvId]:(prev[activeConvId]||[]).map(m=>seen.has(m.id)?{...m,is_read:true}:m)}));
+      setConversations(prev=>prev.map(c=>c.id===activeConvId?{...c,unread_count:Math.max(0,c.unread_count-unread.length)}:c));
+    };
+    const timer=window.setTimeout(markRead,250);
+    document.addEventListener('visibilitychange',markRead);
+    return ()=>{window.clearTimeout(timer);document.removeEventListener('visibilitychange',markRead);};
+  },[activeConvId,activeMessages,user?.id]);
 
   const handleStartConversation = (targetUser: DirectContact) => {
     const existing = conversations.find((c) => c.user.username === targetUser.username);
@@ -447,7 +394,7 @@ export default function DirectPage() {
     };
 
     const updatedConvs = [newConversation, ...conversations];
-    persistConversations(updatedConvs);
+    setConversations(updatedConvs);
     setActiveConvId(newConvId);
     setIsNewMessageModalOpen(false);
   };
@@ -587,7 +534,7 @@ export default function DirectPage() {
 
               <div className="w-12 h-12 rounded-full overflow-hidden border border-neutral-700 bg-neutral-900 group-hover:scale-105 transition-transform">
                 <Image
-                  src={user?.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'}
+                  src={user?.avatar_url || '/avatar-default.svg'}
                   alt="Your note"
                   width={48}
                   height={48}
@@ -608,7 +555,7 @@ export default function DirectPage() {
             >
               <div className="w-12 h-12 rounded-full overflow-hidden border border-neutral-700">
                 <Image
-                  src={c.user.avatar_url || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100'}
+                  src={c.user.avatar_url || '/avatar-default.svg'}
                   alt={c.user.username}
                   width={48}
                   height={48}
@@ -661,7 +608,7 @@ export default function DirectPage() {
                 >
                   <div className="relative w-12 h-12 rounded-full overflow-hidden shrink-0 border border-neutral-800">
                     <Image
-                      src={conv.user.avatar_url || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100'}
+                      src={conv.user.avatar_url || '/avatar-default.svg'}
                       alt={conv.user.username}
                       fill
                       className="object-cover"
@@ -729,7 +676,7 @@ export default function DirectPage() {
                 </button>
                 <div className="w-9 h-9 rounded-full overflow-hidden border border-neutral-700 shrink-0">
                   <Image
-                    src={activeConv.user.avatar_url || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100'}
+                    src={activeConv.user.avatar_url || '/avatar-default.svg'}
                     alt={activeConv.user.username}
                     width={36}
                     height={36}
@@ -764,7 +711,7 @@ export default function DirectPage() {
               <div className="flex flex-col items-center py-6 border-b border-neutral-900 mb-4">
                 <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-neutral-800 mb-2">
                   <Image
-                    src={activeConv.user.avatar_url || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120'}
+                    src={activeConv.user.avatar_url || '/avatar-default.svg'}
                     alt={activeConv.user.username}
                     width={64}
                     height={64}
@@ -990,7 +937,7 @@ export default function DirectPage() {
               <div className="flex items-center gap-3">
                 <div className="relative w-12 h-12 rounded-full overflow-hidden bg-neutral-800 border border-neutral-700 shrink-0">
                   <Image
-                    src={user?.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'}
+                    src={user?.avatar_url || '/avatar-default.svg'}
                     alt="User"
                     fill
                     className="object-cover"

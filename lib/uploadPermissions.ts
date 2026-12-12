@@ -92,6 +92,8 @@ export function resetUploadPermissions(): UploadPermissions {
   }
 }
 
+export const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+
 export function isPhotoFileType(type: string): boolean {
   return /^image\/[a-z0-9.+-]+$/i.test(type) && type.toLowerCase() !== 'image/svg+xml';
 }
@@ -106,6 +108,9 @@ export function checkUploadPermission(
 ): { allowed: boolean; reason?: string } {
   if (file && !isPhotoFileType(file.type)) {
     return { allowed: false, reason: 'Only photos can be uploaded.' };
+  }
+  if (file && (!file.size || file.size > MAX_PHOTO_BYTES)) {
+    return { allowed: false, reason: 'Choose a non-empty photo up to 2 MB.' };
   }
   return getUploadPermissions()[category]
     ? { allowed: true }

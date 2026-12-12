@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { MorePhotos } from '@/components/MorePhotos';
+import { useProfileStats } from '@/hooks/useProfileStats';
 import { usePosts } from '@/context/PostsContext';
 import { EditProfileModal } from '@/components/modals/EditProfileModal';
 import { CreateModal } from '@/components/modals/CreateModal';
@@ -51,8 +52,7 @@ export default function UserProfilePage() {
   const [followError, setFollowError] = useState(false);
   const [activeTab, setActiveTab] = useState<'posts' | 'saved'>('posts');
 
-  const [liveFollowersCount, setLiveFollowersCount] = useState<number>(0);
-  const [liveFollowingCount, setLiveFollowingCount] = useState<number>(0);
+  const { liveFollowersCount, liveFollowingCount, photoCount, refreshStats } = useProfileStats(profileData?.id);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
@@ -89,7 +89,7 @@ export default function UserProfilePage() {
               full_name: data.full_name || data.username,
               avatar_url:
                 data.avatar_url ||
-                'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400',
+                '/avatar-default.svg',
               bio: data.bio || '',
               website: data.website || '',
               is_verified: !!data.is_verified,
@@ -127,36 +127,12 @@ export default function UserProfilePage() {
     };
   }, [targetUsername, currentUser, posts]);
 
-  // Check follow state & follow counts
-  useEffect(() => {
-    if (!profileData?.id || !currentUser?.id) return;
-
-    // Live follow counts from Supabase
-    if (isSupabaseConfigured() && profileData.id !== 'usr_me') {
-      supabase
-        .from('follows')
-        .select('*', { count: 'exact', head: true })
-        .eq('following_id', profileData.id)
-        .then(({ count }) => {
-          if (typeof count === 'number') setLiveFollowersCount(count);
-        });
-
-      supabase
-        .from('follows')
-        .select('*', { count: 'exact', head: true })
-        .eq('follower_id', profileData.id)
-        .then(({ count }) => {
-          if (typeof count === 'number') setLiveFollowingCount(count);
-        });
-    }
-  }, [profileData, currentUser]);
-
   const handleToggleFollow = async () => {
     if (!currentUser || !profileData) return;
 
     const changed = await toggleFollow(profileData);
     setFollowError(!changed);
-    if (changed) setLiveFollowersCount((count) => Math.max(0, count + (isFollowing ? -1 : 1)));
+    if (changed) refreshStats();
   };
 
   const handleShareProfile = () => {
@@ -308,18 +284,18 @@ export default function UserProfilePage() {
           {/* Stats Row */}
           <div className="flex items-center justify-center md:justify-start gap-8 text-sm">
             <span>
-              <strong className="font-semibold text-white">{targetPosts.length}</strong>{' '}
+              <strong className="font-semibold text-white">{photoCount ?? targetPosts.length}</strong>{' '}
               <span className="text-neutral-400">posts</span>
             </span>
             <span>
               <strong className="font-semibold text-white">
-                {liveFollowersCount || profileData.followers_count || 0}
+                {liveFollowersCount}
               </strong>{' '}
               <span className="text-neutral-400">followers</span>
             </span>
             <span>
               <strong className="font-semibold text-white">
-                {liveFollowingCount || profileData.following_count || 0}
+                {liveFollowingCount}
               </strong>{' '}
               <span className="text-neutral-400">following</span>
             </span>

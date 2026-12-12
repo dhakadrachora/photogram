@@ -45,7 +45,7 @@ export function SidebarItem({
             }`}
           >
             <Image
-              src={user?.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'}
+              src={user?.avatar_url || '/avatar-default.svg'}
               alt={user?.username || 'Profile'}
               width={24}
               height={24}

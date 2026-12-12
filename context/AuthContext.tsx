@@ -18,15 +18,8 @@ const RESERVED_USERNAMES = [
   'system',
 ];
 
-const REAL_AVATARS = [
-  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=400&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=400&auto=format&fit=crop&q=80',
-];
+const DEFAULT_AVATAR = '/avatar-default.svg';
+
 
 interface AuthResult {
   success: boolean;
@@ -128,7 +121,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const chosenAvatar =
         overrides?.avatar_url ||
         meta.avatar_url ||
-        REAL_AVATARS[Math.floor(Math.random() * REAL_AVATARS.length)];
+        DEFAULT_AVATAR;
 
       const payload: Record<string, any> = {
         id: authUser.id,
@@ -306,7 +299,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { success: false, error: check.reason || 'This username is not available.' };
     }
 
-    const chosenAvatar = REAL_AVATARS[Math.floor(Math.random() * REAL_AVATARS.length)];
+    const chosenAvatar = DEFAULT_AVATAR;
 
     try {
       const { data: authData, error: authErr } = await supabase.auth.signUp({

@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { MorePhotos } from '@/components/MorePhotos';
+import { useProfileStats } from '@/hooks/useProfileStats';
 import { usePosts } from '@/context/PostsContext';
 import { EditProfileModal } from '@/components/modals/EditProfileModal';
 import { CreateModal } from '@/components/modals/CreateModal';
@@ -39,33 +40,7 @@ export default function ProfilePage() {
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [isUploadingDp, setIsUploadingDp] = useState(false);
-  const [liveFollowersCount, setLiveFollowersCount] = useState<number>(user?.followers_count ?? 0);
-  const [liveFollowingCount, setLiveFollowingCount] = useState<number>(user?.following_count ?? 0);
-
-  useEffect(() => {
-    if (!user?.id || !isSupabaseConfigured() || user.id === 'usr_me') return;
-
-    const fetchFollowCounts = async () => {
-      try {
-        const { count: followers } = await supabase
-          .from('follows')
-          .select('*', { count: 'exact', head: true })
-          .eq('following_id', user.id);
-
-        const { count: following } = await supabase
-          .from('follows')
-          .select('*', { count: 'exact', head: true })
-          .eq('follower_id', user.id);
-
-        if (typeof followers === 'number') setLiveFollowersCount(followers);
-        if (typeof following === 'number') setLiveFollowingCount(following);
-      } catch (err) {
-        console.warn('Could not fetch live follow counts:', err);
-      }
-    };
-
-    fetchFollowCounts();
-  }, [user?.id]);
+  const { liveFollowersCount, liveFollowingCount, photoCount, refreshStats } = useProfileStats(user?.id);
 
   // Filter ONLY posts that belong to the current logged-in user
   const userPosts = posts.filter(
@@ -103,20 +78,16 @@ export default function ProfilePage() {
     }
 
     setIsUploadingDp(true);
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = reader.result as string;
-      updateProfile({ avatar_url: dataUrl });
-
-      try {
-        const res = await uploadToCloudinary(file, undefined, 'allow_profile_photos');
-        if (res?.secure_url) {
-          updateProfile({ avatar_url: res.secure_url });
-        }
-      } catch (err) {}
+    try {
+      const photo = await uploadToCloudinary(file, undefined, 'allow_profile_photos');
+      const result = await updateProfile({ avatar_url: photo.secure_url });
+      if (!result.success) throw new Error(result.error || 'Profile update failed.');
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Upload failed. Please retry.');
+    } finally {
       setIsUploadingDp(false);
-    };
-    reader.readAsDataURL(file);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
   };
 
   return (
@@ -243,7 +214,7 @@ export default function ProfilePage() {
           {/* Stats Row */}
           <div className="flex items-center gap-8 text-sm">
             <div>
-              <span className="font-semibold text-white">{userPosts.length}</span>{' '}
+              <span className="font-semibold text-white">{photoCount ?? userPosts.length}</span>{' '}
               <span className="text-neutral-400 text-xs">posts</span>
             </div>
             <div>
@@ -300,7 +271,7 @@ export default function ProfilePage() {
           }`}
         >
           <Grid3X3 className="w-4 h-4" />
-          <span>POSTS ({userPosts.length})</span>
+          <span>POSTS ({photoCount ?? userPosts.length})</span>
         </button>
 
         <button
@@ -324,7 +295,7 @@ export default function ProfilePage() {
               className="relative aspect-square group bg-neutral-900 cursor-pointer overflow-hidden rounded-sm"
             >
               <Image
-                src={post.media[0]?.media_url || 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=600'}
+                src={post.media[0]?.media_url || '/avatar-default.svg'}
                 alt="Post"
                 fill
                 className="object-cover transition-transform duration-300 group-hover:scale-105"
@@ -395,7 +366,7 @@ export default function ProfilePage() {
           isOpen={isFollowingModalOpen}
           onClose={() => setIsFollowingModalOpen(false)}
           userId={user?.id}
-          onUnfollowed={() => setLiveFollowingCount((c) => Math.max(0, c - 1))}
+          onUnfollowed={refreshStats}
         />
       </FeatureErrorBoundary>
     </div>

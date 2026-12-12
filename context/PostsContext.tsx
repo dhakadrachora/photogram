@@ -175,7 +175,7 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
               id: item.user_id,
               username: 'photogram_user',
               full_name: 'Photogram User',
-              avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400',
+              avatar_url: '/avatar-default.svg',
               is_verified: false,
             },
             caption: item.caption || '',
@@ -221,22 +221,36 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isSupabaseConfigured() || isLoading) return;
+    if (!viewerId) { setPosts([]); setIsLoadingPosts(false); return; }
     void fetchPostsFromSupabase();
+    let timer: number | undefined;
+    const schedule = () => {
+      if (document.hidden || timer !== undefined) return;
+      timer = window.setTimeout(() => {timer=undefined; void fetchPostsFromSupabase();}, 300);
+    };
+    document.addEventListener('visibilitychange',schedule);
+    window.addEventListener('online',schedule);
 
     const channel = supabase.channel('public_posts_realtime');
     for (const table of ['posts', 'post_media', 'likes', 'comments']) {
-      channel.on('postgres_changes', { event: '*', schema: 'public', table }, fetchPostsFromSupabase);
+      channel.on('postgres_changes', { event: '*', schema: 'public', table }, (event) => {
+        if (event.eventType !== 'DELETE' && (event.new as {user_id?:string}).user_id === viewerId && table !== 'likes') return;
+        schedule();
+      });
     }
     channel.subscribe();
-    window.addEventListener('focus', fetchPostsFromSupabase);
+    window.addEventListener('focus', schedule);
 
     const versionRef = fetchVersion;
     return () => {
-      window.removeEventListener('focus', fetchPostsFromSupabase);
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange',schedule);
+      window.removeEventListener('online',schedule);
+      window.removeEventListener('focus', schedule);
       ++versionRef.current;
       void supabase.removeChannel(channel);
     };
-  }, [fetchPostsFromSupabase, isLoading]);
+  }, [fetchPostsFromSupabase, isLoading, viewerId]);
 
   useEffect(() => {
     if (isSupabaseConfigured() || posts.length === 0) return;
@@ -263,7 +277,10 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
           ? await supabase.from(table).upsert(match, { onConflict: 'post_id,user_id', ignoreDuplicates: true })
           : await supabase.from(table).delete().match(match);
         if (error) return false;
-        await fetchPostsFromSupabase();
+        setPosts(current => current.map(post => post.id !== postId || post[field] === enabled ? post : {
+          ...post, [field]: enabled,
+          likes_count: kind === 'like' ? Math.max(0,post.likes_count + (enabled ? 1 : -1)) : post.likes_count
+        }));
         if (kind === 'like' && enabled && target.user_id !== user.id) {
           void supabase.from('notifications').insert({
             user_id: target.user_id, actor_id: user.id, type: 'like', post_id: postId,
@@ -395,6 +412,7 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
   const savedPosts = posts.filter((p) => p.has_saved);
 
   const loadMorePosts = useCallback(() => {
+    setIsLoadingPosts(true);
     setPostLimit((prev) => prev + 20);
   }, []);
 

@@ -1,0 +1,52 @@
+'use client';
+import { useEffect, useState, useCallback } from 'react';
+import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+
+export function useProfileStats(id?: string) {
+  const [stats, set] = useState({id:'', followers:0, following:0, photos:0});
+  const [revision, bump] = useState(0);
+  const refreshStats = useCallback(() => bump(n => n + 1), []);
+  useEffect(() => {
+    if (!id || !isSupabaseConfigured()) return;
+    let active = true;
+    Promise.all([
+      supabase.from('follows').select('following_id',{head:true,count:'exact'}).eq('following_id',id),
+      supabase.from('follows').select('follower_id',{head:true,count:'exact'}).eq('follower_id',id),
+      supabase.from('posts').select('id,post_media!inner(media_type)',{head:true,count:'exact'}).eq('user_id',id).eq('post_media.media_type','image')
+    ]).then(([a,b,c]) => {
+      if (!active) return;
+      set(prev => ({id, followers:a.count ?? (prev.id===id ? prev.followers : 0),
+        following:b.count ?? (prev.id===id ? prev.following : 0),
+        photos:c.count ?? (prev.id===id ? prev.photos : 0)}));
+    }).catch(() => {});
+    return () => {active=false;};
+  },[id,revision]);
+
+  useEffect(() => {
+    if (!id || !isSupabaseConfigured()) return;
+    let timer: number | undefined;
+    const schedule = () => {
+      if (document.hidden || timer !== undefined) return;
+      timer = window.setTimeout(() => { timer=undefined; refreshStats(); },350);
+    };
+    const channel = supabase.channel('profile-stats-'+id);
+    for (const table of ['follows','posts','post_media']) {
+      channel.on('postgres_changes',{event:'*',schema:'public',table},event=>{
+        const row = event.new as Record<string,unknown>;
+        if (event.eventType==='DELETE' || table==='post_media' ||
+            [row.follower_id,row.following_id,row.user_id].includes(id)) schedule();
+      });
+    }
+    channel.subscribe(status=>{if(status==='SUBSCRIBED')schedule()});
+    document.addEventListener('visibilitychange',schedule);
+    window.addEventListener('online',schedule);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange',schedule);
+      window.removeEventListener('online',schedule);
+      void supabase.removeChannel(channel);
+    };
+  },[id,refreshStats]);
+  return {liveFollowersCount:stats.id===id?stats.followers:0,liveFollowingCount:stats.id===id?stats.following:0,
+    photoCount:stats.id===id?stats.photos:undefined,refreshStats};
+}

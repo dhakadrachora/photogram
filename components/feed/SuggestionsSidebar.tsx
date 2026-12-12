@@ -1,4 +1,5 @@
 'use client';
+import { QA_IDS } from '@/lib/discovery';
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
@@ -35,7 +36,7 @@ export function SuggestionsSidebar() {
       try {
         let query = supabase
           .from('profiles')
-          .select('id, username, full_name, avatar_url, is_verified')
+          .select('id, username, full_name, avatar_url, is_verified').not('id', 'in', QA_IDS)
           .limit(5);
 
         if (user?.id) {
@@ -69,7 +70,7 @@ export function SuggestionsSidebar() {
             <Image
               src={
                 user?.avatar_url ||
-                'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200'
+                '/avatar-default.svg'
               }
               alt={user?.username || 'User'}
               fill
@@ -133,7 +134,7 @@ export function SuggestionsSidebar() {
                       <Image
                         src={
                           item.avatar_url ||
-                          'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120'
+                          '/avatar-default.svg'
                         }
                         alt={item.username}
                         fill

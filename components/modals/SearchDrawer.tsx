@@ -1,4 +1,5 @@
 'use client';
+import { QA_IDS } from '@/lib/discovery';
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
@@ -33,7 +34,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
         try {
           const { data, error } = await supabase
             .from('profiles')
-            .select('id, username, full_name, avatar_url, is_verified')
+            .select('id, username, full_name, avatar_url, is_verified').not('id', 'in', QA_IDS)
             .order('created_at', { ascending: false })
             .limit(50);
 
@@ -79,7 +80,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
         try {
           const { data, error } = await supabase
             .from('profiles')
-            .select('id, username, full_name, avatar_url, is_verified')
+            .select('id, username, full_name, avatar_url, is_verified').not('id', 'in', QA_IDS)
             .or(`username.ilike.%${clean}%,full_name.ilike.%${clean}%`)
             .limit(25);
 

@@ -41,28 +41,11 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
     setUsernameError(null);
     setIsUploading(true);
     try {
-      // Fast FileReader preview + persistent base64 / Cloudinary upload
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const dataUrl = reader.result as string;
-        setAvatarUrl(dataUrl);
-
-        // Also upload to Cloudinary in background if available
-        try {
-          const res = await uploadToCloudinary(file, undefined, 'allow_profile_photos');
-          if (res?.secure_url) {
-            setAvatarUrl(res.secure_url);
-            updateProfile({ avatar_url: res.secure_url });
-          } else {
-            updateProfile({ avatar_url: dataUrl });
-          }
-        } catch {
-          updateProfile({ avatar_url: dataUrl });
-        }
-        setIsUploading(false);
-      };
-      reader.readAsDataURL(file);
-    } catch {
+      const photo = await uploadToCloudinary(file, undefined, 'allow_profile_photos');
+      setAvatarUrl(photo.secure_url);
+    } catch (err) {
+      setUsernameError(err instanceof Error ? err.message : 'Upload failed. Please retry.');
+    } finally {
       setIsUploading(false);
     }
   };

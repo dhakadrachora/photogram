@@ -1,4 +1,5 @@
 'use client';
+import { QA_IDS } from '@/lib/discovery';
 
 import React, { useState, useEffect } from 'react';
 import { MorePhotos } from '@/components/MorePhotos';
@@ -45,7 +46,7 @@ export default function ExplorePage() {
     if (isSupabaseConfigured()) {
       supabase
         .from('profiles')
-        .select('id, username, full_name, avatar_url, is_verified')
+        .select('id, username, full_name, avatar_url, is_verified').not('id', 'in', QA_IDS)
         .order('created_at', { ascending: false })
         .limit(10)
         .then(({ data }) => {
@@ -65,7 +66,7 @@ export default function ExplorePage() {
     if (isSupabaseConfigured()) {
       supabase
         .from('profiles')
-        .select('id, username, full_name, avatar_url, is_verified')
+        .select('id, username, full_name, avatar_url, is_verified').not('id', 'in', QA_IDS)
         .or(`username.ilike.%${clean}%,full_name.ilike.%${clean}%`)
         .limit(12)
         .then(({ data }) => {

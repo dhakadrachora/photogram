@@ -63,7 +63,7 @@ export function MobileBottomNav({ onOpenCreate }: MobileBottomNavProps) {
           <Image
             src={
               user?.avatar_url ||
-              'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'
+              '/avatar-default.svg'
             }
             alt="Profile"
             width={28}

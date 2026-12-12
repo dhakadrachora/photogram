@@ -46,7 +46,7 @@ export function ProfileQrModal({
         <div className="bg-white rounded-2xl p-6 text-black flex flex-col items-center shadow-xl mt-4">
           <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-white shadow-md mb-2 bg-neutral-900">
             <Image
-              src={user?.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'}
+              src={user?.avatar_url || '/avatar-default.svg'}
               alt={user?.username || 'User'}
               fill
               className="object-cover"

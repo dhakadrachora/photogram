@@ -200,7 +200,7 @@ export default function SettingsPage() {
               <div className="flex items-center gap-4 p-4 rounded-xl bg-neutral-900 border border-neutral-800">
                 <div className="relative w-14 h-14 rounded-full overflow-hidden bg-neutral-800 border-2 border-neutral-700">
                   <Image
-                    src={user?.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'}
+                    src={user?.avatar_url || '/avatar-default.svg'}
                     alt={user?.username || 'User'}
                     fill
                     className="object-cover"

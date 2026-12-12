@@ -19,7 +19,7 @@ export function PostHeader({ user, location, onOpenMenu }: PostHeaderProps) {
         <div className="relative w-8 h-8 rounded-full p-[2px] bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888]">
           <div className="w-full h-full rounded-full overflow-hidden bg-black p-[1.5px]">
             <Image
-              src={user.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'}
+              src={user.avatar_url || '/avatar-default.svg'}
               alt={user.username}
               width={32}
               height={32}
