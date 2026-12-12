@@ -13,58 +13,46 @@ interface NotificationItem {
   avatar: string;
   action: string;
   time: string;
-  media?: string;
+  post?: string;
   isFollow?: boolean;
 }
 
 interface NotificationsModalProps {
+  onUnread: (n:number)=>void;
   isOpen: boolean;
   onClose: () => void;
 }
 
-export function NotificationsModal({ isOpen, onClose }: NotificationsModalProps) {
+export function NotificationsModal({ isOpen, onClose, onUnread }: NotificationsModalProps) {
   const { user } = useAuth();
   const [failed, setFailed] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
+  const [busy,setBusy] = useState(true);
+  const viewer=user?.id;
   useEffect(() => {
     setNotifications([]);
-    if (!isOpen || !user || !isSupabaseConfigured()) return;
-    let active = true;
-    let request = 0;
-
-    async function refresh(viewer: string) {
-      const version = ++request;
-      const [events, follows] = await Promise.all([
-        supabase.from('notifications').select('id, actor_id, type, created_at')
-          .eq('user_id', viewer).in('type', ['like', 'comment'])
-          .order('created_at', { ascending: false }).limit(30),
-        supabase.from('follows').select('follower_id, created_at')
-          .eq('following_id', viewer).order('created_at', { ascending: false }).limit(30),
-      ]);
-      if (!active || request !== version) return;
-      if (events.error && follows.error) {
-        setFailed(true);
+    setBusy(true);
+    if (!viewer || !isSupabaseConfigured()) { onUnread(0); return; }
+    let active=true, request=0;
+    async function refresh(viewer:string) {
+      const version=++request;
+      if (!isOpen) {
+        const {count,error}=await supabase.from('notifications').select('id',{count:'exact',head:true}).eq('user_id',viewer).eq('is_read',false);
+        if(active && version===request && !error) onUnread(count ?? 0);
         return;
       }
-      const activity = [
-        ...(events.data ?? []),
-        ...(follows.data ?? []).map(row => ({
-          id: 'follow-' + row.follower_id,
-          actor_id: row.follower_id,
-          type: 'follow',
-          created_at: row.created_at,
-        })),
-      ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 30);
-      if (!activity.length) {
-        setFailed(Boolean(events.error || follows.error));
-        setNotifications([]);
-        return;
-      }
+      const events=await supabase.from('notifications').select('id,actor_id,type,created_at,post_id,is_read')
+        .eq('user_id',viewer).order('created_at',{ascending:false}).limit(50);
+      if (!active || version!==request) return;
+      if(events.error) throw events.error;
+      const activity=events.data ?? [];
+      if(!activity.length){ setFailed(false); setBusy(false); onUnread(0); return; }
       const ids = [...new Set(activity.map(item => item.actor_id))];
       const profiles = await supabase.from('profiles').select('id, username, avatar_url').in('id', ids);
       if (!active || request !== version) return;
-      setFailed(Boolean(events.error || follows.error || profiles.error));
+      if(profiles.error) throw profiles.error;
+      setFailed(false); setBusy(false);
       const byId = new Map(profiles.data?.map(profile => [profile.id, profile]));
       setNotifications(activity.flatMap(item => {
         const actor = byId.get(item.actor_id);
@@ -72,30 +60,36 @@ export function NotificationsModal({ isOpen, onClose }: NotificationsModalProps)
         return [{
           id: item.id,
           user: actor.username,
-          avatar: actor.avatar_url || '/icon.png',
+          post:item.post_id, avatar: actor.avatar_url || '/avatar-default.svg',
           action: item.type === 'like' ? 'liked your photo.' :
-            item.type === 'comment' ? 'commented on your post.' : 'started following you.',
+            item.type === 'mention' ? 'mentioned you.' : item.type === 'comment' ? 'commented on your post.' : 'started following you.',
           time: new Date(item.created_at).toLocaleString(),
         }];
       }));
+      const idsRead=activity.filter(x=>!x.is_read && byId.has(x.actor_id)).map(x=>x.id);
+      if(idsRead.length && !document.hidden){
+        const result=await supabase.from('notifications').update({is_read:true}).eq('user_id',viewer).in('id',idsRead);
+        if(result.error) throw result.error;
+      }
     }
 
-    const update = () => void refresh(user.id).catch(() => {
-      if (active) setFailed(true);
+    const update = () => !document.hidden && void refresh(viewer).catch(() => {
+      if (active) {setBusy(false);setFailed(true);}
     });
     setFailed(false);
     update();
-    const timer = window.setInterval(update, 30000);
-    const channel = supabase.channel('activity-' + user.id)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + user.id }, update)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'follows', filter: 'following_id=eq.' + user.id }, update)
-      .subscribe();
+    const timer = window.setInterval(update, 60000);
+    document.addEventListener('visibilitychange',update);
+    const channel = supabase.channel('activity-' + viewer)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + viewer }, update)
+      .subscribe(state=>{if(state==='SUBSCRIBED') update()});
     return () => {
+      document.removeEventListener('visibilitychange',update);
       active = false;
       window.clearInterval(timer);
       void supabase.removeChannel(channel);
     };
-  }, [user, isOpen]);
+  }, [viewer, isOpen, onUnread]);
 
   if (!isOpen) return null;
 
@@ -105,7 +99,7 @@ export function NotificationsModal({ isOpen, onClose }: NotificationsModalProps)
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-md h-full sm:h-[80vh] bg-[#121212] border-l sm:border border-[#262626] sm:rounded-2xl shadow-2xl flex flex-col text-white overflow-hidden"
+        role="dialog" aria-label="Notifications" aria-modal="true" className="pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] w-full sm:max-w-md h-full sm:h-[80vh] bg-[#121212] border-l sm:border border-[#262626] sm:rounded-2xl shadow-2xl flex flex-col text-white overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
@@ -123,7 +117,7 @@ export function NotificationsModal({ isOpen, onClose }: NotificationsModalProps)
         </div>
 
         {failed && <p role="status" className="p-3 text-sm">Some activity could not load. Retrying…</p>}
-        {notifications.length > 0 ? (
+        {busy ? <p role="status" className="p-5">Loading activity…</p> : notifications.length > 0 ? (
           <div className="flex-1 overflow-y-auto divide-y divide-white/5 p-2">
             <div className="px-3 py-2 text-xs font-semibold text-neutral-400 uppercase tracking-wider">
               Recent
@@ -137,22 +131,18 @@ export function NotificationsModal({ isOpen, onClose }: NotificationsModalProps)
                   <div className="relative w-11 h-11 rounded-full overflow-hidden bg-neutral-800 flex-shrink-0">
                     <Image src={item.avatar} alt={item.user} fill className="object-cover" />
                   </div>
-                  <div className="text-xs leading-snug">
+                  <div className="text-sm leading-snug">
                     <Link href={'/profile/' + encodeURIComponent(item.user)} onClick={onClose} className="font-semibold hover:underline">
                       {item.user}
                     </Link>{' '}
                     <span className="text-neutral-300">
                       {item.action}
                     </span>
-                    <span className="text-neutral-500 ml-1.5 font-medium">{item.time}</span>
+                    <span className="block text-xs text-neutral-400 mt-1 font-medium">{item.time}</span>
                   </div>
                 </div>
 
-                {item.media && (
-                  <div className="relative w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 border border-white/10">
-                    <Image src={item.media} alt="thumbnail" fill className="object-cover" />
-                  </div>
-                )}
+                {item.post && <a href={'/#'+item.post} onClick={onClose} className="text-sm text-sky-400 px-2 py-3">View</a>}
               </div>
             ))}
           </div>
@@ -164,7 +154,7 @@ export function NotificationsModal({ isOpen, onClose }: NotificationsModalProps)
             </div>
             <p className="text-sm font-semibold text-white">Your activity</p>
             <p className="text-xs text-neutral-500 mt-1 max-w-[260px] leading-relaxed">
-              When someone likes or comments on one of your photos, you&apos;ll see it here.
+              New followers, likes and comments will appear here.
             </p>
           </div>
         )}

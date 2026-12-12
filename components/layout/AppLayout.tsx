@@ -1,14 +1,15 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import React, { useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { DesktopSidebar } from './DesktopSidebar';
 import { MobileTopNav } from './MobileTopNav';
 import { MobileBottomNav } from './MobileBottomNav';
-import { CreateModal } from '@/components/modals/CreateModal';
+const CreateModal = dynamic(() => import('@/components/modals/CreateModal').then(m => m.CreateModal));
 import { NotificationsModal } from '@/components/modals/NotificationsModal';
-import { SearchDrawer } from '@/components/modals/SearchDrawer';
+const SearchDrawer = dynamic(() => import('@/components/modals/SearchDrawer').then(m => m.SearchDrawer));
 import PublicHome from './PublicHome';
 import { FeatureErrorBoundary } from '@/components/common/FeatureErrorBoundary';
 
@@ -29,6 +30,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     pathname.startsWith('/privacy') ||
     pathname.startsWith('/terms');
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [unread,setUnread] = useState(0);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
@@ -69,12 +71,12 @@ export function AppLayout({ children }: AppLayoutProps) {
       {/* Desktop Left Sidebar */}
       <DesktopSidebar
         onOpenCreate={() => setIsCreateOpen(true)}
-        onOpenNotifications={() => setIsNotificationsOpen(true)}
+        unread={unread} onOpenNotifications={() => setIsNotificationsOpen(true)}
         onOpenSearch={() => setIsSearchOpen(true)}
       />
 
       {/* Mobile Top Navigation */}
-      <MobileTopNav onOpenNotifications={() => setIsNotificationsOpen(true)} />
+      <MobileTopNav unread={unread} onOpenNotifications={() => setIsNotificationsOpen(true)} />
 
       {/* Main Content Area */}
       <main className="md:pl-18 xl:pl-60 min-h-screen pb-16 md:pb-0">
@@ -88,24 +90,24 @@ export function AppLayout({ children }: AppLayoutProps) {
 
       {/* Global Modals & Drawers */}
       <FeatureErrorBoundary name="Create Post">
-        <CreateModal
+        {isCreateOpen && <CreateModal
           isOpen={isCreateOpen}
           onClose={() => setIsCreateOpen(false)}
-        />
+        />}
       </FeatureErrorBoundary>
 
       <FeatureErrorBoundary name="Notifications">
-        <NotificationsModal
+        <NotificationsModal onUnread={setUnread}
           isOpen={isNotificationsOpen}
           onClose={() => setIsNotificationsOpen(false)}
         />
       </FeatureErrorBoundary>
 
       <FeatureErrorBoundary name="Search">
-        <SearchDrawer
+        {isSearchOpen && <SearchDrawer
           isOpen={isSearchOpen}
           onClose={() => setIsSearchOpen(false)}
-        />
+        />}
       </FeatureErrorBoundary>
     </div>
   );

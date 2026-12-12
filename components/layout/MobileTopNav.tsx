@@ -7,10 +7,11 @@ import { Heart, Globe2, MessageCircle, Moon, Sun } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 
 interface MobileTopNavProps {
+  unread: number;
   onOpenNotifications: () => void;
 }
 
-export function MobileTopNav({ onOpenNotifications }: MobileTopNavProps) {
+export function MobileTopNav({ unread, onOpenNotifications }: MobileTopNavProps) {
   const { theme, toggleTheme } = useTheme();
 
   return (
@@ -44,9 +45,10 @@ export function MobileTopNav({ onOpenNotifications }: MobileTopNavProps) {
 
         {/* Heart Notifications */}
         <button
-          onClick={onOpenNotifications}
+          aria-label={unread ? "Notifications, "+unread+" unread" : "Notifications"} onClick={onOpenNotifications}
           className="relative p-1.5 rounded-full text-white dark:text-white light:text-black hover:bg-white/10 dark:hover:bg-white/10 light:hover:bg-black/5 transition-colors"
         >
+          {unread > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-rose-600 px-1.5 text-xs text-white">{unread > 99 ? "99+" : unread}</span>}
           <Heart className="w-6 h-6 stroke-[1.8]" />
         </button>
 

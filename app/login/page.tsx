@@ -606,7 +606,7 @@ function LoginFormContent() {
                   <p className="text-xs text-neutral-400 text-center mb-4 leading-relaxed">
                     {recoveryReady
                       ? 'Choose a new password below.'
-                      : 'Enter your registered email address. Open the reset link in your inbox to choose a new password.'}
+                      : 'Enter the email you signed up with. Use only the newest link and never share it with anyone.'}
                   </p>
 
                   {error && (
@@ -635,7 +635,7 @@ function LoginFormContent() {
                         autoComplete="email"
                         placeholder="Registered email address"
                         value={resetIdentifier}
-                        onChange={(e) => setResetIdentifier(e.target.value)}
+                        onChange={(e) => { setResetIdentifier(e.target.value); setResetSent(false); setSuccessMsg(''); setError(''); }}
                         className="w-full bg-[#121212] border border-[#262626] text-xs text-white px-2.5 py-2.5 rounded-sm outline-none focus:border-neutral-500 placeholder:text-neutral-500"
                       />
 

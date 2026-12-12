@@ -18,13 +18,14 @@ import { SidebarMoreMenu } from './SidebarMoreMenu';
 
 interface DesktopSidebarProps {
   onOpenCreate: () => void;
+  unread: number;
   onOpenNotifications: () => void;
   onOpenSearch: () => void;
 }
 
 export function DesktopSidebar({
   onOpenCreate,
-  onOpenNotifications,
+  unread, onOpenNotifications,
   onOpenSearch,
 }: DesktopSidebarProps) {
   const pathname = usePathname() || '';
@@ -47,7 +48,7 @@ export function DesktopSidebar({
             icon={MessageCircle}
             isActive={pathname.startsWith('/direct')}
           />
-          <SidebarItem label="Notifications" action={onOpenNotifications} icon={Heart} />
+          <SidebarItem label="Notifications" badge={unread} action={onOpenNotifications} icon={Heart} />
           <SidebarItem label="Create" action={onOpenCreate} icon={PlusSquare} />
           <SidebarItem label="Profile" href="/profile" isProfile isActive={pathname === '/profile'} user={user} />
         </nav>

@@ -436,12 +436,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { success: false, error: 'Database connection is not configured.' };
     }
 
-    setIsLoading(true);
     const targetEmail = emailOrUsername.trim().toLowerCase();
 
     try {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
-        setIsLoading(false);
         return { success: false, error: 'Please enter your registered email address.' };
       }
       setRecoveryReady(false);
@@ -450,7 +448,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/login?mode=forgot` : undefined,
       });
 
-      setIsLoading(false);
       if (error) {
         return { success: false, error: error.status === 429
           ? 'Too many requests. Wait a few minutes before trying again.'
@@ -462,7 +459,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         message: 'If an account exists for that email, a reset link will be sent. Check your inbox and spam folder.',
       };
     } catch {
-      setIsLoading(false);
       return { success: false, error: 'Could not send a reset link right now. Please try again later.' };
     }
   };

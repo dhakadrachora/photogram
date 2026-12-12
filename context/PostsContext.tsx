@@ -281,11 +281,6 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
           ...post, [field]: enabled,
           likes_count: kind === 'like' ? Math.max(0,post.likes_count + (enabled ? 1 : -1)) : post.likes_count
         }));
-        if (kind === 'like' && enabled && target.user_id !== user.id) {
-          void supabase.from('notifications').insert({
-            user_id: target.user_id, actor_id: user.id, type: 'like', post_id: postId,
-          }).then(() => {});
-        }
       } else {
         setPosts((current) => current.map((post) => post.id === postId ? {
           ...post,
@@ -323,11 +318,6 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
         });
         if (error) return false;
         await fetchPostsFromSupabase();
-        if (target.user_id !== user.id) {
-          void supabase.from('notifications').insert({
-            user_id: target.user_id, actor_id: user.id, type: 'comment', post_id: postId,
-          }).then(() => {});
-        }
       } else {
         setPosts((current) => current.map((post) => post.id === postId ? {
           ...post, comments: [...(post.comments || []), comment], comments_count: post.comments_count + 1,

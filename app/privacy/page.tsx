@@ -18,6 +18,7 @@ export default function PrivacyPage() {
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">Account and activity</h2>
         <p>We use your email address to sign you in, verify your account, and help you recover access. We store your profile information and the content and activity you submit, including photos, stories, captions, comments, likes, follows, saved posts, and messages, to provide those features. If you choose Google sign-in when available, Google handles that sign-in and shares the account information needed to authenticate you.</p>
+        <p>When you follow someone, like a photo or comment on it, the recipient can see your username, profile photo and the time of the activity in Notifications. We store read status to show the unread count. Undoing a like or follow may leave a record of the earlier activity.</p>
       </section>
 
       <section className="space-y-2">

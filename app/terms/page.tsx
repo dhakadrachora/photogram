@@ -24,7 +24,7 @@ export default function TermsPage() {
         </div>
         <div>
           <h1 className="text-2xl font-bold">Terms of Service</h1>
-          <p className="text-xs text-neutral-400">Last updated: November 2026</p>
+          <p className="text-xs text-neutral-400">Last updated: December 2026</p>
         </div>
       </div>
 
@@ -35,7 +35,7 @@ export default function TermsPage() {
             Share photos you own or have permission to publish. These rules also apply to profiles, captions,
             comments, World Chat and direct messages. Do not post harassment, hate speech, threats, sexual
             content involving minors, non-consensual intimate images or private information about others.
-            Copyright infringement, scams, spam and automated abuse are not allowed.
+            Do not impersonate others, send unwanted sexual messages, share graphic violence or upload explicit images. Copyright infringement, scams, spam, fake engagement and automated abuse are prohibited. Never ask someone for a login code or password reset link.
           </p>
         </div>
 

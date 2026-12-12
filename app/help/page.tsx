@@ -28,6 +28,7 @@ export default function HelpPage() {
       </section>
       <section><h2 className="font-semibold">How do I reset my password?</h2>
         <p>Open <Link href="/login?mode=forgot" className="text-teal-300 underline">Forgot password</Link> and enter the email on your account. Follow the newest reset link. If it is expired, request a new link and check your spam folder.</p>
+        <p>Never forward a password reset link. If you did not request one, ignore it. If you signed up through Google, try Continue with Google using the same account.</p>
       </section>
       <Link className="block text-teal-400" href="/settings">Account settings</Link>
       <nav className="flex gap-4 text-sm" aria-label="Photogram information">
