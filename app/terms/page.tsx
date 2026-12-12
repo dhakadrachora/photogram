@@ -1,11 +1,9 @@
+import { publicPage } from '@/lib/pageMetadata';
 import React from 'react';
 import Link from 'next/link';
 import { FileText, ArrowLeft } from 'lucide-react';
 
-export const metadata = {
-  title: 'Terms of Service',
-  description: 'Terms and conditions for using Photogram.',
-};
+export const metadata = publicPage("/terms", "Terms and Community Rules", "Read Photogram’s community rules, photo ownership requirements and account responsibilities.");
 
 export default function TermsPage() {
   return (

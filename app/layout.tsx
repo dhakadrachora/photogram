@@ -8,8 +8,10 @@ export const metadata: Metadata = {
     default: 'Photogram • Photos & Fast Direct Chat',
     template: '%s | Photogram',
   },
-  description:
-    'Experience Photogram – A modern, lightweight visual social media web app. Share HD photos, explore trending creators, and chat with friends in real-time.',
+  description: 'Share photos and carousels on Photogram, follow creators, save favorite posts, and message friends from your browser.',
+  alternates: { canonical: '/' },
+  openGraph: { title: 'Photogram | Photo Sharing and Direct Messages', description: 'Share photos, follow people, and message friends in your browser.', url: '/', siteName: 'Photogram', type: 'website', images: [{ url: '/app-logo.png', width: 512, height: 512, alt: 'Photogram app icon' }] },
+  twitter: { card: 'summary_large_image', title: 'Photogram | Photo Sharing and Direct Messages', description: 'Share photos, follow people, and message friends in your browser.', images: ['/app-logo.png'] },
   applicationName: 'Photogram',
   authors: [{ name: 'Photogram Team', url: 'https://photogramweb.online' }],
   generator: 'Next.js',
@@ -29,34 +31,6 @@ export const metadata: Metadata = {
     email: false,
     address: false,
     telephone: false,
-  },
-  alternates: {
-    canonical: 'https://photogramweb.online',
-  },
-  openGraph: {
-    title: 'Photogram • Capture, Share & Connect',
-    description:
-      'Fast, modern, visual social web app. Share your moments with photo posts and real-time private messages.',
-    url: 'https://photogramweb.online',
-    siteName: 'Photogram',
-    images: [
-      {
-        url: '/app-logo.png',
-        width: 1200,
-        height: 630,
-        alt: 'Photogram Social Media App',
-      },
-    ],
-    locale: 'en_US',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Photogram • Photos & Direct Chat',
-    description:
-      'Fast, modern visual photo-sharing web app. Connect with friends and explore creative community photos on Photogram.',
-    images: ['/app-logo.png'],
-    creator: '@photogram',
   },
   robots: {
     index: true,
@@ -89,30 +63,6 @@ export const viewport: Viewport = {
   themeColor: '#000000',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
-};
-
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'WebApplication',
-  name: 'Photogram',
-  url: 'https://photogramweb.online',
-  description:
-    'A fast, responsive visual social media web application. Share HD photos, multi-image carousels, and chat instantly with friends.',
-  applicationCategory: 'SocialNetworkingApplication',
-  operatingSystem: 'All (Web, Android, iOS, Windows, macOS)',
-  offers: {
-    '@type': 'Offer',
-    price: '0',
-    priceCurrency: 'USD',
-  },
-  author: {
-    '@type': 'Organization',
-    name: 'Photogram',
-    url: 'https://photogramweb.online',
-    logo: 'https://photogramweb.online/app-logo.png',
-  },
 };
 
 export default function RootLayout({
@@ -123,12 +73,9 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
       <head>
-        <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#000000" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -142,10 +89,6 @@ export default function RootLayout({
               });
             `,
           }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
       <body className="bg-black text-white antialiased selection:bg-neutral-800 selection:text-white">

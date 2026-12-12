@@ -1,12 +1,10 @@
+import { publicPage } from '@/lib/pageMetadata';
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Sparkles, Zap, Heart, ArrowLeft, Camera } from 'lucide-react';
 
-export const metadata = {
-  title: 'About Photogram',
-  description: 'About Photogram - A fast, modern, visual photo-sharing platform.',
-};
+export const metadata = publicPage("/about", "About Photogram", "What Photogram is, who can use it, and how its photo-first feed, groups and messaging fit together.");
 
 export default function AboutPage() {
   return (
@@ -35,20 +33,20 @@ export default function AboutPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
           <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-1.5">
             <Zap className="w-5 h-5 text-amber-400" />
-            <h4 className="font-bold text-white text-xs">Lightning Fast</h4>
-            <p className="text-[11px] text-neutral-400">Zero bloat, instant web load without needing an app store download.</p>
+            <h2 className="font-bold text-white text-xs">Browser access</h2>
+            <p className="text-[11px] text-neutral-400">Access the photo feed from your browser without an app-store download.</p>
           </div>
 
           <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-1.5">
             <Sparkles className="w-5 h-5 text-[#0095f6]" />
-            <h4 className="font-bold text-white text-xs">Pure Photography</h4>
+            <h2 className="font-bold text-white text-xs">Pure Photography</h2>
             <p className="text-[11px] text-neutral-400">High-fidelity photo carousels and creator discovery.</p>
           </div>
 
           <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-1.5">
             <Heart className="w-5 h-5 text-rose-500" />
-            <h4 className="font-bold text-white text-xs">Zero Ads</h4>
-            <p className="text-[11px] text-neutral-400">No sponsored posts interrupting your feed or tracking your data.</p>
+            <h2 className="font-bold text-white text-xs">Zero Ads</h2>
+            <p className="text-[11px] text-neutral-400">The current web app does not display sponsored posts.</p>
           </div>
         </div>
       </div>

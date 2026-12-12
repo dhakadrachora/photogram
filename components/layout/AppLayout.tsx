@@ -9,6 +9,7 @@ import { MobileBottomNav } from './MobileBottomNav';
 import { CreateModal } from '@/components/modals/CreateModal';
 import { NotificationsModal } from '@/components/modals/NotificationsModal';
 import { SearchDrawer } from '@/components/modals/SearchDrawer';
+import PublicHome from './PublicHome';
 import { FeatureErrorBoundary } from '@/components/common/FeatureErrorBoundary';
 
 interface AppLayoutProps {
@@ -33,11 +34,20 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   // Authentication Guard: If not logged in and not on public/auth page, redirect to /login
   useEffect(() => {
-    if (!isLoading && !user && !isPublicPage) {
+    if (isLoading || user || isPublicPage) return;
+    const requireLogin = () => {
+      if (pathname === '/' && !/^#[a-f0-9-]{36}$/i.test(window.location.hash)) return;
       const returnTo = pathname + window.location.search + window.location.hash;
-      router.replace(returnTo === '/' ? '/login' : `/login?next=${encodeURIComponent(returnTo)}`);
+      router.replace(`/login?next=${encodeURIComponent(returnTo)}`);
+    };
+    requireLogin();
+    if (pathname === '/') {
+      window.addEventListener('hashchange', requireLogin);
+      return () => window.removeEventListener('hashchange', requireLogin);
     }
   }, [user, isLoading, isPublicPage, pathname, router]);
+
+  if (pathname === '/' && !user) return <PublicHome />;
 
   // Public & Auth pages render without the main app chrome when unauthenticated
   if (isAuthPage || (!user && isPublicPage)) {

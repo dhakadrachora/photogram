@@ -1,9 +1,7 @@
+import { publicPage } from '@/lib/pageMetadata';
 import Link from 'next/link';
 
-export const metadata = {
-  title: 'Photogram Privacy Policy',
-  description: 'What information Photogram uses, what other people can see, and where to manage your account.',
-};
+export const metadata = publicPage("/privacy", "Privacy Policy", "What information Photogram uses, what other people can see, and how to manage your account.");
 
 export default function PrivacyPage() {
   return (
