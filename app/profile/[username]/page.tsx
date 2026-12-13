@@ -1,5 +1,6 @@
 'use client';
 
+import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import React, { useState, useRef, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
@@ -213,10 +214,7 @@ export default function UserProfilePage() {
             </span>
 
             {profileData.is_verified && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-blue-600/20 via-sky-500/20 to-purple-600/20 border border-blue-500/40 text-[11px] font-bold text-sky-400">
-                <span className="text-[#0095f6]">●</span>
-                <span>Founding Member</span>
-              </span>
+              <VerifiedBadge />
             )}
 
             {isOwner ? (

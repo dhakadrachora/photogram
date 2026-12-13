@@ -1,4 +1,5 @@
 'use client';
+import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import { SuggestionsSidebar } from '@/components/feed/SuggestionsSidebar';
 import { usePeopleSearch } from '@/hooks/usePeopleSearch';
 
@@ -148,7 +149,7 @@ export default function ExplorePage() {
                 <div className="text-xs truncate">
                   <div className="font-semibold text-white flex items-center gap-1 group-hover:underline">
                     <span>{creator.username}</span>
-                    {creator.is_verified && <span className="text-[#0095f6] text-[10px]">●</span>}
+                    {creator.is_verified && <VerifiedBadge small />}
                   </div>
                   <p className="text-[11px] text-neutral-400 truncate">{creator.full_name || 'Photogram Creator'}</p>
                 </div>
