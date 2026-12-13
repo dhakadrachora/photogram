@@ -13,11 +13,11 @@ export default function PrivacyPage() {
       <PublicPageSchema path="/privacy" title={title} description={description} type="WebPage" />
       <Link href="/" className="text-teal-400 hover:underline">Back to Photogram</Link>
       <h1 className="text-3xl font-semibold">Photogram Privacy Policy</h1>
-      <p>This policy describes the Photogram photo-sharing service at photogramweb.online. It does not describe a future app release with advertising.</p>
+      <p>This policy describes the Photogram photo-sharing service at photogramweb.online. The same policy applies when you install the Photogram web app.</p>
 
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">Account and activity</h2>
-        <p>We use your email address to sign you in, verify your account, and help you recover access. We store your profile information and the content and activity you submit, including photos, stories, captions, comments, likes, follows, saved posts, and messages, to provide those features. If you choose Google sign-in when available, Google handles that sign-in and shares the account information needed to authenticate you.</p>
+        <p>We use your email address to sign you in, verify your account, and help you recover access. We store your profile information and the content and activity you submit, including photos, captions, comments, likes, follows, saved posts, and messages, to provide those features. If you choose Google sign-in when available, Google handles that sign-in and shares the account information needed to authenticate you.</p>
         <p>When you follow someone, like a photo or comment on it, the recipient can see your username, profile photo and the time of the activity in Notifications. We store read status to show the unread count. Undoing a like or follow may leave a record of the earlier activity.</p>
       </section>
 
@@ -30,6 +30,12 @@ export default function PrivacyPage() {
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">Service providers and device storage</h2>
         <p>Photogram uses service providers to deliver the website, authenticate accounts, store data and deliver images. This includes Supabase for authentication and application data, Vercel for web hosting, and Cloudinary or Supabase Storage for image delivery. Your browser may store session data, device messaging keys, preferences and cached app files.</p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-xl font-semibold">Storage and retention</h2>
+        <p>Account, profile and activity records support the service. Removing a post changes what appears on Photogram. Media stored by a delivery provider, backup copies and content copied by other users can have different retention periods.</p>
+        <p>Signing out ends access in the current browser session. Clearing local browser storage may remove your device’s messaging keys.</p>
       </section>
 
       <section className="space-y-2">

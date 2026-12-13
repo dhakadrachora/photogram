@@ -43,7 +43,7 @@ export default function TermsPage() {
           <h2 className="font-bold text-white text-sm">2. Account Responsibility</h2>
           <p>
             You are responsible for keeping your login credentials safe. Each user must have a unique
-            username and provide valid authentication details.
+            username and provide valid authentication details. Access only your own account. Do not collect private account data or bypass access limits.
           </p>
         </div>
 
@@ -55,6 +55,11 @@ export default function TermsPage() {
           </p>
         </div>
       </div>
+      <section className="mt-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 text-sm leading-relaxed">
+        <h2 className="font-semibold">4. Safety and enforcement</h2>
+        <p className="mt-2">Photogram may remove content or restrict accounts for rule violations. If you encounter threats, scams, or privacy violations, stop engaging and keep the profile or post link where it is safe to do so.</p>
+        <Link href="/help#safety" className="mt-2 inline-block text-sky-700 underline">Read the safety guide</Link>
+      </section>
       <nav className="mt-6 flex gap-4 text-sm" aria-label="Photogram information">
         <Link href="/privacy" className="text-sky-400 underline">Privacy Policy</Link>
         <Link href="/help" className="text-sky-400 underline">Photogram Help</Link>

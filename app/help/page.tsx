@@ -30,6 +30,12 @@ export default function HelpPage() {
         <p>Open <Link href="/login?mode=forgot" className="text-teal-300 underline">Forgot password</Link> and enter the email on your account. Follow the newest reset link. If it is expired, request a new link and check your spam folder.</p>
         <p>Never forward a password reset link. If you did not request one, ignore it. If you signed up through Google, try Continue with Google using the same account.</p>
       </section>
+      <section id="safety" className="space-y-2 rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
+        <h2 className="font-semibold">Safety and privacy</h2>
+        <p>Never share your password, one-time code, reset link, payment details, or someone else’s private information. If you think your account has been accessed by someone else, change your password in Settings or use password recovery.</p>
+        <p>If someone shares a threat or tries to scam you, stop interacting and keep the relevant post or profile link if it is safe to do so. You can remove photos you posted from their post menu.</p>
+        <Link href="/terms" className="font-medium text-sky-700 underline">Read the Community Rules</Link>
+      </section>
       <Link className="block text-teal-400" href="/settings">Account settings</Link>
       <nav className="flex gap-4 text-sm" aria-label="Photogram information">
         <Link href="/about" className="text-teal-400 underline">About Photogram</Link>

@@ -49,6 +49,7 @@ function LoginFormContent() {
   const requestedMode = searchParams.get('mode');
   const initialMode: AuthMode = requestedMode === 'signup' || requestedMode === 'forgot' ? requestedMode : 'login';
   const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [acceptedRules, setAcceptedRules] = useState(false);
 
   // Form Fields
   const [identifier, setIdentifier] = useState(''); // Email or username
@@ -185,6 +186,11 @@ function LoginFormContent() {
     e.preventDefault();
     setError(null);
     setSuccessMsg(null);
+
+    if (!acceptedRules) {
+      setError('Please accept the Community Rules and acknowledge the Privacy Policy.');
+      return;
+    }
 
     const cleanUsername = username.trim().toLowerCase();
     if (!identifier.trim() || !identifier.includes('@')) {
@@ -526,11 +532,11 @@ function LoginFormContent() {
                       </p>
                     )}
 
-                    <p className="text-xs text-neutral-400 text-center leading-relaxed">
-                      By creating an account you agree to the{' '}
-                      <Link href="/terms" className="text-sky-400 underline">Terms and Community Rules</Link>{' '}
-                      and acknowledge the <Link href="/privacy" className="text-sky-400 underline">Privacy Policy</Link>.
-                    </p>
+                    <label className="flex items-start gap-2 text-xs leading-relaxed text-neutral-600">
+                      <input type="checkbox" required checked={acceptedRules} onChange={(event) => setAcceptedRules(event.target.checked)} className="mt-0.5 size-4 shrink-0 accent-sky-700" />
+                      <span>I agree to the <Link href="/terms" className="text-sky-400 underline">Terms and Community Rules</Link>{' '}
+                      and acknowledge the <Link href="/privacy" className="text-sky-400 underline">Privacy Policy</Link>.</span>
+                    </label>
 
                     {/* Submit Button */}
                     <button
