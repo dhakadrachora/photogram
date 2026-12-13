@@ -2,15 +2,7 @@
 
 @layer base {
   :root {
-    --bg-primary: #000000;
-    --bg-secondary: #121212;
-    --border-subtle: #262626;
-    --text-primary: #f5f5f5;
-    --text-secondary: #a8a8a8;
-    --insta-blue: #0095f6;
-  }
-
-  .light {
+    color-scheme: light;
     --bg-primary: #ffffff;
     --bg-secondary: #fafafa;
     --border-subtle: #dbdbdb;
@@ -92,4 +84,26 @@
 .snap-center-reel {
   scroll-snap-align: center;
   scroll-snap-stop: always;
+}
+
+/* Legacy dark utilities used by cards, navigation, and account forms. */
+@layer utilities {
+  .light :is(.bg-black, .bg-neutral-950, [class~="bg-[#000000]"], [class~="bg-[#121212]"], [class~="bg-[#0a0a0a]"]) { background-color: #fff; }
+  .light :is(.bg-neutral-900, .bg-neutral-800, [class~="bg-[#262626]"], [class~="bg-[#1a1a1a]"]) { background-color: #f5f7fa; }
+  .light :is([class~="bg-[#000000]/95"], [class~="bg-black/95"]) { background-color: rgb(255 255 255 / 0.96); }
+  .light :is([class~="bg-neutral-900/80"], [class~="bg-neutral-950/80"]) { background-color: rgb(248 250 252 / 0.96); }
+  .light :is([class~="bg-white/5"], [class~="bg-white/10"], [class~="bg-white/15"]) { background-color: #f1f5f9; }
+  .light :is([class~="hover:bg-white/5"], [class~="hover:bg-white/10"], .hover\:bg-neutral-800, .hover\:bg-neutral-900):hover { background-color: #eef2f7; }
+  .light :is(.border-neutral-700, .border-neutral-800, .border-neutral-900, [class~="border-[#262626]"], [class~="border-white/10"], [class~="border-white/15"], [class~="border-white/20"]) { border-color: #e2e8f0; }
+  .light :is(.text-white, .text-neutral-100, .text-neutral-200) { color: #172033; }
+  .light :is(.text-neutral-300, .text-neutral-400, .text-slate-300, .text-slate-400) { color: #526176; }
+  .light :is(.text-teal-200, .text-teal-300) { color: #0f766e; }
+  .light :is(.text-sky-300, .text-sky-400) { color: #0369a1; }
+  .light :is(.text-emerald-200, .text-emerald-300, .text-emerald-400, .text-green-300, .text-green-400) { color: #047857; }
+  .light :is(.text-red-200, .text-red-300, .text-red-400) { color: #b91c1c; }
+  .light :is([class~="bg-red-950/40"], [class~="bg-red-500/10"]) { background-color: #fff1f2; }
+  .light :is([class~="bg-emerald-950/40"], [class~="bg-emerald-500/10"], [class~="bg-green-950/40"]) { background-color: #ecfdf5; }
+  .light :is(.bg-blue-600, .bg-sky-600, .bg-sky-700, .bg-rose-600, .bg-red-600, .bg-indigo-600, [class~="bg-[#0095f6]"], [class~="bg-[#1877f2]"]).text-white { color: #fff; }
+  .light :is([class~="hover:text-white"], [class~="dark:hover:text-white"]):hover { color: #172033; }
+  .light .border-t-white { border-top-color: #0284c7; }
 }

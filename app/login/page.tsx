@@ -97,7 +97,7 @@ function LoginFormContent() {
   // States
   const [loading, setLoading] = useState(false);
   const googleButton = googleReady ? <button type="button" disabled={loading} onClick={continueGoogle}
-    className="my-3 w-full rounded-lg bg-white px-4 py-2 text-sm font-semibold text-black">Continue with Google</button> : null;
+    className="my-3 w-full rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 hover:bg-neutral-50">Continue with Google</button> : null;
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -169,7 +169,7 @@ function LoginFormContent() {
       const res = await login(identifier, password);
       if (res.success) {
         setSuccessMsg('Logged in successfully! Redirecting...');
-        window.location.href = returnTo;
+        router.replace(returnTo);
       } else {
         setError(res.error || 'Sorry, your password was incorrect. Please double-check your password.');
       }
@@ -299,60 +299,13 @@ function LoginFormContent() {
   const isIdentifierValid = identifier.trim().length >= 3;
 
   return (
-    <div className="min-h-screen bg-black text-white flex flex-col justify-between items-center px-4 py-8 select-none">
+    <div className="min-h-dvh bg-neutral-50 text-neutral-900 flex flex-col justify-between items-center px-4 py-8 select-none">
       <div className="flex-1 flex items-center justify-center w-full">
         <div className="flex items-center justify-center gap-8 w-full max-w-4xl">
-          {/* Left Side: Mock Phone Preview with Official App Icon (Desktop only) */}
-          <div className="hidden lg:block relative w-[380px] h-[580px] shrink-0">
-            <div className="w-full h-full rounded-[44px] border-4 border-[#262626] bg-neutral-950 p-3 shadow-2xl relative overflow-hidden">
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 w-28 h-4 bg-[#262626] rounded-full z-20" />
-              <div className="w-full h-full rounded-[34px] overflow-hidden relative bg-gradient-to-b from-neutral-900 via-black to-neutral-950 flex flex-col items-center justify-between p-6">
-                {/* Status Bar */}
-                <div className="w-full flex items-center justify-between text-[11px] text-neutral-400 font-semibold px-2 pt-2 z-10">
-                  <span>9:41</span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse" />
-                    <span>5G</span>
-                  </div>
-                </div>
-
-                {/* Centered Glowing Official App Icon */}
-                <div className="flex flex-col items-center justify-center my-auto z-10">
-                  <div className="relative group">
-                    <div className="absolute -inset-6 bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] rounded-3xl blur-2xl opacity-50 group-hover:opacity-80 transition-opacity" />
-                    <div className="relative w-44 h-44 rounded-[36px] overflow-hidden shadow-2xl ring-2 ring-white/20">
-                      <Image
-                        src="/app-logo.png"
-                        alt="Photogram App Icon"
-                        width={176}
-                        height={176}
-                        priority
-                        className="object-cover w-full h-full"
-                      />
-                    </div>
-                  </div>
-                  <h3 className="font-serif italic text-3xl font-normal text-white mt-6">Photogram</h3>
-                  <p className="text-xs text-neutral-400 mt-1 tracking-wide">Capture • Share • Connect</p>
-                </div>
-
-                {/* Bottom App Card */}
-                <div className="w-full bg-neutral-900/80 backdrop-blur-md border border-white/10 rounded-2xl p-3.5 text-white text-center z-10">
-                  <span className="text-[10px] font-semibold tracking-wide uppercase px-2.5 py-0.5 bg-[#0095f6] rounded-full">
-                    Live on photogramweb.online
-                  </span>
-                  <p className="text-sm font-bold mt-2">Pure Visual Web</p>
-                  <p className="text-[11px] text-neutral-400 mt-0.5">
-                    Photo sharing • World Chat • Direct messages
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
           {/* Right Side: Auth Card Container */}
-          <div className="w-full max-w-[350px] space-y-2.5">
+          <div className="w-full max-w-[400px] space-y-3">
             {/* Main Auth Box */}
-            <div className="bg-black border border-[#262626] rounded-sm px-10 py-9 flex flex-col items-center">
+            <div className="bg-white border border-neutral-200 rounded-2xl px-6 py-8 shadow-sm sm:px-10 flex flex-col items-center">
               {/* MODE 1: LOGIN */}
               {mode === 'login' && (
                 <>
@@ -395,9 +348,11 @@ function LoginFormContent() {
                       <input
                         type="text"
                         placeholder="Username or email"
+                        aria-label="Username or email"
+                        autoComplete="username"
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
-                        className="w-full bg-[#121212] border border-[#262626] text-xs text-white px-2.5 py-2.5 rounded-sm outline-none focus:border-neutral-500 placeholder:text-neutral-500 transition-colors"
+                        className="w-full bg-[#121212] border border-[#262626] text-base text-white px-3 py-3 rounded-lg outline-none focus:border-neutral-500 placeholder:text-neutral-500 transition-colors"
                       />
                     </div>
 
@@ -406,9 +361,11 @@ function LoginFormContent() {
                       <input
                         type={showPassword ? 'text' : 'password'}
                         placeholder="Password"
+                        aria-label="Password"
+                        autoComplete="current-password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full bg-[#121212] border border-[#262626] text-xs text-white pl-2.5 pr-12 py-2.5 rounded-sm outline-none focus:border-neutral-500 placeholder:text-neutral-500 transition-colors"
+                        className="w-full bg-[#121212] border border-[#262626] text-base text-white pl-3 pr-14 py-3 rounded-lg outline-none focus:border-neutral-500 placeholder:text-neutral-500 transition-colors"
                       />
                       {password.length > 0 && (
                         <button
@@ -425,7 +382,7 @@ function LoginFormContent() {
                     <button
                       type="submit"
                       disabled={loading || !identifier.trim() || !password}
-                      className="w-full py-2 bg-[#0095f6] hover:bg-[#1877f2] disabled:opacity-40 disabled:hover:bg-[#0095f6] text-white text-xs font-semibold rounded-lg transition-colors mt-2"
+                      className="w-full min-h-11 py-2 bg-sky-700 hover:bg-[#1877f2] disabled:opacity-40 disabled:hover:bg-[#0095f6] text-white text-xs font-semibold rounded-lg transition-colors mt-2"
                     >
                       {loading ? 'Logging in...' : 'Log in'}
                     </button>
@@ -488,7 +445,7 @@ function LoginFormContent() {
                         placeholder="Email Address"
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
-                        className="w-full bg-[#121212] border border-[#262626] text-xs text-white px-2.5 py-2.5 rounded-sm outline-none focus:border-neutral-500 placeholder:text-neutral-500"
+                        className="w-full bg-[#121212] border border-[#262626] text-base text-white px-3 py-3 rounded-lg outline-none focus:border-neutral-500 placeholder:text-neutral-500"
                       />
                       {isIdentifierValid && (
                         <CheckCircle2 className="w-4 h-4 text-green-500 absolute right-2.5 top-1/2 -translate-y-1/2" />
@@ -502,7 +459,7 @@ function LoginFormContent() {
                         placeholder="Password (min 6 chars)"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full bg-[#121212] border border-[#262626] text-xs text-white pl-2.5 pr-12 py-2.5 rounded-sm outline-none focus:border-neutral-500 placeholder:text-neutral-500"
+                        className="w-full bg-[#121212] border border-[#262626] text-base text-white pl-3 pr-14 py-3 rounded-lg outline-none focus:border-neutral-500 placeholder:text-neutral-500"
                       />
                       {password.length > 0 && (
                         <button
@@ -522,7 +479,7 @@ function LoginFormContent() {
                         placeholder="Full Name"
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        className="w-full bg-[#121212] border border-[#262626] text-xs text-white px-2.5 py-2.5 rounded-sm outline-none focus:border-neutral-500 placeholder:text-neutral-500"
+                        className="w-full bg-[#121212] border border-[#262626] text-base text-white px-3 py-3 rounded-lg outline-none focus:border-neutral-500 placeholder:text-neutral-500"
                       />
                     </div>
 
@@ -636,7 +593,7 @@ function LoginFormContent() {
                         placeholder="Registered email address"
                         value={resetIdentifier}
                         onChange={(e) => { setResetIdentifier(e.target.value); setResetSent(false); setSuccessMsg(''); setError(''); }}
-                        className="w-full bg-[#121212] border border-[#262626] text-xs text-white px-2.5 py-2.5 rounded-sm outline-none focus:border-neutral-500 placeholder:text-neutral-500"
+                        className="w-full bg-[#121212] border border-[#262626] text-base text-white px-3 py-3 rounded-lg outline-none focus:border-neutral-500 placeholder:text-neutral-500"
                       />
 
                       <button

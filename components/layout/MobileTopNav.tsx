@@ -3,8 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Heart, Globe2, MessageCircle, Moon, Sun } from 'lucide-react';
-import { useTheme } from '@/context/ThemeContext';
+import { Heart, Globe2, MessageCircle } from 'lucide-react';
 
 interface MobileTopNavProps {
   unread: number;
@@ -12,7 +11,6 @@ interface MobileTopNavProps {
 }
 
 export function MobileTopNav({ unread, onOpenNotifications }: MobileTopNavProps) {
-  const { theme, toggleTheme } = useTheme();
 
   return (
     <header className="sticky top-0 z-30 md:hidden w-full h-14 bg-[#000000]/95 dark:bg-[#000000]/95 light:bg-[#ffffff]/95 backdrop-blur-md border-b border-[#262626] dark:border-[#262626] light:border-[#dbdbdb] px-4 flex items-center justify-between transition-colors">
@@ -34,15 +32,6 @@ export function MobileTopNav({ unread, onOpenNotifications }: MobileTopNavProps)
       {/* Right Action Icons */}
       <div className="flex items-center gap-1 sm:gap-3">
         <Link href="/world" aria-label="World Chat" className="p-1.5 text-teal-300"><Globe2 size={21}/></Link>
-        {/* Quick Theme Switcher */}
-        <button
-          onClick={toggleTheme}
-          className="p-1.5 rounded-full text-slate-300 dark:text-slate-300 light:text-slate-700 hover:bg-white/10 dark:hover:bg-white/10 light:hover:bg-black/5 transition-colors"
-          title="Toggle Dark/Light Mode"
-        >
-          {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-        </button>
-
         {/* Heart Notifications */}
         <button
           aria-label={unread ? "Notifications, "+unread+" unread" : "Notifications"} onClick={onOpenNotifications}

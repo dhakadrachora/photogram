@@ -3,7 +3,7 @@
 // Fully Compliant with PWABuilder Offline, Sync & Push Standards
 // ============================================================
 
-const CACHE_NAME = 'photogram-pwa-v8';
+const CACHE_NAME = 'photogram-pwa-v9';
 const OFFLINE_URL = '/offline.html';
 
 // Public assets used by the offline fallback
@@ -73,7 +73,7 @@ self.addEventListener('fetch', (event) => {
   // A. Navigation (HTML Pages) -> Network-First with Offline Fallback
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => {
+      fetch(request, { cache: 'no-store' }).catch(() => {
         return caches.open(CACHE_NAME).then((cache) => {
           return cache.match(OFFLINE_URL).then((response) => response || new Response('Photogram is offline.', { status: 503 }));
         });

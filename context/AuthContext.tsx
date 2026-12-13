@@ -32,6 +32,8 @@ interface AuthContextType {
   user: Profile | null;
   isLoading: boolean;
   recoveryReady: boolean;
+  sessionError: boolean;
+  retrySession: () => void;
   login: (identifier: string, pass: string) => Promise<AuthResult>;
   signup: (identifier: string, pass: string, username: string, name: string) => Promise<AuthResult>;
   logout: () => Promise<void>;
@@ -45,6 +47,8 @@ const AuthContext = createContext<AuthContextType>({
   user: null,
   isLoading: true,
   recoveryReady: false,
+  sessionError: false,
+  retrySession: () => {},
   login: async () => ({ success: false }),
   signup: async () => ({ success: false }),
   logout: async () => {},
@@ -69,6 +73,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [recoveryReady, setRecoveryReady] = useState(false);
+  const [sessionError, setSessionError] = useState(false);
+  const [sessionAttempt, setSessionAttempt] = useState(0);
+  const retrySession = useCallback(() => {
+    setSessionError(false);
+    setIsLoading(true);
+    setSessionAttempt((attempt) => attempt + 1);
+  }, []);
 
   const setSessionCookie = (profile: Profile, email?: string) => {
     if (typeof document !== 'undefined') {
@@ -89,7 +100,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .from('profiles')
         .select('*')
         .eq('id', authUser.id)
+        .abortSignal(AbortSignal.timeout(10000))
         .maybeSingle();
+
+      if (fetchErr) return null;
 
       if (!fetchErr && existing) {
         let prof = existing as Profile & { email?: string };
@@ -192,11 +206,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!isCurrent()) return;
         if (session?.user) {
           const profile = await ensureSupabaseProfile(session.user, undefined, isCurrent);
-          if (!profile && isCurrent()) {
-            clearLegacyLocalSession();
-            setUser(null);
-          }
+          if (isCurrent()) setSessionError(!profile);
         } else {
+          setSessionError(false);
           clearLegacyLocalSession();
           setUser(null);
         }
@@ -209,7 +221,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       clearTimeout(syncTimer);
       subscription.unsubscribe();
     };
-  }, []);
+  }, [sessionAttempt]);
 
   useEffect(() => {
     const userId = user?.id;
@@ -532,6 +544,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         isLoading,
         recoveryReady,
+        sessionError,
+        retrySession,
         login,
         signup,
         logout,

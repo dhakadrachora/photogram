@@ -20,13 +20,11 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { useTheme } from '@/context/ThemeContext';
 
 type SettingsTab = 'profile' | 'privacy' | 'appearance' | 'security' | 'help';
 
 export default function SettingsPage() {
   const { user, updateProfile, updatePassword, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
 
@@ -140,7 +138,7 @@ export default function SettingsPage() {
                 : 'text-neutral-400 hover:text-white hover:bg-neutral-900'
             }`}
           >
-            {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+            <Sun className="w-4 h-4" />
             <span>Appearance</span>
           </button>
 
@@ -292,41 +290,12 @@ export default function SettingsPage() {
             <div className="max-w-md space-y-6">
               <div>
                 <h3 className="text-xl font-bold text-white">Appearance</h3>
-                <p className="text-xs text-neutral-400 mt-1">Customize how Photogram looks on your device.</p>
+                <p className="text-xs text-neutral-400 mt-1">Photogram uses a light appearance.</p>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                {/* Dark Theme Option */}
-                <div
-                  onClick={() => theme === 'light' && toggleTheme()}
-                  className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                    theme === 'dark'
-                      ? 'border-[#0095f6] bg-neutral-900 ring-1 ring-[#0095f6]'
-                      : 'border-neutral-800 bg-neutral-950 hover:border-neutral-700'
-                  }`}
-                >
-                  <div className="w-full h-20 bg-black border border-neutral-800 rounded-xl mb-3 flex items-center justify-center">
-                    <Moon className="w-8 h-8 text-white" />
-                  </div>
-                  <h4 className="font-semibold text-sm text-white text-center">Dark Mode</h4>
-                  <p className="text-[11px] text-neutral-400 text-center mt-0.5">OLED Black & Slate</p>
-                </div>
-
-                {/* Light Theme Option */}
-                <div
-                  onClick={() => theme === 'dark' && toggleTheme()}
-                  className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                    theme === 'light'
-                      ? 'border-[#0095f6] bg-neutral-900 ring-1 ring-[#0095f6]'
-                      : 'border-neutral-800 bg-neutral-950 hover:border-neutral-700'
-                  }`}
-                >
-                  <div className="w-full h-20 bg-neutral-100 border border-neutral-300 rounded-xl mb-3 flex items-center justify-center">
-                    <Sun className="w-8 h-8 text-neutral-900" />
-                  </div>
-                  <h4 className="font-semibold text-sm text-white text-center">Light Mode</h4>
-                  <p className="text-[11px] text-neutral-400 text-center mt-0.5">Clean White</p>
-                </div>
+              <div className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
+                <Sun className="size-5 text-sky-600" />
+                <span className="text-sm font-semibold text-neutral-900">Light appearance</span>
               </div>
             </div>
           )}
