@@ -197,7 +197,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!active || event === 'TOKEN_REFRESHED') return;
       if (event === 'SIGNED_IN' && session?.user.id === syncedUserId && syncedUserId) return;
       if (event === 'PASSWORD_RECOVERY' && session?.user) setRecoveryReady(true);
-      if (event === 'SIGNED_OUT' || !session) setRecoveryReady(false);
+      if (event === 'SIGNED_OUT' || !session) {
+        syncedUserId = undefined;
+        setRecoveryReady(false);
+      } else if (syncedUserId && session.user.id !== syncedUserId) {
+        syncedUserId = undefined;
+      }
       clearTimeout(syncTimer);
       const currentRevision = ++revision;
       const isCurrent = () => active && currentRevision === revision;
