@@ -145,12 +145,10 @@ export default function ProfilePage() {
         <div className="flex-1 flex flex-col items-center md:items-start text-center md:text-left space-y-4">
           {/* Top Row: Username & Action Buttons */}
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
-            <span className="text-lg md:text-xl font-normal text-white">
-              {user?.username || 'user'}
+            <span className="inline-flex min-w-0 items-center gap-1.5 text-lg md:text-xl font-normal text-white">
+              <span className="break-all">{user?.username || 'user'}</span>
+              {user?.is_verified === true && <VerifiedBadge />}
             </span>
-            {user?.is_verified && (
-              <VerifiedBadge />
-            )}
 
             <button
               onClick={() => setIsEditModalOpen(true)}

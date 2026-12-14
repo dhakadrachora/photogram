@@ -1,5 +1,7 @@
 'use client';
 
+import { VerifiedBadge } from '@/components/common/VerifiedBadge';
+
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -10,6 +12,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 interface NotificationItem {
   id: string;
   user: string;
+  isVerified?: boolean;
   avatar: string;
   action: string;
   time: string;
@@ -49,7 +52,7 @@ export function NotificationsModal({ isOpen, onClose, onUnread }: NotificationsM
       const activity=events.data ?? [];
       if(!activity.length){ setFailed(false); setBusy(false); onUnread(0); return; }
       const ids = [...new Set(activity.map(item => item.actor_id))];
-      const profiles = await supabase.from('profiles').select('id, username, avatar_url').in('id', ids);
+      const profiles = await supabase.from('profiles').select('id, username, avatar_url, is_verified').in('id', ids);
       if (!active || request !== version) return;
       if(profiles.error) throw profiles.error;
       setFailed(false); setBusy(false);
@@ -60,6 +63,7 @@ export function NotificationsModal({ isOpen, onClose, onUnread }: NotificationsM
         return [{
           id: item.id,
           user: actor.username,
+          isVerified: actor.is_verified === true,
           post:item.post_id, avatar: actor.avatar_url || '/avatar-default.svg',
           action: item.type === 'like' ? 'liked your photo.' :
             item.type === 'mention' ? 'mentioned you.' : item.type === 'comment' ? 'commented on your post.' : 'started following you.',
@@ -133,7 +137,7 @@ export function NotificationsModal({ isOpen, onClose, onUnread }: NotificationsM
                   </div>
                   <div className="text-sm leading-snug">
                     <Link href={'/profile/' + encodeURIComponent(item.user)} onClick={onClose} className="font-semibold hover:underline">
-                      {item.user}
+                      {item.user} {item.isVerified === true && <VerifiedBadge small />}
                     </Link>{' '}
                     <span className="text-neutral-300">
                       {item.action}

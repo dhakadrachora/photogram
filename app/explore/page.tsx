@@ -6,7 +6,7 @@ import { usePeopleSearch } from '@/hooks/usePeopleSearch';
 import React, { useState, useEffect } from 'react';
 import { MorePhotos } from '@/components/MorePhotos';
 import { usePosts } from '@/context/PostsContext';
-import { Search, Heart, MessageCircle, Copy, X, BadgeCheck } from 'lucide-react';
+import { Search, Heart, MessageCircle, Copy, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { FormattedText } from '@/components/common/FormattedText';

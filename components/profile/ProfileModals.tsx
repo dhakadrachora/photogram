@@ -1,5 +1,7 @@
 'use client';
 
+import { VerifiedBadge } from '@/components/common/VerifiedBadge';
+
 import { QRCodeSVG } from 'qrcode.react';
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
@@ -53,7 +55,7 @@ export function ProfileQrModal({
             />
           </div>
 
-          <h4 className="font-bold text-base text-neutral-900">@{user?.username}</h4>
+          <h4 className="font-bold text-base text-neutral-900">@{user?.username} {user?.is_verified === true && <VerifiedBadge small />}</h4>
           <p className="text-xs text-neutral-500 mb-5">{user?.full_name}</p>
 
           {user?.username && (
@@ -98,7 +100,7 @@ export function FollowingListModal({
   onUnfollowed,
 }: FollowingListModalProps) {
   const { toggleFollow } = usePosts();
-  const [followingList, setFollowingList] = useState<Array<{ id: string; username: string; full_name: string; avatar_url: string }>>([]);
+  const [followingList, setFollowingList] = useState<Array<{ id: string; username: string; full_name: string; avatar_url: string; is_verified?: boolean }>>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -109,7 +111,7 @@ export function FollowingListModal({
     Promise.resolve(
       supabase
         .from('follows')
-        .select('following_id, profiles!follows_following_id_fkey(id, username, full_name, avatar_url)')
+        .select('following_id, profiles!follows_following_id_fkey(id, username, full_name, avatar_url, is_verified)')
         .eq('follower_id', userId)
     )
       .then(({ data }) => {
@@ -181,7 +183,7 @@ export function FollowingListModal({
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="font-semibold text-xs text-white truncate">@{person.username}</p>
+                      <p className="flex min-w-0 items-center gap-1 font-semibold text-xs text-white"><span className="truncate">@{person.username}</span>{person.is_verified === true && <VerifiedBadge small />}</p>
                       <p className="text-[10px] text-neutral-400 truncate">{person.full_name}</p>
                     </div>
                   </Link>

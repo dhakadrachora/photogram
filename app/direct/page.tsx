@@ -1,4 +1,6 @@
 'use client';
+
+import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import { QA_IDS } from '@/lib/discovery';
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
@@ -498,7 +500,7 @@ export default function DirectPage() {
         <div className="p-4 border-b border-neutral-800 flex items-center justify-between">
           <div className="flex items-center gap-1.5 cursor-pointer">
             <span className="font-bold text-sm text-white">
-              {user?.username || 'user'}
+              {user?.username || 'user'} {user?.is_verified === true && <VerifiedBadge small />}
             </span>
             <ChevronDown className="w-4 h-4 text-neutral-400" />
           </div>
@@ -562,9 +564,7 @@ export default function DirectPage() {
                   className="object-cover"
                 />
               </div>
-              <span className="text-[10px] text-neutral-400 mt-1 truncate max-w-[50px]">
-                {c.user.username}
-              </span>
+              <span className="text-[10px] text-neutral-400 mt-1 flex max-w-[72px] items-center gap-1"><span className="min-w-0 truncate">{c.user.username}</span>{c.user.is_verified === true && <VerifiedBadge small />}</span>
             </div>
           ))}
         </div>
@@ -617,9 +617,7 @@ export default function DirectPage() {
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-xs text-white truncate">
-                        {conv.user.username}
-                      </span>
+                      <span className="flex min-w-0 items-center gap-1 font-semibold text-xs text-white"><span className="truncate">{conv.user.username}</span>{conv.user.is_verified === true && <VerifiedBadge small />}</span>
                       <span suppressHydrationWarning className="text-[10px] text-neutral-500">
                         {conv.last_message
                           ? new Date(conv.last_message.created_at).toLocaleTimeString([], {
@@ -689,7 +687,7 @@ export default function DirectPage() {
                       {activeConv.user.full_name || activeConv.user.username}
                     </span>
                     {activeConv.user.is_verified && (
-                      <span className="text-[#0095f6] text-xs">●</span>
+                      <VerifiedBadge small />
                     )}
                     <span className="inline-flex items-center gap-1 text-[9px] text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-1.5 py-0.5 rounded-full font-semibold">
                       <Lock className="w-2.5 h-2.5" />
@@ -718,7 +716,7 @@ export default function DirectPage() {
                     className="object-cover"
                   />
                 </div>
-                <span className="font-bold text-sm text-white">{activeConv.user.full_name}</span>
+                <span className="font-bold text-sm text-white">{activeConv.user.full_name || activeConv.user.username} {activeConv.user.is_verified === true && <VerifiedBadge small />}</span>
                 <span className="text-xs text-neutral-400">@{activeConv.user.username} • Photogram</span>
               </div>
 
@@ -895,7 +893,7 @@ export default function DirectPage() {
                             {contact.username}
                           </span>
                           {contact.is_verified && (
-                            <span className="text-[#0095f6] text-[10px]">●</span>
+                            <VerifiedBadge small />
                           )}
                         </div>
                         <p className="text-[11px] text-neutral-400">{contact.full_name}</p>

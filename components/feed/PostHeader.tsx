@@ -1,5 +1,7 @@
 'use client';
 
+import { VerifiedBadge } from '@/components/common/VerifiedBadge';
+
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -33,7 +35,7 @@ export function PostHeader({ user, location, onOpenMenu }: PostHeaderProps) {
             <span className="text-xs font-semibold text-white dark:text-white light:text-black group-hover:opacity-75">
               {user.username}
             </span>
-            {user.is_verified && <span className="text-[#0095f6] text-[10px]">●</span>}
+            {user.is_verified && <VerifiedBadge small />}
           </div>
           {location && (
             <span className="text-[10px] text-neutral-400 -mt-0.5">{location}</span>

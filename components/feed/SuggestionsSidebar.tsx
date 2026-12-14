@@ -1,4 +1,6 @@
 'use client';
+
+import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import { QA_IDS } from '@/lib/discovery';
 
 import React, { useState, useEffect } from 'react';
@@ -111,7 +113,7 @@ export function SuggestionsSidebar({placement='desktop'}:{placement?:'desktop'|'
           </div>
           <div className="truncate max-w-[140px]">
             <h4 className="font-semibold text-xs text-white hover:underline truncate">
-              {user?.username}
+              {user?.username} {user?.is_verified === true && <VerifiedBadge small />}
             </h4>
             <p className="text-[11px] text-neutral-400 truncate">{user?.full_name}</p>
           </div>
@@ -180,7 +182,7 @@ export function SuggestionsSidebar({placement='desktop'}:{placement?:'desktop'|'
                           {item.username}
                         </h5>
                         {item.is_verified && (
-                          <span className="text-[#0095f6] text-[10px]">●</span>
+                          <VerifiedBadge small />
                         )}
                       </div>
                       <p className="text-[10px] text-neutral-400 max-w-[130px] truncate">

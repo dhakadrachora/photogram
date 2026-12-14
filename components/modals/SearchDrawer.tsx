@@ -1,11 +1,13 @@
 'use client';
+
+import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import { usePeopleSearch } from '@/hooks/usePeopleSearch';
 import { QA_IDS } from '@/lib/discovery';
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Search, X, Check, User, BadgeCheck } from 'lucide-react';
+import { Search, X, Check, User } from 'lucide-react';
 import { usePosts } from '@/context/PostsContext';
 import { useAuth } from '@/context/AuthContext';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
@@ -151,7 +153,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
                           <div className="font-semibold text-white flex items-center gap-1">
                             <span>{acc.username}</span>
                             {acc.is_verified && (
-                              <BadgeCheck className="w-3.5 h-3.5 text-[#0095f6] fill-[#0095f6]" />
+                              <VerifiedBadge small />
                             )}
                           </div>
                           <p className="text-neutral-400 text-[11px]">{acc.full_name}</p>
@@ -189,7 +191,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
                           )}
                           <div className="text-xs flex-1 truncate">
                             <span className="font-semibold text-white mr-1.5">
-                              {p.user?.username}
+                              {p.user?.username} {p.user?.is_verified === true && <VerifiedBadge small />}
                             </span>
                             <span className="text-neutral-400 text-[11px]">
                               {p.caption}
@@ -247,7 +249,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
                     <div className="text-xs">
                       <div className="font-semibold text-white flex items-center gap-1">
                         <span>{s.username}</span>
-                        {s.is_verified && <span className="text-[#0095f6] text-[10px]">●</span>}
+                        {s.is_verified && <VerifiedBadge small />}
                       </div>
                       <p className="text-neutral-400 text-[11px]">{s.full_name || 'Creator'}</p>
                     </div>

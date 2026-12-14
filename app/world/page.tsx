@@ -1,14 +1,17 @@
 'use client';
 
+import { VerifiedBadge } from '@/components/common/VerifiedBadge';
+
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Globe2, Send, Share2, ArrowDown, Search } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 
-type Row = {id:string;user_id:string;created_at:string;body:string;profiles:{username:string}|null};
+type Author = {username:string;is_verified?:boolean};
+type Row = {id:string;user_id:string;created_at:string;body:string;profiles:Author|null};
 const day = 86400000;
-const fields = 'id,user_id,created_at,body,profiles(username)';
+const fields = 'id,user_id,created_at,body,profiles(username,is_verified)';
 const alive = (row:Row) => Date.parse(row.created_at)+day>Date.now();
 const order = (a:Row,b:Row) => a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id);
 
@@ -23,7 +26,7 @@ export default function WorldChat() {
   const [loading,setLoading]=useState(true);
   const [jump,setJump]=useState(false);
   const [search,setSearch]=useState('');
-  const [matches,setMatches]=useState<string[]>([]);
+  const [matches,setMatches]=useState<Author[]>([]);
   const scroll=useRef<HTMLDivElement>(null);
   const follow=useRef(true);
   const sending=useRef(false);
@@ -104,9 +107,9 @@ export default function WorldChat() {
     const abort=new AbortController();
     const timer=setTimeout(async()=>{
       const {QA_IDS}=await import('@/lib/discovery');
-      const {data}=await supabase.from('profiles').select('username').not('id','in',QA_IDS)
+      const {data}=await supabase.from('profiles').select('username,is_verified').not('id','in',QA_IDS)
         .ilike('username',handle.replaceAll('_','\\_')+'%').order('username').limit(8).abortSignal(abort.signal);
-      if(!abort.signal.aborted)setMatches((data||[]).map(p=>p.username));
+      if(!abort.signal.aborted)setMatches(data||[]);
     },220);
     return ()=>{clearTimeout(timer);abort.abort()};
   },[search]);
@@ -146,7 +149,7 @@ export default function WorldChat() {
       </div>
       <p className="my-2 text-xs leading-5 text-neutral-400">Visible to all signed-in members · Text only · Each message expires after 24 hours. Keep it respectful.</p>
       <label className="flex items-center gap-2 rounded-xl bg-white/10 px-3"><Search size={16}/><input type="search" aria-label="Find by username" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Find @username" maxLength={31} className="w-full bg-transparent py-2 text-base outline-none"/></label>
-      {search && <div className="max-h-32 overflow-y-auto">{matches.map(name=><Link className="block p-2 text-teal-200" key={name} href={'/profile/'+encodeURIComponent(name)}>@{name}</Link>)}</div>}
+      {search && <div className="max-h-32 overflow-y-auto">{matches.map(person=><Link className="block p-2 text-teal-200" key={person.username} href={'/profile/'+encodeURIComponent(person.username)}>@{person.username} {person.is_verified === true && <VerifiedBadge small />}</Link>)}</div>}
     </header>
     <div ref={scroll} role="log" aria-label="World messages" className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4" onScroll={e=>{
       const b=e.currentTarget;follow.current=b.scrollHeight-b.scrollTop-b.clientHeight<72;if(follow.current)setJump(false);
@@ -154,7 +157,7 @@ export default function WorldChat() {
       {more&&rows.length>0&&<button onClick={older} className="mx-auto block text-sm text-teal-300">Earlier messages</button>}
       {!rows.length&&<p className="py-10 text-center text-neutral-400">{loading?'Loading messages…':status.startsWith('Unable')?status:'No messages in the last 24 hours. Start the conversation.'}</p>}
       {rows.map(row=><article key={row.id} className={'w-fit max-w-[85%] rounded-2xl px-4 py-2 '+(row.user_id===user?.id?'ml-auto bg-teal-950':'bg-neutral-900')}>
-        <div className="flex flex-wrap items-baseline gap-3">{row.profiles&&<Link className="break-all text-sm font-semibold text-teal-300" href={'/profile/'+encodeURIComponent(row.profiles.username)}>@{row.profiles.username}</Link>}
+        <div className="flex flex-wrap items-baseline gap-3">{row.profiles&&<Link className="break-all text-sm font-semibold text-teal-300" href={'/profile/'+encodeURIComponent(row.profiles.username)}>@{row.profiles.username} {row.profiles.is_verified === true && <VerifiedBadge small />}</Link>}
         <time dateTime={row.created_at} className="text-[11px] text-neutral-400">{new Date(row.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</time></div>
         <p dir="auto" className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{row.body}</p>
       </article>)}

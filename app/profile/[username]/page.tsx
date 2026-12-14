@@ -26,7 +26,6 @@ import {
   QrCode,
   Send,
   Share2,
-  BadgeCheck,
 } from 'lucide-react';
 import Image from 'next/image';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
@@ -209,13 +208,10 @@ export default function UserProfilePage() {
         <div className="flex-1 flex flex-col items-center md:items-start text-center md:text-left space-y-4">
           {/* Top Row: Username & Action Buttons */}
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
-            <span className="text-lg md:text-xl font-normal text-white">
-              {profileData.username}
+            <span className="inline-flex min-w-0 items-center gap-1.5 text-lg md:text-xl font-normal text-white">
+              <span className="break-all">{profileData.username}</span>
+              {profileData.is_verified === true && <VerifiedBadge />}
             </span>
-
-            {profileData.is_verified && (
-              <VerifiedBadge />
-            )}
 
             {isOwner ? (
               <>
@@ -451,7 +447,7 @@ export default function UserProfilePage() {
                   </div>
                   <div>
                     <span className="font-semibold text-xs text-white">
-                      {selectedPost.user?.username || profileData.username}
+                      {selectedPost.user?.username || profileData.username} {(selectedPost.user?.is_verified ?? profileData.is_verified) === true && <VerifiedBadge small />}
                     </span>
                     {selectedPost.location && (
                       <p className="text-[10px] text-neutral-400">{selectedPost.location}</p>
@@ -461,7 +457,7 @@ export default function UserProfilePage() {
 
                 <div className="py-4 text-xs text-neutral-200 leading-relaxed border-b border-neutral-800 max-h-[160px] overflow-y-auto">
                   <span className="font-semibold text-white mr-1.5">
-                    {selectedPost.user?.username || profileData.username}
+                    {selectedPost.user?.username || profileData.username} {(selectedPost.user?.is_verified ?? profileData.is_verified) === true && <VerifiedBadge small />}
                   </span>
                   <FormattedText text={selectedPost.caption} />
                 </div>

@@ -1,5 +1,7 @@
 'use client';
 
+import { VerifiedBadge } from '@/components/common/VerifiedBadge';
+
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -205,7 +207,7 @@ export default function SettingsPage() {
                   />
                 </div>
                 <div>
-                  <h4 className="font-semibold text-sm text-white">{user?.username}</h4>
+                  <h4 className="font-semibold text-sm text-white">{user?.username} {user?.is_verified === true && <VerifiedBadge small />}</h4>
                   <p className="text-xs text-neutral-400">{user?.full_name}</p>
                 </div>
                 <Link

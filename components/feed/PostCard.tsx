@@ -1,5 +1,7 @@
 'use client';
 
+import { VerifiedBadge } from '@/components/common/VerifiedBadge';
+
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Post } from '@/lib/types';
@@ -151,7 +153,7 @@ export function PostCard({ post, priority = false }: PostCardProps) {
 
         <div className="leading-relaxed text-white dark:text-white light:text-black">
           <Link href={`/profile/${post.user.username}`} className="font-semibold mr-1.5 hover:underline">
-            {post.user.username}
+            {post.user.username} {post.user.is_verified === true && <VerifiedBadge small />}
           </Link>
           <FormattedText
             text={post.caption}
@@ -175,7 +177,7 @@ export function PostCard({ post, priority = false }: PostCardProps) {
             {post.comments?.map((comment) => (
               <p key={comment.id} className="text-[11px] text-neutral-300">
                 <Link href={`/profile/${encodeURIComponent(comment.user.username)}`} className="font-semibold text-white mr-1.5 hover:underline">
-                  {comment.user.username}
+                  {comment.user.username} {comment.user.is_verified === true && <VerifiedBadge small />}
                 </Link>
                 <FormattedText text={comment.text} />
               </p>
