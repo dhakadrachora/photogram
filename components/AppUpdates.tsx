@@ -79,13 +79,14 @@ export function AppUpdates() {
       } catch { /* Retry when online. */ }
       finally { checking = false; }
     }
-    check();
+    const initialCheck = window.setTimeout(check, 3000);
     const interval = window.setInterval(check, 300000);
     document.addEventListener('visibilitychange', check);
     window.addEventListener('online', check);
     window.addEventListener('pageshow', check);
     return () => {
       controller.abort();
+      clearTimeout(initialCheck);
       clearInterval(interval);
       document.removeEventListener('visibilitychange', check);
       window.removeEventListener('online', check);

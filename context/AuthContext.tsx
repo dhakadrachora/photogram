@@ -3,7 +3,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { Profile } from '@/lib/types';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import { getOrCreateDeviceKeyPair } from '@/lib/crypto';
 import { exactUsernameFilter } from '@/lib/username';
 
 const RESERVED_USERNAMES = [
@@ -189,12 +188,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     let active = true;
     let revision = 0;
+    let syncedUserId: string | undefined;
     let syncTimer: ReturnType<typeof setTimeout> | undefined;
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active || event === 'TOKEN_REFRESHED') return;
+      if (event === 'SIGNED_IN' && session?.user.id === syncedUserId && syncedUserId) return;
       if (event === 'PASSWORD_RECOVERY' && session?.user) setRecoveryReady(true);
       if (event === 'SIGNED_OUT' || !session) setRecoveryReady(false);
       clearTimeout(syncTimer);
@@ -206,8 +207,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!isCurrent()) return;
         if (session?.user) {
           const profile = await ensureSupabaseProfile(session.user, undefined, isCurrent);
-          if (isCurrent()) setSessionError(!profile);
+          if (isCurrent()) {
+            syncedUserId = profile ? session.user.id : undefined;
+            setSessionError(!profile);
+          }
         } else {
+          syncedUserId = undefined;
           setSessionError(false);
           clearLegacyLocalSession();
           setUser(null);
@@ -228,6 +233,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!userId) return;
     let active = true;
     async function registerMessagingKey(id: string) {
+      const { getOrCreateDeviceKeyPair } = await import('@/lib/crypto');
+      if (!active) return;
       const keys = await getOrCreateDeviceKeyPair(id);
       if (!active) return;
       const { error } = await supabase.from('profiles').update({ public_key: keys.publicKey })

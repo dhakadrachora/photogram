@@ -108,6 +108,7 @@ export function SuggestionsSidebar({placement='desktop'}:{placement?:'desktop'|'
               }
               alt={user?.username || 'User'}
               fill
+              sizes="44px"
               className="object-cover"
             />
           </div>
@@ -173,6 +174,7 @@ export function SuggestionsSidebar({placement='desktop'}:{placement?:'desktop'|'
                         }
                         alt={item.username}
                         fill
+                        sizes="40px"
                         className="object-cover"
                       />
                     </div>

@@ -46,9 +46,11 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
   const viewerId = user?.id;
   const pendingReactions = useRef(new Set<string>());
   const fetchVersion = useRef(0);
+  const activeFetch = useRef<AbortController | null>(null);
+  const lastFeedFetch = useRef(0);
   const [posts, setPosts] = useState<Post[]>([]);
   const [isLoadingPosts, setIsLoadingPosts] = useState<boolean>(true);
-  const [postLimit, setPostLimit] = useState<number>(20);
+  const [postLimit, setPostLimit] = useState<number>(12);
   const [hasMorePosts, setHasMorePosts] = useState<boolean>(false);
   const [following, setFollowing] = useState<Record<string, boolean>>({});
   const followsInProgress = useRef(new Set<string>());
@@ -108,6 +110,10 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
   const fetchPostsFromSupabase = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
     const version = ++fetchVersion.current;
+    activeFetch.current?.abort();
+    const controller = new AbortController();
+    activeFetch.current = controller;
+    lastFeedFetch.current = Date.now();
     try {
       const { data, error } = await supabase
         .from('posts')
@@ -151,7 +157,8 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
         .eq('post_media.media_type', 'image')
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
-        .limit(postLimit + 1);
+        .limit(postLimit + 1)
+        .abortSignal(controller.signal);
 
       if (!error && data && version === fetchVersion.current) {
         const hasMore = data.length > postLimit;
@@ -202,9 +209,10 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
         setPosts(formattedPosts);
       }
     } catch (e) {
-      console.warn('Could not fetch Supabase posts:', e);
+      if (!controller.signal.aborted) console.warn('Could not fetch Supabase posts:', e);
     } finally {
       if (version === fetchVersion.current) {
+        activeFetch.current = null;
         setIsLoadingPosts(false);
       }
     }
@@ -226,9 +234,16 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
     let timer: number | undefined;
     const schedule = () => {
       if (document.hidden || timer !== undefined) return;
-      timer = window.setTimeout(() => {timer=undefined; void fetchPostsFromSupabase();}, 300);
+      timer = window.setTimeout(() => {
+        timer = undefined;
+        if (activeFetch.current) { schedule(); return; }
+        void fetchPostsFromSupabase();
+      }, 1000);
     };
-    document.addEventListener('visibilitychange',schedule);
+    const refreshOnReturn = () => {
+      if (Date.now() - lastFeedFetch.current >= 30000) schedule();
+    };
+    document.addEventListener('visibilitychange',refreshOnReturn);
     window.addEventListener('online',schedule);
 
     const channel = supabase.channel('public_posts_realtime');
@@ -239,15 +254,17 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
       });
     }
     channel.subscribe();
-    window.addEventListener('focus', schedule);
+    window.addEventListener('focus', refreshOnReturn);
 
     const versionRef = fetchVersion;
     return () => {
       window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange',schedule);
+      document.removeEventListener('visibilitychange',refreshOnReturn);
       window.removeEventListener('online',schedule);
-      window.removeEventListener('focus', schedule);
+      window.removeEventListener('focus', refreshOnReturn);
       ++versionRef.current;
+      activeFetch.current?.abort();
+      activeFetch.current = null;
       void supabase.removeChannel(channel);
     };
   }, [fetchPostsFromSupabase, isLoading, viewerId]);
