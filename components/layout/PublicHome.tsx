@@ -26,6 +26,10 @@ export default function PublicHome() {
         <Link href="/login?mode=signup" className="rounded-full bg-teal-300 px-5 py-3 font-semibold text-neutral-950">Create an account</Link>
         <Link href="/login" className="rounded-full border border-neutral-500 px-5 py-3 font-medium text-white">Log in</Link>
       </nav>
+      <aside lang="hi" className="mt-8 rounded-2xl border border-teal-800 bg-teal-950/50 px-5 py-4">
+        <p className="font-semibold text-white">कोटा–हाड़ौती की एक फोटो, उसकी कहानी तुम्हारी।</p>
+        <Link href="/kota-photo" className="mt-2 inline-block font-semibold text-teal-300 underline underline-offset-4">कोटा फोटो चैलेंज में शामिल हो →</Link>
+      </aside>
       <section className="mt-12 space-y-5 border-t border-neutral-800 pt-8 leading-relaxed">
         <h2 className="text-2xl font-semibold text-white">What can you do on Photogram?</h2>
         <p><strong className="text-white">Share a photo or a carousel.</strong> Use Create to select an image and preview it before posting. Add a caption that explains what people are seeing. Use photos you took or have permission to share.</p>
