@@ -62,6 +62,8 @@ export default function DirectPage() {
 
   // Fetch real registered profiles (Zero Fake Accounts)
   useEffect(() => {
+    if (!isNewMessageModalOpen || !user?.id) return;
+    const controller = new AbortController();
     const fetchRealContacts = async () => {
       const list: DirectContact[] = [];
 
@@ -71,7 +73,7 @@ export default function DirectPage() {
             .from('profiles')
             .select('id, username, full_name, avatar_url, is_verified').not('id', 'in', QA_IDS)
             .order('created_at', { ascending: false })
-            .limit(50);
+            .limit(50).abortSignal(controller.signal);
           if (data) {
             data.forEach((p: any) => {
               if (p.username) {
@@ -93,11 +95,12 @@ export default function DirectPage() {
         .filter((c) => c.username && c.username.toLowerCase() !== currentLower)
         .filter((v, idx, arr) => arr.findIndex((t) => t.username.toLowerCase() === v.username.toLowerCase()) === idx);
 
-      setRealContacts(unique);
+      if (!controller.signal.aborted) setRealContacts(unique);
     };
 
-    fetchRealContacts();
-  }, [user?.username, isNewMessageModalOpen]);
+    void fetchRealContacts();
+    return () => controller.abort();
+  }, [user?.id, user?.username, isNewMessageModalOpen]);
 
   // Direct Message Navigation: Auto-select/create conversation from URL (?user=... or ?username=...)
   useEffect(() => {
@@ -202,10 +205,13 @@ export default function DirectPage() {
           const myKeys = await getOrCreateDeviceKeyPair(user.id);
           const newHistory: Record<string, Message[]> = {};
 
-          for (const row of data as any[]) {
-            const plainText = await decryptTextMessage(
-              row.encrypted_text, row.iv, myKeys, row.sender_id === user.id
-            );
+          const decrypted: string[] = [];
+          for (let start = 0; start < data.length; start += 16) {
+            if (disposed) return;
+            decrypted.push(...await Promise.all(data.slice(start, start + 16).map(row => decryptTextMessage(row.encrypted_text, row.iv, myKeys, row.sender_id === user.id))));
+          }
+          for (const [index, row] of (data as any[]).entries()) {
+            const plainText = decrypted[index];
 
             const otherUserId = row.sender_id === user.id ? row.receiver_id : row.sender_id;
             const convId = `conv_${otherUserId}`;
@@ -611,6 +617,7 @@ export default function DirectPage() {
                       src={conv.user.avatar_url || '/avatar-default.svg'}
                       alt={conv.user.username}
                       fill
+                      sizes="48px"
                       className="object-cover"
                     />
                   </div>
@@ -740,6 +747,7 @@ export default function DirectPage() {
                             src={msg.media_url}
                             alt="Chat photo"
                             fill
+                            sizes="208px"
                             className="object-cover"
                           />
                         </div>
@@ -879,6 +887,7 @@ export default function DirectPage() {
                             src={contact.avatar_url}
                             alt={contact.username}
                             fill
+                            sizes="44px"
                             className="object-cover"
                           />
                         ) : (
@@ -938,6 +947,7 @@ export default function DirectPage() {
                     src={user?.avatar_url || '/avatar-default.svg'}
                     alt="User"
                     fill
+                    sizes="48px"
                     className="object-cover"
                   />
                 </div>

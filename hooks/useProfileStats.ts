@@ -9,17 +9,18 @@ export function useProfileStats(id?: string) {
   useEffect(() => {
     if (!id || !isSupabaseConfigured()) return;
     let active = true;
+    const controller = new AbortController();
     Promise.all([
-      supabase.from('follows').select('following_id',{head:true,count:'exact'}).eq('following_id',id),
-      supabase.from('follows').select('follower_id',{head:true,count:'exact'}).eq('follower_id',id),
-      supabase.from('posts').select('id,post_media!inner(media_type)',{head:true,count:'exact'}).eq('user_id',id).eq('post_media.media_type','image')
+      supabase.from('follows').select('following_id',{head:true,count:'exact'}).eq('following_id',id).abortSignal(controller.signal),
+      supabase.from('follows').select('follower_id',{head:true,count:'exact'}).eq('follower_id',id).abortSignal(controller.signal),
+      supabase.from('posts').select('id,post_media!inner(media_type)',{head:true,count:'exact'}).eq('user_id',id).eq('post_media.media_type','image').abortSignal(controller.signal)
     ]).then(([a,b,c]) => {
       if (!active) return;
       set(prev => ({id, followers:a.count ?? (prev.id===id ? prev.followers : 0),
         following:b.count ?? (prev.id===id ? prev.following : 0),
         photos:c.count ?? (prev.id===id ? prev.photos : 0)}));
     }).catch(() => {});
-    return () => {active=false;};
+    return () => {active=false;controller.abort();};
   },[id,revision]);
 
   useEffect(() => {
@@ -27,7 +28,7 @@ export function useProfileStats(id?: string) {
     let timer: number | undefined;
     const schedule = () => {
       if (document.hidden || timer !== undefined) return;
-      timer = window.setTimeout(() => { timer=undefined; refreshStats(); },350);
+      timer = window.setTimeout(() => { timer=undefined; refreshStats(); },900);
     };
     const channel = supabase.channel('profile-stats-'+id);
     for (const table of ['follows','posts','post_media']) {

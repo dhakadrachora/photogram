@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { Check, Link as LinkIcon, X } from 'lucide-react';
 import { Profile } from '@/lib/types';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { useAuth } from '@/context/AuthContext';
 import { usePosts } from '@/context/PostsContext';
 
 interface ProfileQrModalProps {
@@ -51,6 +52,7 @@ export function ProfileQrModal({
               src={user?.avatar_url || '/avatar-default.svg'}
               alt={user?.username || 'User'}
               fill
+              sizes="64px"
               className="object-cover"
             />
           </div>
@@ -91,6 +93,7 @@ interface FollowingListModalProps {
   onClose: () => void;
   userId?: string;
   onUnfollowed?: () => void;
+  mode?: 'followers' | 'following';
 }
 
 export function FollowingListModal({
@@ -98,46 +101,63 @@ export function FollowingListModal({
   onClose,
   userId,
   onUnfollowed,
+  mode = 'following',
 }: FollowingListModalProps) {
+  const { user } = useAuth();
   const { toggleFollow } = usePosts();
+  const canUnfollow = mode === 'following' && user?.id === userId;
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [pending, setPending] = useState<string | null>(null);
   const [followingList, setFollowingList] = useState<Array<{ id: string; username: string; full_name: string; avatar_url: string; is_verified?: boolean }>>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!isOpen || !userId || !isSupabaseConfigured()) return;
     let active = true;
+    const controller = new AbortController();
+    setFollowingList([]);
+    setFailed(false);
     setLoading(true);
 
     Promise.resolve(
       supabase
         .from('follows')
-        .select('following_id, profiles!follows_following_id_fkey(id, username, full_name, avatar_url, is_verified)')
-        .eq('follower_id', userId)
+        .select(mode === 'followers' ? 'follower_id, profiles!follows_follower_id_fkey(id, username, full_name, avatar_url, is_verified)' : 'following_id, profiles!follows_following_id_fkey(id, username, full_name, avatar_url, is_verified)')
+        .eq(mode === 'followers' ? 'following_id' : 'follower_id', userId)
+        .abortSignal(controller.signal)
     )
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!active) return;
+        if (error) { setFailed(true); return; }
         const list = (data || [])
           .map((row: any) => (Array.isArray(row.profiles) ? row.profiles[0] : row.profiles))
           .filter(Boolean);
         setFollowingList(list);
       })
+      .catch(() => { if (active) setFailed(true); })
       .finally(() => {
         if (active) setLoading(false);
       });
 
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [isOpen, userId]);
+  }, [isOpen, userId, mode, retry]);
 
   if (!isOpen) return null;
 
   const handleUnfollow = async (target: { id: string; username: string }) => {
-    const ok = await toggleFollow(target);
-    if (ok) {
-      setFollowingList((prev) => prev.filter((item) => item.id !== target.id));
-      onUnfollowed?.();
-    }
+    if (!canUnfollow || pending) return;
+    setPending(target.id);
+    try {
+      const ok = await toggleFollow(target);
+      if (ok) {
+        setFollowingList((prev) => prev.filter((item) => item.id !== target.id));
+        onUnfollowed?.();
+      } else { setFailed(true); }
+    } finally { setPending(null); }
   };
 
   return (
@@ -150,10 +170,10 @@ export function FollowingListModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between pb-3 border-b border-white/10">
-          <h3 className="font-semibold text-sm">Following ({followingList.length})</h3>
+          <h3 className="font-semibold text-sm">{mode === 'followers' ? 'Followers' : 'Following'} ({followingList.length})</h3>
           <button
             onClick={onClose}
-            aria-label="Close following list"
+            aria-label="Close people list"
             className="p-1 rounded-full text-neutral-400 hover:text-white cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -162,9 +182,11 @@ export function FollowingListModal({
         <div className="py-3">
           {loading ? (
             <div className="py-6 text-center text-neutral-400 text-xs">Loading...</div>
+          ) : failed ? (
+            <div className="py-5 text-center text-xs" role="status">Could not load or update the list. <button className="text-sky-300 underline" onClick={() => setRetry(n => n + 1)}>Retry</button></div>
           ) : followingList.length === 0 ? (
             <div className="py-6 text-center text-neutral-400 text-xs">
-              <p>You aren&apos;t following anyone yet. Discover creators from the home feed or search!</p>
+              <p>{mode === 'followers' ? 'No followers yet.' : 'No following accounts yet.'}</p>
             </div>
           ) : (
             <div className="space-y-3 max-h-60 overflow-y-auto no-scrollbar">
@@ -177,7 +199,7 @@ export function FollowingListModal({
                   >
                     <div className="relative w-9 h-9 rounded-full bg-neutral-800 overflow-hidden flex items-center justify-center text-xs font-semibold text-white uppercase ring-1 ring-neutral-700 shrink-0">
                       {person.avatar_url ? (
-                        <Image src={person.avatar_url} alt={person.username} fill className="object-cover" />
+                        <Image src={person.avatar_url} alt={person.username} fill sizes="36px" className="object-cover" />
                       ) : (
                         person.username[0]?.toUpperCase() || 'U'
                       )}
@@ -187,12 +209,13 @@ export function FollowingListModal({
                       <p className="text-[10px] text-neutral-400 truncate">{person.full_name}</p>
                     </div>
                   </Link>
-                  <button
+                  {canUnfollow && <button
+                    disabled={pending !== null}
                     onClick={() => handleUnfollow(person)}
                     className="text-xs font-semibold px-2.5 py-1 bg-neutral-700 hover:bg-neutral-600 text-white rounded-lg cursor-pointer shrink-0"
                   >
-                    Unfollow
-                  </button>
+                    {pending === person.id ? 'Updating…' : 'Unfollow'}
+                  </button>}
                 </div>
               ))}
             </div>

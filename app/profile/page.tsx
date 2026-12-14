@@ -37,7 +37,7 @@ export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState<'posts' | 'saved'>('posts');
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [isFollowingModalOpen, setIsFollowingModalOpen] = useState(false);
+  const [peopleMode, setPeopleMode] = useState<'followers' | 'following' | null>(null);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [isUploadingDp, setIsUploadingDp] = useState(false);
@@ -213,15 +213,13 @@ export default function ProfilePage() {
               <span className="font-semibold text-white">{photoCount ?? userPosts.length}</span>{' '}
               <span className="text-neutral-400 text-xs">posts</span>
             </div>
-            <div>
-              <span className="font-semibold text-white">
-                {liveFollowersCount.toLocaleString()}
-              </span>{' '}
+            <button type="button" onClick={() => setPeopleMode('followers')} className="hover:opacity-80 cursor-pointer">
+              <span className="font-semibold text-white">{liveFollowersCount.toLocaleString()}</span>{' '}
               <span className="text-neutral-400 text-xs">followers</span>
-            </div>
+            </button>
             <button
               type="button"
-              onClick={() => setIsFollowingModalOpen(true)}
+              onClick={() => setPeopleMode('following')}
               className="hover:opacity-80 cursor-pointer"
             >
               <span className="font-semibold text-white">
@@ -294,6 +292,7 @@ export default function ProfilePage() {
                 src={post.media[0]?.media_url || '/avatar-default.svg'}
                 alt="Post"
                 fill
+                sizes="(max-width: 768px) 33vw, 290px"
                 className="object-cover transition-transform duration-300 group-hover:scale-105"
               />
 
@@ -359,8 +358,9 @@ export default function ProfilePage() {
       {/* Following Modal */}
       <FeatureErrorBoundary name="Following List">
         <FollowingListModal
-          isOpen={isFollowingModalOpen}
-          onClose={() => setIsFollowingModalOpen(false)}
+          isOpen={peopleMode !== null}
+          mode={peopleMode ?? 'following'}
+          onClose={() => setPeopleMode(null)}
           userId={user?.id}
           onUnfollowed={refreshStats}
         />

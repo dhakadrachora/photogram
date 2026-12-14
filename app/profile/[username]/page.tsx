@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { MorePhotos } from '@/components/MorePhotos';
 import { useProfileStats } from '@/hooks/useProfileStats';
 import { usePosts } from '@/context/PostsContext';
+import { FollowingListModal } from '@/components/profile/ProfileModals';
 import { EditProfileModal } from '@/components/modals/EditProfileModal';
 import { CreateModal } from '@/components/modals/CreateModal';
 import Link from 'next/link';
@@ -50,6 +51,9 @@ export default function UserProfilePage() {
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
   const isFollowing = profileData ? followsProfile(profileData) : false;
   const [followError, setFollowError] = useState(false);
+  const [peopleMode, setPeopleMode] = useState<'followers' | 'following' | null>(null);
+  const latestPosts = useRef(posts);
+  useEffect(() => { latestPosts.current = posts; }, [posts]);
   const [activeTab, setActiveTab] = useState<'posts' | 'saved'>('posts');
 
   const { liveFollowersCount, liveFollowingCount, photoCount, refreshStats } = useProfileStats(profileData?.id);
@@ -61,6 +65,8 @@ export default function UserProfilePage() {
   // Fetch target profile from Supabase or localStorage
   useEffect(() => {
     let isMounted = true;
+    const controller = new AbortController();
+    setPeopleMode(null);
     setIsLoadingProfile(true);
 
     const resolveProfile = async () => {
@@ -78,8 +84,9 @@ export default function UserProfilePage() {
         try {
           const { data, error } = await supabase
             .from('profiles')
-            .select('*')
+            .select('id,username,full_name,avatar_url,bio,website,is_verified')
             .filter('username', ...exactUsernameFilter(targetUsername))
+            .abortSignal(controller.signal)
             .maybeSingle();
 
           if (!error && data && isMounted) {
@@ -106,7 +113,7 @@ export default function UserProfilePage() {
       }
 
       // 3. Check if any post matches this username
-      const matchingPost = posts.find(
+      const matchingPost = latestPosts.current.find(
         (p) => p.user?.username?.toLowerCase() === targetUsername
       );
       if (matchingPost && isMounted) {
@@ -124,8 +131,9 @@ export default function UserProfilePage() {
     resolveProfile();
     return () => {
       isMounted = false;
+      controller.abort();
     };
-  }, [targetUsername, currentUser, posts]);
+  }, [targetUsername, currentUser]);
 
   const handleToggleFollow = async () => {
     if (!currentUser || !profileData) return;
@@ -281,18 +289,14 @@ export default function UserProfilePage() {
               <strong className="font-semibold text-white">{photoCount ?? targetPosts.length}</strong>{' '}
               <span className="text-neutral-400">posts</span>
             </span>
-            <span>
-              <strong className="font-semibold text-white">
-                {liveFollowersCount}
-              </strong>{' '}
+            <button type="button" onClick={() => setPeopleMode('followers')} className="hover:opacity-80 cursor-pointer">
+              <strong className="font-semibold text-white">{liveFollowersCount}</strong>{' '}
               <span className="text-neutral-400">followers</span>
-            </span>
-            <span>
-              <strong className="font-semibold text-white">
-                {liveFollowingCount}
-              </strong>{' '}
+            </button>
+            <button type="button" onClick={() => setPeopleMode('following')} className="hover:opacity-80 cursor-pointer">
+              <strong className="font-semibold text-white">{liveFollowingCount}</strong>{' '}
               <span className="text-neutral-400">following</span>
-            </span>
+            </button>
           </div>
 
           {/* Bio & Links */}
@@ -377,11 +381,9 @@ export default function UserProfilePage() {
                   className="relative aspect-square group cursor-pointer overflow-hidden bg-neutral-900 rounded-sm md:rounded-lg"
                 >
                     <Image
-                      src={firstMedia?.media_url || ''}
+                      src={firstMedia?.media_url || '/avatar-default.svg'}
                       alt={post.caption || 'Post'}
                       fill
-                      priority
-                      loading="eager"
                       sizes="(max-width: 768px) 33vw, 290px"
                       className="object-cover transition-transform duration-300 group-hover:scale-105"
                     />
@@ -426,9 +428,10 @@ export default function UserProfilePage() {
             {/* Media side */}
             <div className="relative w-full md:w-3/5 bg-black aspect-square md:aspect-auto flex items-center justify-center">
                 <Image
-                  src={selectedPost.media?.[0]?.media_url || ''}
+                  src={selectedPost.media?.[0]?.media_url || '/avatar-default.svg'}
                   alt={selectedPost.caption}
                   fill
+                  sizes="(max-width: 768px) 100vw, 60vw"
                   className="object-contain"
                 />
             </div>
@@ -442,6 +445,7 @@ export default function UserProfilePage() {
                       src={selectedPost.user?.avatar_url || profileData.avatar_url}
                       alt={selectedPost.user?.username || profileData.username}
                       fill
+                      sizes="32px"
                       className="object-cover"
                     />
                   </div>
@@ -480,6 +484,8 @@ export default function UserProfilePage() {
           </div>
         </div>
       )}
+
+      {peopleMode && <FollowingListModal isOpen mode={peopleMode} userId={profileData.id} onClose={() => setPeopleMode(null)} onUnfollowed={refreshStats} />}
 
       {/* Edit Profile Modal for Owner */}
       {isOwner && isEditModalOpen && (
