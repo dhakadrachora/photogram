@@ -68,6 +68,7 @@ export default function AboutPage() {
           <h2 className="text-base font-semibold text-white">Can I use Photogram instead of Instagram?</h2>
           <p>Photogram is a separate photo-sharing community. It does not connect to an Instagram account or transfer its followers. If you are deciding whether a photo-focused browser app is right for you, read our <Link href="/instagram-alternative" className="text-sky-700 underline">Instagram alternative guide</Link> before creating your account.</p>
         </section>
+        <section className="space-y-2 text-sm"><h2 className="text-base font-semibold text-neutral-900">Do members have admin privileges?</h2><p>Photogram has no member-facing admin dashboard. Members manage their own profiles and posts; a verified badge is not an admin role. Hosting, database security and service maintenance are separate from ordinary membership.</p></section>
         <nav className="flex flex-wrap gap-4" aria-label="About Photogram">
           <Link href="/help" className="text-teal-300 underline">Photo and account help</Link>
           <Link href="/privacy" className="text-teal-300 underline">Privacy Policy</Link>

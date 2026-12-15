@@ -514,6 +514,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { success: false, error: 'User is not logged in' };
     }
 
+    // Never accept identity or verification changes through a member profile update.
+    const editable = ['username', 'full_name', 'avatar_url', 'bio', 'website', 'posts_count'] as const;
+    updated = Object.fromEntries(editable.filter(key => updated[key] !== undefined).map(key => [key, updated[key]])) as Partial<Profile>;
+    if (!Object.keys(updated).length) return { success: false, error: 'No editable profile fields supplied.' };
+
     if (updated.username !== undefined) {
       const cleanNewUser = updated.username.toLowerCase().trim();
       if (!cleanNewUser || cleanNewUser !== user.username.toLowerCase()) {

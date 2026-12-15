@@ -34,11 +34,7 @@ export function PostCard({ post, priority = false }: PostCardProps) {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const isAuthor =
-    (Boolean(user?.username) &&
-      Boolean(post.user?.username) &&
-      user!.username.toLowerCase() === post.user.username.toLowerCase()) ||
-    (Boolean(user?.id) && Boolean(post.user_id) && user!.id === post.user_id);
+  const isAuthor = Boolean(user?.id && post.user_id && user.id === post.user_id);
 
   const handleMediaDoubleTap = () => {
     const now = Date.now();
@@ -264,13 +260,14 @@ export function PostCard({ post, priority = false }: PostCardProps) {
                   <>
                     <button
                       onClick={() => {
-                        setNotice('Post reported to moderators.');
+                        setNotice('No report was submitted. Opening the safety guide.');
+                        window.open('/help#safety', '_blank', 'noopener,noreferrer');
                         setIsMenuOpen(false);
                         setTimeout(() => setNotice(null), 3000);
                       }}
                       className="w-full py-3.5 text-xs font-bold text-red-500 hover:bg-neutral-800 transition-colors cursor-pointer"
                     >
-                      Report
+                      Reporting help
                     </button>
                     <button
                       onClick={() => {
