@@ -3,7 +3,7 @@
 // Fully Compliant with PWABuilder Offline, Sync & Push Standards
 // ============================================================
 
-const CACHE_NAME = 'photogram-pwa-v10';
+const CACHE_NAME = 'photogram-pwa-v11';
 const OFFLINE_URL = '/offline.html';
 
 // Public assets used by the offline fallback
@@ -146,7 +146,8 @@ self.addEventListener('push', (event) => {
 // 7. NOTIFICATION CLICK
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = event.notification.data?.url || '/';
+  let targetUrl = new URL('/', self.location.origin).href;
+  try { const candidate = new URL(event.notification.data?.url || '/', self.location.origin); if (candidate.origin === self.location.origin) targetUrl = candidate.href; } catch {}
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window' }).then((windowClients) => {

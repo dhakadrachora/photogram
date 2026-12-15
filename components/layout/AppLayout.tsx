@@ -11,6 +11,7 @@ const CreateModal = dynamic(() => import('@/components/modals/CreateModal').then
 import { NotificationsModal } from '@/components/modals/NotificationsModal';
 const SearchDrawer = dynamic(() => import('@/components/modals/SearchDrawer').then(m => m.SearchDrawer));
 import PublicHome from './PublicHome';
+import AnnouncementAlerts from './AnnouncementAlerts';
 import { FeatureErrorBoundary } from '@/components/common/FeatureErrorBoundary';
 
 interface AppLayoutProps {
@@ -26,6 +27,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const isPublicPage =
     isAuthPage ||
     pathname === '/help' ||
+    pathname === '/announcements' ||
     pathname === '/kota-photo' ||
     pathname === '/instagram-alternative' ||
     pathname === '/invite' ||
@@ -111,6 +113,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 
       {/* Main Content Area */}
       <main className="pg-main md:pl-18 xl:pl-60">
+        {user && pathname !== '/announcements' && <AnnouncementAlerts /> }
         <FeatureErrorBoundary name="Page Content">
           {children}
         </FeatureErrorBoundary>

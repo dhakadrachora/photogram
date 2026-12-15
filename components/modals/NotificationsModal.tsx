@@ -120,6 +120,7 @@ export function NotificationsModal({ isOpen, onClose, onUnread }: NotificationsM
           </button>
         </div>
 
+        <Link href="/announcements" onClick={onClose} className="block border-b border-white/10 px-5 py-3 text-sm font-semibold text-sky-400">Official announcements &amp; app updates →</Link>
         {failed && <p role="status" className="p-3 text-sm">Some activity could not load. Retrying…</p>}
         {busy ? <p role="status" className="p-5">Loading activity…</p> : notifications.length > 0 ? (
           <div className="flex-1 overflow-y-auto divide-y divide-white/5 p-2">

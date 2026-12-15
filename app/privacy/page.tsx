@@ -34,6 +34,10 @@ export default function PrivacyPage() {
       </section>
 
       <section className="space-y-2">
+        <h2 className="text-xl font-semibold">Announcement alerts</h2>
+        <p>Optional device notifications require your browser permission. Photogram checks for official announcements while the app is open and stores the last viewed and notified notice identifiers on your device. You can revoke notification permission in browser or device settings.</p>
+      </section>
+      <section className="space-y-2">
         <h2 className="text-xl font-semibold">Storage and retention</h2>
         <p>Account, profile and activity records support the service. Removing a post changes what appears on Photogram. Media stored by a delivery provider, backup copies and content copied by other users can have different retention periods.</p>
         <p>Signing out ends access in the current browser session. Clearing local browser storage may remove your device’s messaging keys.</p>
