@@ -35,6 +35,11 @@ function LoginFormContent() {
     return () => controller.abort();
   }, []);
   async function continueGoogle() {
+    if (!acceptedRules) {
+      setError('Please agree to the Terms and Community Rules and acknowledge the Privacy Policy before continuing with Google.');
+      return;
+    }
+    setError(null);
     setLoading(true);
     try {
       const {error} = await supabase.auth.signInWithOAuth({
@@ -97,7 +102,11 @@ function LoginFormContent() {
 
   // States
   const [loading, setLoading] = useState(false);
-  const googleButton = googleReady ? <button type="button" disabled={loading} onClick={continueGoogle}
+  const policyAgreement = <label className="my-3 flex min-h-11 w-full items-start gap-3 rounded-lg border border-neutral-300 bg-white p-3 text-left text-sm leading-relaxed text-neutral-800">
+    <input type="checkbox" checked={acceptedRules} onChange={event => setAcceptedRules(event.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-sky-700" />
+    <span>I agree to the <Link href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-700 underline">Terms and Community Rules</Link> and acknowledge the <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-700 underline">Privacy Policy</Link>.</span>
+  </label>;
+  const googleButton = googleReady ? <button type="button" disabled={loading || !acceptedRules} onClick={continueGoogle}
     className="my-3 w-full rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 hover:bg-neutral-50">Continue with Google</button> : null;
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -146,6 +155,7 @@ function LoginFormContent() {
     setError(null);
     setSuccessMsg(null);
     setResetSent(false);
+    setAcceptedRules(false);
     setIdentifier('');
     setPassword('');
     setUsername('');
@@ -197,8 +207,8 @@ function LoginFormContent() {
       setError('Please provide a valid email address.');
       return;
     }
-    if (!password || password.length < 6) {
-      setError('Password must be at least 6 characters long.');
+    if (!password || password.length < 12) {
+      setError('Password must be at least 12 characters long.');
       return;
     }
     if (!cleanUsername || cleanUsername.length < 3) {
@@ -213,7 +223,7 @@ function LoginFormContent() {
 
     setLoading(true);
     try {
-      const res = await signup(identifier, password, cleanUsername, fullName || cleanUsername);
+      const res = await signup(identifier, password, cleanUsername, fullName || cleanUsername, acceptedRules);
       if (res.success) {
         if (res.requiresVerification) {
           setSuccessMsg(res.message || `Account created! Please check your email to confirm, then log in.`);
@@ -275,8 +285,8 @@ function LoginFormContent() {
       setError('Open the password reset link from your email first.');
       return;
     }
-    if (!newPassword || newPassword.length < 6) {
-      setError('New password must be at least 6 characters.');
+    if (!newPassword || newPassword.length < 12) {
+      setError('New password must be at least 12 characters.');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -332,6 +342,7 @@ function LoginFormContent() {
                     </h1>
                   </div>
 
+                  {googleReady && policyAgreement}
                   {googleButton}
                   {/* Feedback Messages */}
                   {error && (
@@ -427,6 +438,7 @@ function LoginFormContent() {
                   <p className="text-sm font-semibold text-neutral-400 text-center mb-4 leading-snug">
                     Sign up to see photos from your friends.
                   </p>
+                  {policyAgreement}
                   {googleButton}
 
                   {error && (
@@ -532,20 +544,15 @@ function LoginFormContent() {
                       </p>
                     )}
 
-                    <label className="flex items-start gap-2 text-xs leading-relaxed text-neutral-600">
-                      <input type="checkbox" required checked={acceptedRules} onChange={(event) => setAcceptedRules(event.target.checked)} className="mt-0.5 size-4 shrink-0 accent-sky-700" />
-                      <span>I agree to the <Link href="/terms" className="text-sky-400 underline">Terms and Community Rules</Link>{' '}
-                      and acknowledge the <Link href="/privacy" className="text-sky-400 underline">Privacy Policy</Link>.</span>
-                    </label>
-
                     {/* Submit Button */}
                     <button
                       type="submit"
                       disabled={
                         loading ||
+                        !acceptedRules ||
                         !identifier.trim() ||
                         !password ||
-                        password.length < 6 ||
+                        password.length < 12 ||
                         !username.trim() ||
                         usernameStatus.available === false
                       }
@@ -649,7 +656,7 @@ function LoginFormContent() {
 
                       <button
                         type="submit"
-                        disabled={loading || !newPassword || newPassword !== confirmPassword || newPassword.length < 6}
+                        disabled={loading || !newPassword || newPassword !== confirmPassword || newPassword.length < 12}
                         className="w-full py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-90 disabled:opacity-40 text-white text-xs font-bold rounded-lg transition-all"
                       >
                         {loading ? 'Updating Password...' : 'Save Password & Log in'}

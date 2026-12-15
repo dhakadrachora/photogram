@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { Profile } from '@/lib/types';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { safeProfileWebsite } from '@/lib/safeProfileWebsite';
 import { exactUsernameFilter } from '@/lib/username';
 
 const RESERVED_USERNAMES = [
@@ -34,7 +35,7 @@ interface AuthContextType {
   sessionError: boolean;
   retrySession: () => void;
   login: (identifier: string, pass: string) => Promise<AuthResult>;
-  signup: (identifier: string, pass: string, username: string, name: string) => Promise<AuthResult>;
+  signup: (identifier: string, pass: string, username: string, name: string, acceptedRules: boolean) => Promise<AuthResult>;
   logout: () => Promise<void>;
   resetPassword: (emailOrUsername: string) => Promise<AuthResult>;
   updatePassword: (newPassword: string) => Promise<AuthResult>;
@@ -80,11 +81,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSessionAttempt((attempt) => attempt + 1);
   }, []);
 
-  const setSessionCookie = (profile: Profile, email?: string) => {
+  // A non-authorizing presentation hint only. Never store identity or email here.
+  const setSessionCookie = () => {
     if (typeof document !== 'undefined') {
-      document.cookie = `photogram_session=${encodeURIComponent(
-        JSON.stringify({ id: profile.id, email: email || '', username: profile.username })
-      )}; path=/; max-age=2592000; SameSite=Lax`;
+      document.cookie = 'photogram_session=1; path=/; max-age=2592000; SameSite=Lax; Secure';
     }
   };
 
@@ -114,7 +114,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         if (isCurrent()) {
           setUser(prof);
-          setSessionCookie(prof, authUser.email || prof.email || undefined);
+          setSessionCookie();
         }
         return prof;
       }
@@ -167,7 +167,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const prof = upserted as Profile;
         if (isCurrent()) {
           setUser(prof);
-          setSessionCookie(prof, authUser.email || undefined);
+          setSessionCookie();
         }
         return prof;
       }
@@ -303,8 +303,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     emailInput: string,
     pass: string,
     rawUsername: string,
-    name: string
+    name: string,
+    acceptedRules: boolean
   ): Promise<AuthResult> => {
+    if (!acceptedRules) return { success: false, error: 'Accept the Terms and Community Rules and acknowledge the Privacy Policy first.' };
+    if (pass.length < 12) return { success: false, error: 'Use a password of at least 12 characters.' };
     if (!isSupabaseConfigured()) {
       return { success: false, error: 'Database connection is not configured.' };
     }
@@ -336,6 +339,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             username: cleanUsername,
             full_name: name.trim() || cleanUsername,
             avatar_url: chosenAvatar,
+            policy_version: '2026-12',
+            policy_accepted_at: new Date().toISOString(),
           },
         },
       });
@@ -489,6 +494,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // 6. Update Password (Real Supabase Auth)
   const updatePassword = async (newPassword: string): Promise<AuthResult> => {
+    if (newPassword.length < 12) return { success: false, error: 'Use a password of at least 12 characters.' };
     if (!isSupabaseConfigured()) {
       return { success: false, error: 'Database connection is not configured.' };
     }
@@ -519,6 +525,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     updated = Object.fromEntries(editable.filter(key => updated[key] !== undefined).map(key => [key, updated[key]])) as Partial<Profile>;
     if (!Object.keys(updated).length) return { success: false, error: 'No editable profile fields supplied.' };
 
+    if (updated.website !== undefined) {
+      const value = updated.website.trim();
+      const safe = safeProfileWebsite(value);
+      if (value && !safe) return { success: false, error: 'Enter a valid HTTP or HTTPS website URL.' };
+      updated = { ...updated, website: safe || '' };
+    }
     if (updated.username !== undefined) {
       const cleanNewUser = updated.username.toLowerCase().trim();
       if (!cleanNewUser || cleanNewUser !== user.username.toLowerCase()) {
@@ -548,7 +560,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!sbData) return { success: false, error: 'The profile changes were not saved. Please try again.' };
       const newProfile = sbData as Profile;
       setUser(newProfile);
-      setSessionCookie(newProfile);
+      setSessionCookie();
       return { success: true };
     } catch (err: any) {
       return { success: false, error: err?.message || 'Failed to update profile.' };

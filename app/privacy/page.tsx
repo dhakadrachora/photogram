@@ -29,6 +29,7 @@ export default function PrivacyPage() {
 
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">Service providers and device storage</h2>
+        <p>For new email sign-ups, Photogram records the policy version and the time of agreement supplied by the app. This record is account metadata, not a security permission.</p>
         <p>Photogram uses service providers to deliver the website, authenticate accounts, store data and deliver images. This includes Supabase for authentication and application data, Vercel for web hosting, and Cloudinary or Supabase Storage for image delivery. Your browser may store session data, device messaging keys, preferences and cached app files.</p>
       </section>
 

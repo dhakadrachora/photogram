@@ -81,8 +81,8 @@ export default function SettingsPage() {
     setPassError(null);
     setPassSuccess(false);
 
-    if (newPass.length < 6) {
-      setPassError('Password must be at least 6 characters.');
+    if (newPass.length < 12) {
+      setPassError('Password must be at least 12 characters.');
       return;
     }
     if (newPass !== confirmPass) {
@@ -329,7 +329,7 @@ export default function SettingsPage() {
                   <label className="block text-xs font-semibold text-neutral-300 mb-1.5">New Password</label>
                   <input
                     type="password"
-                    placeholder="At least 6 characters"
+                    placeholder="At least 12 characters"
                     value={newPass}
                     onChange={(e) => setNewPass(e.target.value)}
                     className="w-full bg-neutral-900 border border-neutral-800 text-xs text-white px-3.5 py-2.5 rounded-xl outline-none focus:border-neutral-600"

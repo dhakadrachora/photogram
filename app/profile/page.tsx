@@ -1,4 +1,5 @@
 'use client';
+import { safeProfileWebsite } from '@/lib/safeProfileWebsite';
 
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import React, { useState, useRef, useEffect } from 'react';
@@ -244,11 +245,11 @@ export default function ProfilePage() {
             ) : (
               <p className="text-neutral-500 italic text-[11px]">No bio yet. Tap Edit profile to add one.</p>
             )}
-            {user?.website && (
+            {user?.website && safeProfileWebsite(user.website) && (
               <a
-                href={user.website}
+                href={safeProfileWebsite(user.website) || undefined}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="flex items-center gap-1 text-[#0095f6] hover:underline font-medium pt-0.5"
               >
                 <LinkIcon className="w-3.5 h-3.5" />

@@ -1,4 +1,5 @@
 'use client';
+import { safeProfileWebsite } from '@/lib/safeProfileWebsite';
 
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import React, { useState, useRef, useEffect } from 'react';
@@ -307,15 +308,11 @@ export default function UserProfilePage() {
                 <FormattedText text={profileData.bio} />
               </p>
             )}
-            {profileData.website && (
+            {profileData.website && safeProfileWebsite(profileData.website) && (
               <a
-                href={
-                  profileData.website.startsWith('http')
-                    ? profileData.website
-                    : `https://${profileData.website}`
-                }
+                href={safeProfileWebsite(profileData.website) || undefined}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="text-[#0095f6] hover:underline font-semibold flex items-center gap-1"
               >
                 <LinkIcon className="w-3 h-3" />
