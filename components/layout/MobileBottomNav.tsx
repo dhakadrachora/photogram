@@ -27,10 +27,10 @@ export function MobileBottomNav({ onOpenCreate }: MobileBottomNavProps) {
       </Link>
 
       {/* 2. Explore */}
-      <Link href="/explore" aria-label="Explore" aria-current={(pathname === '/explore' || pathname === '/demo') ? 'page' : undefined} className="p-2 text-white dark:text-white light:text-black">
+      <Link href="/explore" aria-label="Explore" aria-current={pathname === '/explore' ? 'page' : undefined} className="p-2 text-white dark:text-white light:text-black">
         <Compass
           className={`w-6 h-6 ${
-            (pathname === '/explore' || pathname === '/demo') ? 'stroke-[2.8]' : 'stroke-[1.8] opacity-70'
+            pathname === '/explore' ? 'stroke-[2.8]' : 'stroke-[1.8] opacity-70'
           }`}
         />
       </Link>

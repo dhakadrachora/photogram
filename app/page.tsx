@@ -1,6 +1,5 @@
 'use client';
 
-import { DEMO_ENABLED } from '@/lib/demo-mode';
 import { InstallApp } from '@/components/AppUpdates';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -66,7 +65,6 @@ export default function HomePage() {
         <Link href="/world" className="flex items-center justify-between rounded-2xl border border-teal-400/20 bg-teal-400/5 px-4 py-3 text-teal-200"><strong>World Chat</strong><span className="text-xs">Join the conversation →</span></Link>
         <Link href="/invite" className="mx-3 mt-3 flex items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 sm:mx-0"><span><strong>Bring your friends to Photogram</strong><span className="block text-xs text-sky-800">Share an invitation and build your own photo community.</span></span><span className="shrink-0 font-semibold">Invite →</span></Link>
         <InstallApp />
-        {DEMO_ENABLED && <Link href="/demo" className="mx-3 mb-3 flex items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-900 sm:mx-0"><span><strong>Demo Gallery</strong><span className="block text-xs">100 fictional profiles · 200 sample posts</span></span><span className="shrink-0 font-semibold">Open →</span></Link>}
         <FeatureErrorBoundary name="People"><SuggestionsSidebar placement="mobile" /></FeatureErrorBoundary>
 
         <div className="pg-feed-tabs my-4 flex gap-2 border-b border-neutral-200 px-3 pb-3 sm:px-0" role="group" aria-label="Choose feed">

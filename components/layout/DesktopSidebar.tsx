@@ -11,7 +11,6 @@ import {
   PlusSquare,
   Menu,
 } from 'lucide-react';
-import { DEMO_ENABLED } from '@/lib/demo-mode';
 import { useAuth } from '@/context/AuthContext';
 import { SidebarBrand } from './SidebarBrand';
 import { SidebarItem } from './SidebarItem';
@@ -43,7 +42,6 @@ export function DesktopSidebar({
           <SidebarItem label="Search" action={onOpenSearch} icon={Search} />
           <SidebarItem label="World Chat" href="/world" icon={Globe2} isActive={pathname === '/world'} />
           <SidebarItem label="Explore" href="/explore" icon={Compass} isActive={pathname === '/explore'} />
-          {DEMO_ENABLED && <SidebarItem label="Demo Gallery" href="/demo" icon={Compass} isActive={pathname === '/demo'} />}
           <SidebarItem
             label="Messages"
             href="/direct"

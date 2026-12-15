@@ -11,7 +11,6 @@ const CreateModal = dynamic(() => import('@/components/modals/CreateModal').then
 import { NotificationsModal } from '@/components/modals/NotificationsModal';
 const SearchDrawer = dynamic(() => import('@/components/modals/SearchDrawer').then(m => m.SearchDrawer));
 import PublicHome from './PublicHome';
-import { DEMO_ENABLED } from '@/lib/demo-mode';
 import { FeatureErrorBoundary } from '@/components/common/FeatureErrorBoundary';
 
 interface AppLayoutProps {
@@ -30,7 +29,6 @@ export function AppLayout({ children }: AppLayoutProps) {
     pathname === '/kota-photo' ||
     pathname === '/instagram-alternative' ||
     pathname === '/invite' ||
-    (DEMO_ENABLED && pathname === '/demo') ||
     pathname.startsWith('/about') ||
     pathname.startsWith('/privacy') ||
     pathname.startsWith('/terms');

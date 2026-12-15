@@ -1,6 +1,5 @@
 import { PublicFaq } from '@/components/layout/PublicFaq';
 import Link from 'next/link';
-import { DEMO_ENABLED } from '@/lib/demo-mode';
 
 const organization = { '@type': 'Organization', '@id': 'https://photogramweb.online/#organization', name: 'Photogram', url: 'https://photogramweb.online/', logo: 'https://photogramweb.online/icon-512.png' };
 const homepage = {
@@ -27,7 +26,6 @@ export default function PublicHome() {
       <nav aria-label="Get started" className="mt-7 flex flex-wrap gap-3">
         <Link href="/login?mode=signup" className="rounded-full bg-sky-700 px-5 py-3 font-semibold text-white">Create an account</Link>
         <Link href="/login" className="rounded-full border border-neutral-500 px-5 py-3 font-medium text-neutral-900">Log in</Link>
-        {DEMO_ENABLED && <Link href="/demo" className="rounded-full border border-indigo-700 px-5 py-3 font-medium text-indigo-900">Try the fictional demo</Link>}
       </nav>
       <p className="mt-4 text-sm"><Link href="/invite" className="font-semibold text-sky-700 underline">Invite a friend to Photogram</Link></p>
       <aside lang="hi" className="mt-8 rounded-2xl border border-sky-200 bg-sky-50 px-5 py-4">
