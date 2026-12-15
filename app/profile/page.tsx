@@ -50,8 +50,7 @@ export default function ProfilePage() {
   // Filter ONLY posts that belong to the current logged-in user
   const userPosts = posts.filter(
     (p) =>
-      p.user_id === user?.id ||
-      (user?.username && p.user?.username?.toLowerCase() === user?.username?.toLowerCase())
+      Boolean(user?.id && p.user_id === user.id)
   );
 
   const displayedPosts = activeTab === 'saved' ? savedPosts : userPosts;

@@ -3,7 +3,9 @@ import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import { SuggestionsSidebar } from '@/components/feed/SuggestionsSidebar';
 import { usePeopleSearch } from '@/hooks/usePeopleSearch';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { discoverHashtags, discoverCreators, captionHasTag } from '@/lib/communityDiscovery';
 import { MorePhotos } from '@/components/MorePhotos';
 import { usePosts } from '@/context/PostsContext';
 import { recentPopularPosts } from '@/lib/popularPosts';
@@ -28,24 +30,28 @@ const EXPLORE_TAGS = [
 ];
 
 export default function ExplorePage() {
+  return <Suspense fallback={<p role="status" className="p-5 text-sm text-neutral-600">Loading Explore…</p>}><ExploreContent /></Suspense>;
+}
+
+function ExploreContent() {
   const { isLoadingPosts, hasMorePosts, posts } = usePosts();
-  const [searchQuery, setSearchQuery] = useState('');
+  const params = useSearchParams();
+  const urlQuery = params.get('q') || '';
+  const [searchQuery, setSearchQuery] = useState(urlQuery);
+  const [exactTag, setExactTag] = useState(urlQuery.startsWith('#'));
   const [activeTag, setActiveTag] = useState('For you');
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
   const selectedPost = posts.find(post => post.id === selectedPostId);
 
   const {people:matchedCreators,pending,failed}=usePeopleSearch(searchQuery);
 
-  // Read URL query parameter (?q=hashtag or username) on mount
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const q = params.get('q');
-      if (q) {
-        setSearchQuery(q);
-      }
-    }
-  }, []);
+    setSearchQuery(urlQuery);
+    setExactTag(urlQuery.startsWith('#'));
+    setActiveTag('For you');
+  }, [urlQuery]);
+  const hashtags = useMemo(() => discoverHashtags(posts), [posts]);
+  const creators = useMemo(() => discoverCreators(posts), [posts]);
 
   // 100% Real Community Posts - Zero Mock Photos
   const combinedPhotos = (activeTag === 'Popular' ? recentPopularPosts(posts) : posts).flatMap((p) =>
@@ -69,7 +75,8 @@ export default function ExplorePage() {
     }
 
     if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase().replace(/^#/, '').replace(/^@/, '');
+    if (exactTag || searchQuery.trim().startsWith('#')) return captionHasTag(item.caption, searchQuery.trim());
+    const q = searchQuery.trim().toLowerCase().replace(/^@/, '');
     return (
       item.author.toLowerCase().includes(q) ||
       item.caption.toLowerCase().includes(q)
@@ -85,12 +92,12 @@ export default function ExplorePage() {
           type="text"
           placeholder="Search by name, @username or #hashtag"
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          onChange={(e) => { setSearchQuery(e.target.value); setExactTag(e.target.value.startsWith('#')); setActiveTag('For you'); }}
           className="w-full bg-neutral-900 border border-neutral-800 text-white text-xs pl-10 pr-9 py-2.5 rounded-xl outline-none focus:border-neutral-600 transition-colors"
         />
         {searchQuery && (
           <button
-            onClick={() => setSearchQuery('')}
+            onClick={() => { setSearchQuery(''); setExactTag(false); setActiveTag('For you'); }}
             className="absolute right-5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white"
           >
             <X className="w-4 h-4" />
@@ -99,7 +106,12 @@ export default function ExplorePage() {
       </div>
 
       {!searchQuery.trim() && <SuggestionsSidebar placement="explore" />}
-      {searchQuery.trim() && <p role="status" className="text-xs text-neutral-400 mb-2">{pending?'Searching people…':failed?'Search unavailable. Try again.':!matchedCreators.length?'No matching people.':''}</p>}
+      {!searchQuery.trim() && <section className="mx-2 mb-4 space-y-3 rounded-xl border border-neutral-200 bg-white p-4 text-neutral-900">
+        <div><h2 className="font-semibold">Community discovery</h2><p className="text-xs text-neutral-600">From loaded photos published in the last 7 days, not site-wide rankings.</p></div>
+        <div><h3 className="text-sm font-semibold">Active hashtags</h3>{hashtags.length ? <div className="mt-2 flex flex-wrap gap-2">{hashtags.map(tag => <button key={tag.tag} type="button" onClick={() => {setActiveTag('For you');setExactTag(true);setSearchQuery('#' + tag.tag);}} className="rounded-full bg-sky-50 px-3 py-2 text-xs text-sky-800">#{tag.tag} · {tag.posts} {tag.posts === 1 ? 'post' : 'posts'}</button>)}</div> : <p className="text-xs text-neutral-600">No recent hashtags in the loaded photos yet.</p>}</div>
+        {creators.length > 0 && <div><h3 className="text-sm font-semibold">Recently active creators</h3><div className="mt-2 flex flex-wrap gap-2">{creators.map(creator => <Link key={creator.id} href={'/profile/' + encodeURIComponent(creator.username)} className="rounded-lg border border-neutral-200 px-3 py-2 text-xs text-sky-800">@{creator.username} · {creator.posts} {creator.posts === 1 ? 'photo post' : 'photo posts'}</Link>)}</div></div>}
+      </section>}
+      {searchQuery.trim() && !exactTag && <p role="status" className="text-xs text-neutral-400 mb-2">{pending?'Searching people…':failed?'Search unavailable. Try again.':!matchedCreators.length?'No matching people.':''}</p>}
       {/* Filter Chips Horizontal Bar */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-4 px-2">
         {EXPLORE_TAGS.map((tag) => (
@@ -107,6 +119,7 @@ export default function ExplorePage() {
             key={tag}
             onClick={() => {
               setActiveTag(tag);
+              setExactTag(tag === 'KotaPhoto');
               if (tag !== 'For you' && tag !== 'Popular') {
                 setSearchQuery(tag);
               } else {
@@ -126,7 +139,7 @@ export default function ExplorePage() {
 
       {activeTag === 'Popular' && <p className="mb-3 px-2 text-xs text-neutral-600">Recent photos with engagement, ranked within loaded posts (last 7 days).</p>}
       {/* Real-time Matching Creators (Direct from Supabase Profiles) */}
-      {searchQuery.trim() && matchedCreators.length > 0 && (
+      {searchQuery.trim() && !exactTag && matchedCreators.length > 0 && (
         <div className="mb-6 bg-neutral-900/60 border border-neutral-800 rounded-2xl p-4">
           <span className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider block mb-3 px-1">
             Matching Creators ({matchedCreators.length})

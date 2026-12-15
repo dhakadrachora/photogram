@@ -40,7 +40,8 @@ export default function UserProfilePage() {
   const params = useParams();
   const router = useRouter();
   const rawUsername = params?.username as string;
-  const targetUsername = decodeURIComponent(rawUsername || '').toLowerCase();
+  // Next already decodes route parameters. Do not decode twice.
+  const targetUsername = (rawUsername || '').toLowerCase();
 
   const { user: currentUser } = useAuth();
   const { isLoadingPosts, hasMorePosts, posts, savedPosts, isFollowing: followsProfile, toggleFollow } = usePosts();
@@ -67,6 +68,8 @@ export default function UserProfilePage() {
     const controller = new AbortController();
     setPeopleMode(null);
     setSelectedPostId(null);
+    setActiveTab('posts');
+    setProfileData(null);
     setIsLoadingProfile(true);
 
     const resolveProfile = async () => {
@@ -143,12 +146,11 @@ export default function UserProfilePage() {
     if (changed) refreshStats();
   };
 
-  const handleShareProfile = () => {
-    if (typeof window !== 'undefined') {
-      navigator.clipboard.writeText(window.location.href);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
-    }
+  const handleShareProfile = async () => {
+    if (typeof window === 'undefined' || !profileData) return;
+    const url = new URL('/profile/' + encodeURIComponent(profileData.username), window.location.origin).href;
+    try { await navigator.clipboard.writeText(url); setCopiedLink(true); setTimeout(() => setCopiedLink(false), 2000); }
+    catch { window.prompt('Copy profile link', url); }
   };
 
   const handleWhatsAppShare = () => {
@@ -161,8 +163,7 @@ export default function UserProfilePage() {
   // Filter posts belonging to this profile
   const targetPosts = posts.filter(
     (p) =>
-      p.user_id === profileData?.id ||
-      p.user?.username?.toLowerCase() === targetUsername
+      Boolean(profileData?.id && p.user_id === profileData.id)
   );
 
   const displayedPosts = activeTab === 'saved' && isOwner ? savedPosts : targetPosts;

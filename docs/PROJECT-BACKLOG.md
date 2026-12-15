@@ -1,5 +1,5 @@
 # Photogram backlog — 15 December 2026
-Deferred at the owner's request. Do not treat unchecked items as complete.
+Active implementation and verification checklist. Do not treat unchecked items as complete.
 - [x] Terms and privacy agreement UI on login/sign-up; policy pages and password UI improvements deployed.
 - [ ] Verify Google OAuth end-to-end.
 - [ ] Audit live Supabase RLS, public profile columns, roles and storage access; restrict verified badge writes and private data.
@@ -16,3 +16,9 @@ Owner or authorized repository maintainer edits data/announcements.json, adds a 
 - [x] First-post actions, photo challenge shortcut with hashtag, popular feed based on recent loaded engagement, notification permission controls.
 - [ ] Verify real-device flows and measure first-post rate and returning active members; no fabricated numbers.
 - [ ] Implement safe backend push delivery and report/block before broad promotion.
+
+## Latest work
+- [x] Explore: recent real hashtags including Hindi, active creators from loaded posts, exact hashtag links, same-route search updates.
+- [x] Profile grid filters by immutable owner ID and handles clipboard errors. Existing QR and share controls retained.
+- [ ] Verify on a signed-in Android device. Counts refer only to loaded posts, not global analytics.
+- [ ] Verify external listing and monetization account access separately.

@@ -16,17 +16,17 @@ export function FormattedText({ text, className = '' }: FormattedTextProps) {
   if (!text) return null;
 
   // Split by hashtags (#\w+) and mentions (@[\w.]+)
-  const parts = text.split(/(#[a-zA-Z0-9_]+|@[a-zA-Z0-9_.]+)/g);
+  const parts = text.split(/(#[\p{L}\p{M}\p{N}_]+|@[a-zA-Z0-9_.]+)/gu);
 
   return (
     <span className={className}>
       {parts.map((part, index) => {
-        if (part.startsWith('#')) {
+        if (/^#[\p{L}\p{M}\p{N}_]+$/u.test(part)) {
           const tag = part.slice(1);
           return (
             <Link
               key={index}
-              href={`/explore?q=${encodeURIComponent(tag)}`}
+              href={`/explore?q=${encodeURIComponent('#' + tag)}`}
               className="text-[#0095f6] hover:underline font-medium inline-block mx-[1px]"
               onClick={(e) => e.stopPropagation()}
             >
@@ -34,7 +34,7 @@ export function FormattedText({ text, className = '' }: FormattedTextProps) {
             </Link>
           );
         }
-        if (part.startsWith('@')) {
+        if (/^@[a-zA-Z0-9_.]+$/.test(part)) {
           const handle = part.slice(1);
           return (
             <Link
