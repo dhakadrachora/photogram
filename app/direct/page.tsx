@@ -495,7 +495,7 @@ export default function DirectPage() {
   );
 
   return (
-    <div className="pg-chat w-full max-w-5xl mx-auto my-0 md:my-4 border-0 md:border md:border-neutral-800 rounded-none md:rounded-xl overflow-hidden flex bg-black select-none">
+    <div className="pg-chat pg-direct w-full max-w-5xl mx-auto my-0 md:my-4 border-0 md:border md:border-neutral-800 rounded-none md:rounded-xl overflow-hidden flex bg-black select-none">
       {/* Left Sidebar: Conversations List */}
       <div
         className={`w-full md:w-[350px] shrink-0 border-r border-neutral-800 flex flex-col ${
@@ -742,7 +742,7 @@ export default function DirectPage() {
                       }`}
                     >
                       {msg.media_url && msg.text !== '📹 Video' && !/\.(?:mp4|m4v|webm|mov|ogv)(?:[?#]|$)|^data:video\//i.test(msg.media_url) && (
-                        <div className="relative w-52 h-52 overflow-hidden bg-neutral-900">
+                        <div className="relative w-52 max-w-full aspect-square overflow-hidden bg-neutral-900">
                           <Image
                             src={msg.media_url}
                             alt="Chat photo"
@@ -752,7 +752,7 @@ export default function DirectPage() {
                           />
                         </div>
                       )}
-                      {msg.text && <p className="px-3.5 py-2">{msg.text}</p>}
+                      {msg.text && <p className="px-3.5 py-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{msg.text}</p>}
                     </div>
                     <span suppressHydrationWarning className="text-[9px] text-neutral-500 mt-1 px-1">
                       {new Date(msg.created_at).toLocaleTimeString([], {
@@ -776,7 +776,7 @@ export default function DirectPage() {
                   value={messageText}
                   onChange={(e) => setMessageText(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                  className="flex-1 bg-transparent text-xs text-white outline-none"
+                  className="min-w-0 flex-1 bg-transparent text-base text-white outline-none"
                 />
                 {messageText.trim() ? (
                   <button

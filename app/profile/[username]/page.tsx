@@ -202,7 +202,7 @@ export default function UserProfilePage() {
       <div className="pg-profile-head">
         {/* Avatar */}
         <div className="relative group shrink-0">
-          <div className="pg-profile-avatar w-24 h-24 md:w-36 md:h-36 rounded-full p-[3px] insta-gradient-border relative">
+          <div className="pg-profile-avatar w-24 h-24 md:w-36 md:h-36 rounded-full p-[3px] bg-[#dbe9e2] relative">
             <div className="w-full h-full rounded-full overflow-hidden bg-black p-0.5 relative">
               <Image
                 src={profileData.avatar_url}

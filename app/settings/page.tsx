@@ -112,10 +112,10 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto my-4 md:my-8 px-4 select-none">
+    <div className="pg-settings w-full max-w-4xl mx-auto my-4 md:my-8 px-4">
       <div className="border border-neutral-800 rounded-2xl bg-black overflow-hidden flex flex-col md:flex-row min-h-[600px] shadow-2xl">
         {/* Left Settings Sidebar */}
-        <div className="w-full md:w-64 border-b md:border-b-0 md:border-r border-neutral-800 p-4 space-y-1 shrink-0 bg-neutral-950">
+        <div className="pg-settings-nav w-full md:w-64 border-b md:border-b-0 md:border-r border-neutral-800 p-4 space-y-1 shrink-0 bg-neutral-950">
           <h2 className="text-lg font-bold text-white px-3 py-2 mb-2">Settings</h2>
 
           <button
@@ -190,7 +190,7 @@ export default function SettingsPage() {
         </div>
 
         {/* Right Settings Detail Column */}
-        <div className="flex-1 p-6 md:p-8 overflow-y-auto">
+        <div className="pg-settings-content flex-1 min-w-0 p-6 md:p-8 overflow-y-auto">
           {/* TAB 1: EDIT PROFILE */}
           {activeTab === 'profile' && (
             <div className="max-w-md space-y-6">

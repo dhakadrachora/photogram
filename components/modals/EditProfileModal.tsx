@@ -109,11 +109,11 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in select-none"
+      className="pg-mobile-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in select-none"
       onClick={isSaving ? undefined : onClose}
     >
       <div
-        className="pg-edit-panel w-full max-w-md rounded-2xl p-4 sm:p-6 shadow-2xl relative max-h-[90dvh] overflow-y-auto"
+        className="pg-mobile-sheet pg-edit-panel w-full max-w-md rounded-2xl p-4 sm:p-6 shadow-2xl relative max-h-[90dvh] overflow-y-auto"
         role="dialog" aria-modal="true" aria-labelledby="pg-edit-profile-title"
         onClick={(e) => e.stopPropagation()}
       >

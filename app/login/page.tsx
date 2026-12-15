@@ -332,13 +332,13 @@ function LoginFormContent() {
   const isIdentifierValid = identifier.trim().length >= 3;
 
   return (
-    <div className="min-h-dvh bg-neutral-50 text-neutral-900 flex flex-col justify-between items-center px-4 py-8 select-none">
+    <div className="pg-auth-screen min-h-dvh bg-neutral-50 text-neutral-900 flex flex-col justify-between items-center px-4 py-8">
       <div className="flex-1 flex items-center justify-center w-full">
         <div className="flex items-center justify-center gap-8 w-full max-w-4xl">
           {/* Right Side: Auth Card Container */}
           <div className="w-full max-w-[400px] space-y-3">
             {/* Main Auth Box */}
-            <div className="bg-white border border-neutral-200 rounded-2xl px-6 py-8 shadow-sm sm:px-10 flex flex-col items-center">
+            <div className="pg-auth-card bg-white border border-neutral-200 rounded-2xl px-6 py-8 shadow-sm sm:px-10 flex flex-col items-center">
               {/* MODE 1: LOGIN */}
               {mode === 'login' && (
                 <>

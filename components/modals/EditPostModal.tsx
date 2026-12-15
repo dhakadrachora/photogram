@@ -55,11 +55,11 @@ export function EditPostModal({ post, isOpen, onClose }: EditPostModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-in fade-in select-none"
+      className="pg-mobile-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-in fade-in select-none"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-[#262626] border border-neutral-700 rounded-2xl p-5 shadow-2xl text-white relative max-h-[90vh] overflow-y-auto"
+        className="pg-mobile-sheet w-full max-w-lg bg-[#262626] border border-neutral-700 rounded-2xl p-5 shadow-2xl text-white relative max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between pb-3.5 border-b border-white/10">

@@ -154,11 +154,11 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in select-none"
+      className="pg-mobile-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in select-none"
       onClick={() => { if (!submittingRef.current) onClose(); }}
     >
       <div
-        className="relative w-full max-w-lg bg-[#262626] border border-neutral-700 rounded-2xl overflow-hidden shadow-2xl flex flex-col"
+        className="pg-mobile-sheet pg-create-sheet relative w-full max-w-lg bg-[#262626] border border-neutral-700 rounded-2xl overflow-hidden shadow-2xl flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -176,7 +176,7 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
         </div>
 
         {/* Content Area */}
-        <div className="p-5 max-h-[85vh] overflow-y-auto no-scrollbar">
+        <div className="pg-create-body p-5 min-h-0 flex-1 overflow-y-auto no-scrollbar">
           {errorMessage && (
             <div className="mb-4 p-3 rounded-xl bg-red-500/20 border border-red-500/30 text-red-300 text-xs font-semibold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />

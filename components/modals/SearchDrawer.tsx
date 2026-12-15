@@ -83,7 +83,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm md:w-96 h-full bg-[#121212] border-r border-neutral-800 p-5 flex flex-col shadow-2xl animate-in slide-in-from-left duration-200"
+        className="pg-mobile-drawer w-full max-w-sm md:w-96 h-full bg-[#121212] border-r border-neutral-800 p-5 flex flex-col shadow-2xl animate-in slide-in-from-left duration-200"
       >
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-neutral-800">
@@ -118,7 +118,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
         </div>
 
         {/* Results / Suggestions */}
-        <div className="flex-1 overflow-y-auto no-scrollbar space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-4">
           {query.trim() ? (
             <>
               {/* Accounts Matches */}

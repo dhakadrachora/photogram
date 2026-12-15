@@ -109,7 +109,7 @@ export function NotificationsModal({ isOpen, onClose, onUnread }: NotificationsM
       onClick={onClose}
     >
       <div
-        role="dialog" aria-label="Notifications" aria-modal="true" className="pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] w-full sm:max-w-md h-full sm:h-[80vh] bg-[#121212] border-l sm:border border-[#262626] sm:rounded-2xl shadow-2xl flex flex-col text-white overflow-hidden"
+        role="dialog" aria-label="Notifications" aria-modal="true" className="pg-notification-sheet pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] w-full sm:max-w-md h-full sm:h-[80vh] bg-[#121212] border-l sm:border border-[#262626] sm:rounded-2xl shadow-2xl flex flex-col text-white overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">

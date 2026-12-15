@@ -296,3 +296,46 @@ html[data-pg-returning="1"] .pg-home-pending .pg-returning-loader { display: gri
 .pg-explore-grid > button { border-radius:8px; }
 .pg-explore-grid > button { content-visibility:auto; contain-intrinsic-size:auto 110px; }
 @media(max-width:767px){.pg-studio-feed { padding-top:10px; }}
+
+/* Mobile-first controls and bounded sheets; desktop geometry stays unchanged. */
+.pg-mobile-sheet { max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); }
+.pg-mobile-drawer, .pg-notification-sheet { min-height:0; }
+.pg-auth-screen input:not([type="checkbox"]):not([type="file"]), .pg-mobile-sheet :is(input:not([type="file"]),textarea) { font-size:16px; min-width:0; }
+.pg-auth-screen button[type="submit"], .pg-settings button[type="submit"], .pg-mobile-sheet button[type="submit"] { min-height:44px; }
+.pg-chat :is(input,textarea) { min-width:0; }
+.pg-chat p { overflow-wrap:anywhere; }
+@media (max-width:767px) {
+  .pg-main { min-width:0; max-width:100%; }
+  .pg-auth-screen { padding-top:max(16px,env(safe-area-inset-top)); padding-bottom:max(20px,env(safe-area-inset-bottom)); }
+  .pg-auth-card { padding:20px clamp(12px,5vw,24px); }
+  .pg-auth-screen button[type="submit"] { font-size:14px; }
+  .pg-settings { padding-inline:12px; margin-block:12px; }
+  .pg-settings-nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; padding:10px; }
+  .pg-settings-nav h2 { grid-column:1/-1; margin:0; padding:6px; }
+  .pg-settings-nav button { min-height:44px; margin:0; padding:8px; gap:7px; text-align:left; font-size:12px; }
+  .pg-settings-nav button svg { flex-shrink:0; }
+  .pg-settings-content { padding:16px; overflow:visible; }
+  .pg-settings-content button[type="submit"] { width:100%; }
+  .pg-mobile-overlay { padding:0; align-items:flex-end; padding-top:env(safe-area-inset-top); }
+  .pg-mobile-sheet { width:100%; max-width:100%; max-height:calc(100vh - env(safe-area-inset-top,0px)); max-height:calc(100dvh - env(safe-area-inset-top,0px)); border-radius:18px 18px 0 0; padding-bottom:max(16px,env(safe-area-inset-bottom,0px)); overscroll-behavior:contain; }
+  .pg-create-sheet { min-height:0; }
+  .pg-create-body { padding:14px; }
+  .pg-mobile-sheet button[aria-label], .pg-mobile-drawer button[aria-label], .pg-notification-sheet button[aria-label] { min-height:44px; min-width:44px; }
+  .pg-mobile-drawer { max-width:100%; padding-top:max(16px,env(safe-area-inset-top,0px)); padding-bottom:max(16px,env(safe-area-inset-bottom,0px)); }
+  .pg-mobile-drawer input { font-size:16px; }
+  .pg-chat { height:calc(100vh - var(--pg-header) - var(--pg-bottom)); height:calc(100dvh - var(--pg-header) - var(--pg-bottom)); min-width:0; }
+  .pg-chat [role="log"] { overscroll-behavior:contain; }
+  .pg-chat form { flex-shrink:0; min-width:0; }
+  .pg-chat form button[type="submit"] { min-width:44px; min-height:44px; }
+  .pg-profile-controls > :is(button,a) { min-height:44px; }
+  .pg-profile-head { grid-template-columns:76px minmax(0,1fr); gap:10px; padding:12px; }
+  .pg-profile-head .pg-profile-avatar { width:72px; height:72px; }
+}
+@media(max-width:360px) {
+  .pg-studio-top .pg-brand svg { width:30px; height:30px; }
+  .pg-studio-top .pg-brand { gap:6px; }
+  .pg-studio-top .pg-brand > span { font-size:19px; }
+  .pg-profile { padding-inline:8px; }
+  .pg-owner-identity h1 { font-size:20px; }
+  .pg-compact-tabs button { padding-inline:10px; font-size:12px; }
+}
