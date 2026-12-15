@@ -1,32 +1,13 @@
 'use client';
 
-import { AppUpdates } from '@/components/AppUpdates';
-import React, { useEffect } from 'react';
-import { ThemeProvider } from '@/context/ThemeContext';
-import { AuthProvider } from '@/context/AuthContext';
-import { PostsProvider } from '@/context/PostsContext';
-import { AppLayout } from '@/components/layout/AppLayout';
-import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+import dynamic from 'next/dynamic';
+import { usePathname } from 'next/navigation';
+import type { ReactNode } from 'react';
 
-export default function Providers({ children }: { children: React.ReactNode }) {
-  // PWA Service Worker Registration
-  useEffect(() => {
-    if (!('serviceWorker' in navigator) || process.env.NODE_ENV !== 'production') return;
-    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch((error) => {
-      console.warn('[Photogram PWA] Service worker registration failed:', error);
-    });
-  }, []);
+const AppProviders = dynamic(() => import('./AppProviders'));
 
-  return (
-    <ErrorBoundary>
-      <ThemeProvider>
-        <AppUpdates />
-        <AuthProvider>
-          <PostsProvider>
-            <AppLayout>{children}</AppLayout>
-          </PostsProvider>
-        </AuthProvider>
-      </ThemeProvider>
-    </ErrorBoundary>
-  );
+export default function Providers({ children }: { children: ReactNode }) {
+  // Keep the demo outside Auth, Posts, service-worker registration and app chrome.
+  if (usePathname() === '/demo') return <>{children}</>;
+  return <AppProviders>{children}</AppProviders>;
 }
