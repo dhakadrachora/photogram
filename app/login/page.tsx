@@ -4,6 +4,7 @@ import { InstallApp } from '@/components/AppUpdates';
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { googleEnabled, supabase } from '@/lib/supabase';
+import { safeAuthReturnPath } from '@/lib/authReturnPath';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -24,8 +25,7 @@ type AuthMode = 'login' | 'signup' | 'forgot';
 function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const requestedPath = searchParams.get('next') || '';
-  const returnTo = /^\/(?![\/\\])[^\\\x00-\x20]*$/.test(requestedPath) ? requestedPath : '/';
+  const returnTo = safeAuthReturnPath(searchParams.get('next'));
   const { login, signup, resetPassword, updatePassword, checkUsernameAvailability, recoveryReady } = useAuth();
 
   const [googleReady, setGoogleReady] = useState(false);
@@ -176,7 +176,7 @@ function LoginFormContent() {
     }
 
     if (!identifier.trim() || !password) {
-      setError('Please enter your username or email and password.');
+      setError('Please enter your registered email address and password.');
       return;
     }
 
@@ -369,9 +369,9 @@ function LoginFormContent() {
                     {/* Identifier */}
                     <div className="relative">
                       <input
-                        type="text"
-                        placeholder="Username or email"
-                        aria-label="Username or email"
+                        type="email"
+                        placeholder="Email address"
+                        aria-label="Email address"
                         autoComplete="username"
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
