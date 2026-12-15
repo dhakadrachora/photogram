@@ -223,7 +223,7 @@ export default function UserProfilePage() {
             <span className="inline-flex min-w-0 items-center gap-1.5 text-lg md:text-xl font-normal text-white">
               <span className="break-all">{profileData.username}</span>
               {profileData.is_verified === true && <VerifiedBadge />}
-              <ProfileCompletionBadge key={profileData.id} profile={profileData} />
+              <ProfileCompletionBadge key={profileData.id} profile={profileData} followers={liveFollowersCount} />
             </span>
 
             {isOwner ? (

@@ -26,5 +26,5 @@ Owner or authorized repository maintainer edits data/announcements.json, adds a 
 - [x] Daily photo challenge: daily rotating bilingual prompts at India midnight, date-specific hashtags, compose shortcut, share links and public landing page. Production and signed-in test still required for this commit.
 
 ## Free Profile Complete badge
-- [x] Four-step progress card and fail-closed claim UI; separate from identity verification.
-- [ ] Review and test docs/profile-completion-badge-draft.sql in a development database, generate a migration with Supabase CLI, verify RLS/grants, apply with authorized project access and test own claim, incomplete/other-user claim denial, duplicate claim, and hiding after profile edit. Until then, no badge is granted or shown from the new table. Existing verified badges unchanged.
+- [x] Five-step progress card (including 100 distinct followers) and fail-closed claim UI; separate from identity verification.
+- [ ] Review and test docs/profile-completion-badge-draft.sql in a development database, generate a migration with Supabase CLI, verify RLS/grants, apply with authorized project access and test own claim, incomplete/other-user claim denial, 99 vs 100 followers, self-follow exclusion, badge visibility after falling below 100, duplicate claim, and hiding after profile edit. Until then, no badge is granted or shown from the new table. Existing verified badges unchanged.

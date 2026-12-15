@@ -20,7 +20,9 @@ using (exists (select 1 from public.profiles p
     and char_length(btrim(coalesce(p.full_name,''))) >= 2
     and lower(btrim(coalesce(p.full_name,''))) <> 'photogram user'
     and btrim(coalesce(p.avatar_url,'')) ~* '^https://[^[:space:]]+$'
-    and char_length(btrim(coalesce(p.bio,''))) >= 10));
+    and char_length(btrim(coalesce(p.bio,''))) >= 10
+    and (select count(distinct f.follower_id) from public.follows f
+         where f.following_id = p.id and f.follower_id <> p.id) >= 100));
 create policy "Claim own complete profile badge"
 on public.profile_completion_badges for insert to authenticated
 with check ((select auth.uid()) = user_id and exists (select 1 from public.profiles p
@@ -30,5 +32,7 @@ with check ((select auth.uid()) = user_id and exists (select 1 from public.profi
     and char_length(btrim(coalesce(p.full_name,''))) >= 2
     and lower(btrim(coalesce(p.full_name,''))) <> 'photogram user'
     and btrim(coalesce(p.avatar_url,'')) ~* '^https://[^[:space:]]+$'
-    and char_length(btrim(coalesce(p.bio,''))) >= 10));
+    and char_length(btrim(coalesce(p.bio,''))) >= 10
+    and (select count(distinct f.follower_id) from public.follows f
+         where f.following_id = p.id and f.follower_id <> p.id) >= 100));
 commit;

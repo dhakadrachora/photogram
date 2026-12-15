@@ -259,7 +259,7 @@ export default function ProfilePage() {
           </div>
       </div>
 
-      {user && <ProfileCompletionCard key={user.id} profile={user} onEdit={() => setIsEditModalOpen(true)} />}
+      {user && <ProfileCompletionCard key={user.id} profile={user} followers={liveFollowersCount} onEdit={() => setIsEditModalOpen(true)} />}
 
       {/* Tab Navigation: POSTS and SAVED */}
       <div className="flex justify-center border-b border-neutral-800">
