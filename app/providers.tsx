@@ -12,7 +12,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   // PWA Service Worker Registration
   useEffect(() => {
     if (!('serviceWorker' in navigator) || process.env.NODE_ENV !== 'production') return;
-    navigator.serviceWorker.register('/sw.js').catch((error) => {
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch((error) => {
       console.warn('[Photogram PWA] Service worker registration failed:', error);
     });
   }, []);

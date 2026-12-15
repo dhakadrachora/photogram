@@ -51,7 +51,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     }
   }, [user, isLoading, sessionError, isPublicPage, pathname, router]);
 
-  if (pathname !== '/' && !isPublicPage && !user && sessionError) {
+  if (!isPublicPage && !user && sessionError && !isLoading) {
     return (
       <main className="grid min-h-dvh place-items-center bg-white px-6 text-center text-neutral-900">
         <div className="max-w-sm space-y-4" role="alert">
@@ -63,8 +63,23 @@ export function AppLayout({ children }: AppLayoutProps) {
     );
   }
 
-  // Show useful public HTML on the initial render, not just a loading spinner.
-  if (pathname === '/' && !user) return <PublicHome />;
+  // Keep the public homepage indexable. A pre-paint browser hint hides it only
+  // while a returning member's real Supabase session is being restored.
+  // The hint never grants authentication or access to member data.
+  if (pathname === '/' && !user) {
+    return isLoading ? (
+      <div className="pg-home-pending">
+        <div className="pg-public-preview"><PublicHome /></div>
+        <div className="pg-returning-loader" role="status" aria-label="Restoring your session">
+          <div className="flex flex-col items-center gap-4">
+            <img src="/icon-192.png" alt="Photogram" width={72} height={72} className="rounded-2xl" />
+            <div className="h-6 w-6 animate-spin rounded-full border-2 border-neutral-200 border-t-sky-600" aria-hidden="true" />
+            <span className="text-sm text-neutral-600">Opening Photogram…</span>
+          </div>
+        </div>
+      </div>
+    ) : <PublicHome />;
+  }
 
   // Public & Auth pages render without the main app chrome when unauthenticated
   if (isAuthPage || (!user && isPublicPage)) {

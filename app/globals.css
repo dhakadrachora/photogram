@@ -181,3 +181,8 @@
 @media (prefers-reduced-motion: reduce) {
   .pg-shell *, .pg-post-dialog * { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
 }
+
+/* Session restoration: preserve anonymous public HTML and avoid the homepage flash for returning members. */
+.pg-returning-loader { display: none; }
+html[data-pg-returning="1"] .pg-home-pending .pg-public-preview { display: none; }
+html[data-pg-returning="1"] .pg-home-pending .pg-returning-loader { display: grid; place-items: center; min-height: 100dvh; background: #fff; color: #172033; }

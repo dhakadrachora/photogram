@@ -79,6 +79,16 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html: `
+              // Non-authorizing UI hint only; Supabase still validates the session.
+              // Set before the first paint so returning members never see the sign-up page flash.
+              try {
+                var returning = /(?:^|;\\s*)photogram_session=([^;]+)/.test(document.cookie);
+                if (!returning) {
+                  var storageKey = "sb-negjfiphkawgzoyyrqog-auth-token";
+                  returning = localStorage.getItem(storageKey) !== null;
+                }
+                if (returning) document.documentElement.setAttribute('data-pg-returning', '1');
+              } catch (_) {}
               window.addEventListener('beforeinstallprompt', function(event) {
                 event.preventDefault();
                 window.photogramInstall = event;
