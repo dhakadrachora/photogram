@@ -113,14 +113,16 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
       onClick={isSaving ? undefined : onClose}
     >
       <div
-        className="w-full max-w-md bg-[#262626] border border-neutral-700 rounded-2xl p-6 shadow-2xl text-white relative max-h-[90vh] overflow-y-auto"
+        className="pg-edit-panel w-full max-w-md rounded-2xl p-4 sm:p-6 shadow-2xl relative max-h-[90dvh] overflow-y-auto"
+        role="dialog" aria-modal="true" aria-labelledby="pg-edit-profile-title"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between pb-4 border-b border-white/10">
-          <h3 className="font-semibold text-base">Edit Profile</h3>
+          <h2 id="pg-edit-profile-title" className="font-bold text-lg">Edit profile</h2>
           <button
             onClick={isSaving ? undefined : onClose}
-            className="p-1 rounded-full text-neutral-400 hover:text-white cursor-pointer"
+            type="button" aria-label="Close edit profile" disabled={isSaving}
+            className="pg-secondary-action"
           >
             <X className="w-5 h-5" />
           </button>
@@ -152,7 +154,7 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
             </div>
 
             <div className="flex-1 space-y-1">
-              <p className="text-xs font-semibold text-white">Profile Photo (DP)</p>
+              <p className="text-xs font-semibold text-white">Profile photo</p>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -164,7 +166,7 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isSaving || isUploading}
-                className="px-3 py-1.5 bg-[#0095f6] hover:bg-[#1877f2] disabled:opacity-50 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="pg-secondary-action disabled:opacity-50"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>{isUploading ? 'Uploading...' : pendingPhoto ? 'Change preview' : 'Choose photo'}</span>
@@ -174,11 +176,12 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
 
           {/* Name Field */}
           <div>
-            <label className="block text-xs font-semibold text-neutral-400 mb-1">
+            <label htmlFor="pg-name" className="block text-xs font-semibold text-neutral-400 mb-1">
               Name
             </label>
             <input
               type="text"
+              id="pg-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Your full name"
@@ -188,11 +191,12 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
 
           {/* Username Field */}
           <div>
-            <label className="block text-xs font-semibold text-neutral-400 mb-1">
+            <label htmlFor="pg-username" className="block text-xs font-semibold text-neutral-400 mb-1">
               Username
             </label>
             <input
               type="text"
+              id="pg-username"
               value={username}
               onChange={(e) => {
                 setUsername(e.target.value.toLowerCase().replace(/\s+/g, ''));
@@ -212,11 +216,12 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
 
           {/* Bio Field */}
           <div>
-            <label className="block text-xs font-semibold text-neutral-400 mb-1">
+            <label htmlFor="pg-bio" className="block text-xs font-semibold text-neutral-400 mb-1">
               Bio
             </label>
             <textarea
               rows={3}
+              id="pg-bio"
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder="Write a bio..."
@@ -226,11 +231,12 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
 
           {/* Website Field */}
           <div>
-            <label className="block text-xs font-semibold text-neutral-400 mb-1">
+            <label htmlFor="pg-website" className="block text-xs font-semibold text-neutral-400 mb-1">
               Website
             </label>
             <input
               type="text"
+              id="pg-website"
               value={website}
               onChange={(e) => setWebsite(e.target.value)}
               placeholder="https://yourwebsite.com"
@@ -243,16 +249,16 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
             <button
               type="button"
               onClick={isSaving ? undefined : onClose}
-              className="px-4 py-2 text-xs font-semibold text-neutral-300 hover:text-white"
+              className="pg-secondary-action"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving || isUploading}
-              className="px-5 py-2 bg-[#0095f6] hover:bg-[#1877f2] disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+              className="pg-primary-action"
             >
-              {isSaving ? 'Saving...' : 'Save Profile'}
+              {isSaving ? 'Saving...' : 'Save changes'}
             </button>
           </div>
         </form>

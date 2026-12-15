@@ -33,15 +33,15 @@ export function DesktopSidebar({
   const [showMoreMenu, setShowMoreMenu] = useState(false);
 
   return (
-    <aside className="hidden md:flex flex-col justify-between fixed top-0 left-0 h-screen overflow-y-auto w-18 xl:w-60 border-r border-[#262626] dark:border-[#262626] light:border-[#dbdbdb] bg-[#000000] dark:bg-[#000000] light:bg-[#ffffff] px-3 py-5 z-40 transition-all select-none">
+    <aside className="pg-studio-sidebar hidden md:flex flex-col justify-between fixed top-0 left-0 h-screen overflow-y-auto w-18 xl:w-60 border-r border-[#262626] dark:border-[#262626] light:border-[#dbdbdb] bg-[#000000] dark:bg-[#000000] light:bg-[#ffffff] px-3 py-5 z-40 transition-all select-none">
       <div className="space-y-6">
         <SidebarBrand />
 
         <nav className="space-y-1">
-          <SidebarItem label="Frames" href="/" icon={LayoutGrid} isActive={pathname === '/'} />
+          <SidebarItem label="Home" href="/" icon={LayoutGrid} isActive={pathname === '/'} />
           <SidebarItem label="Search" action={onOpenSearch} icon={Search} />
           <SidebarItem label="World Chat" href="/world" icon={Globe2} isActive={pathname === '/world'} />
-          <SidebarItem label="Discover" href="/explore" icon={Compass} isActive={pathname === '/explore'} />
+          <SidebarItem label="Explore" href="/explore" icon={Compass} isActive={pathname === '/explore'} />
           <SidebarItem
             label="Messages"
             href="/direct"
@@ -49,7 +49,7 @@ export function DesktopSidebar({
             isActive={pathname.startsWith('/direct')}
           />
           <SidebarItem label="Notifications" badge={unread} action={onOpenNotifications} icon={Bell} />
-          <SidebarItem label="Capture" action={onOpenCreate} icon={Aperture} />
+          <SidebarItem label="Post" action={onOpenCreate} icon={Aperture} />
           <SidebarItem label="Profile" href="/profile" isProfile isActive={pathname === '/profile'} user={user} />
         </nav>
       </div>

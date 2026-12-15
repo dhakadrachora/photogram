@@ -127,7 +127,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 
       {/* Main Content Area */}
       <main className="pg-main md:pl-18 xl:pl-60">
-        {user && pathname !== '/announcements' && <AnnouncementAlerts showPushPrompt={pathname === '/'} /> }
+        {user && pathname === '/' && <AnnouncementAlerts showPushPrompt />}
         <FeatureErrorBoundary name="Page Content">
           {children}
         </FeatureErrorBoundary>
