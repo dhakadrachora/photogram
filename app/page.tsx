@@ -45,9 +45,9 @@ export default function HomePage() {
   const EmptyIcon = isSaved ? Bookmark : ImageIcon;
 
   return (
-    <div className="mx-auto grid w-full max-w-5xl justify-center gap-8 px-3 pb-24 pt-5 sm:px-5 md:py-8 grid-cols-[minmax(0,540px)] lg:grid-cols-[minmax(0,540px)_280px]">
+    <div className="mx-auto grid w-full max-w-5xl justify-center gap-8 px-0 pb-6 pt-3 sm:px-5 md:py-8 grid-cols-[minmax(0,540px)] lg:grid-cols-[minmax(0,540px)_280px]">
       <section className="w-full min-w-0 max-w-[540px]" aria-label="Photo feed">
-        <header className="mb-5 flex items-center justify-between gap-4">
+        <header className="mb-4 flex items-center justify-between gap-2 px-3 sm:px-0">
           <div className="flex items-baseline gap-2.5">
             <h1 className="text-2xl font-semibold tracking-tight text-white">Your feed</h1>
             <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-neutral-300">
@@ -66,7 +66,7 @@ export default function HomePage() {
         <InstallApp />
         <FeatureErrorBoundary name="People"><SuggestionsSidebar placement="mobile" /></FeatureErrorBoundary>
 
-        <div className="my-4 flex gap-2 border-b border-white/10 pb-3" role="group" aria-label="Choose feed">
+        <div className="pg-feed-tabs my-4 flex gap-2 border-b border-neutral-200 px-3 pb-3 sm:px-0" role="group" aria-label="Choose feed">
           {(['latest', 'following', 'saved'] as const).map((option) => {
             const count =
               option === 'latest'
@@ -85,7 +85,7 @@ export default function HomePage() {
                 }}
                 className={`rounded-full px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-teal-300 ${
                   feed === option
-                    ? 'bg-teal-200 text-neutral-950'
+                    ? 'bg-neutral-900 text-neutral-900 ring-1 ring-neutral-300'
                     : 'text-neutral-300 hover:bg-white/10 hover:text-white'
                 }`}
               >
@@ -99,7 +99,7 @@ export default function HomePage() {
           <p role="status" className="mb-4 text-neutral-400">This shared photo is unavailable.</p>
         )}
         <FeatureErrorBoundary name="Photo Feed">
-          <div className="space-y-5">
+          <div className="space-y-3 sm:space-y-5">
             {isLoadingPosts && posts.length === 0 ? (
               <FeedSkeleton />
             ) : visiblePosts.length > 0 ? (

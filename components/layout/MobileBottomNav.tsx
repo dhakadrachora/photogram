@@ -16,9 +16,9 @@ export function MobileBottomNav({ onOpenCreate }: MobileBottomNavProps) {
   const { user } = useAuth();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-30 md:hidden h-14 bg-[#000000]/95 dark:bg-[#000000]/95 light:bg-[#ffffff]/95 backdrop-blur-md border-t border-[#262626] dark:border-[#262626] light:border-[#dbdbdb] px-6 flex items-center justify-between pb-safe transition-colors">
+    <nav className="pg-bottom-bar fixed bottom-0 left-0 right-0 z-30 md:hidden bg-white/95 backdrop-blur-md border-t border-neutral-200 px-3 flex items-center justify-around">
       {/* 1. Home */}
-      <Link href="/" className="p-2 text-white dark:text-white light:text-black">
+      <Link href="/" aria-label="Home" aria-current={pathname === '/' ? 'page' : undefined} className="p-2 text-white dark:text-white light:text-black">
         <Home
           className={`w-6 h-6 ${
             pathname === '/' ? 'stroke-[2.8]' : 'stroke-[1.8] opacity-70'
@@ -27,7 +27,7 @@ export function MobileBottomNav({ onOpenCreate }: MobileBottomNavProps) {
       </Link>
 
       {/* 2. Explore */}
-      <Link href="/explore" className="p-2 text-white dark:text-white light:text-black">
+      <Link href="/explore" aria-label="Explore" aria-current={pathname === '/explore' ? 'page' : undefined} className="p-2 text-white dark:text-white light:text-black">
         <Compass
           className={`w-6 h-6 ${
             pathname === '/explore' ? 'stroke-[2.8]' : 'stroke-[1.8] opacity-70'
@@ -45,7 +45,7 @@ export function MobileBottomNav({ onOpenCreate }: MobileBottomNavProps) {
       </button>
 
       {/* 5. Messages (Direct) */}
-      <Link href="/direct" className="p-2 text-white dark:text-white light:text-black">
+      <Link href="/direct" aria-label="Messages" aria-current={pathname.startsWith('/direct') ? 'page' : undefined} className="p-2 text-white dark:text-white light:text-black">
         <MessageCircle
           className={`w-6 h-6 ${
             pathname.startsWith('/direct') ? 'stroke-[2.8]' : 'stroke-[1.8] opacity-70'
@@ -54,10 +54,10 @@ export function MobileBottomNav({ onOpenCreate }: MobileBottomNavProps) {
       </Link>
 
       {/* 5. Profile Avatar */}
-      <Link href="/profile" className="p-1 text-white dark:text-white light:text-black">
+      <Link href="/profile" aria-label="Profile" aria-current={pathname === '/profile' ? 'page' : undefined} className="p-1 text-white dark:text-white light:text-black">
         <div
           className={`relative w-7 h-7 rounded-full overflow-hidden p-[1px] ${
-            pathname === '/profile' ? 'ring-2 ring-white dark:ring-white light:ring-black' : ''
+            pathname === '/profile' ? 'ring-2 ring-neutral-900' : ''
           }`}
         >
           <Image

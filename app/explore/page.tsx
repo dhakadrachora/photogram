@@ -9,7 +9,7 @@ import { usePosts } from '@/context/PostsContext';
 import { Search, Heart, MessageCircle, Copy, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { FormattedText } from '@/components/common/FormattedText';
+import { ProfilePostDialog } from '@/components/profile/ProfilePostDialog';
 
 
 const EXPLORE_TAGS = [
@@ -28,13 +28,8 @@ export default function ExplorePage() {
   const { isLoadingPosts, hasMorePosts, posts } = usePosts();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTag, setActiveTag] = useState('For you');
-  const [selectedPhoto, setSelectedPhoto] = useState<{
-    url: string;
-    author: string;
-    likes: number;
-    comments: number;
-    caption: string;
-  } | null>(null);
+  const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
+  const selectedPost = posts.find(post => post.id === selectedPostId);
 
   const {people:matchedCreators,pending,failed}=usePeopleSearch(searchQuery);
 
@@ -53,6 +48,8 @@ export default function ExplorePage() {
   const combinedPhotos = posts.flatMap((p) =>
     p.media.map((m, idx) => ({
       id: `${p.id}_${idx}`,
+      postId: p.id,
+      mediaCount: p.media.length,
       url: m.media_url,
       likes: p.likes_count,
       comments: p.comments_count,
@@ -165,9 +162,11 @@ export default function ExplorePage() {
           const isFeatured = index % 10 === 2;
 
           return (
-            <div
+            <button
+              type="button"
               key={item.id}
-              onClick={() => setSelectedPhoto(item)}
+              aria-label={item.caption ? `Open post: ${item.caption.slice(0, 80)}` : "Open photo post"}
+              onClick={() => setSelectedPostId(item.postId)}
               className={`relative group cursor-pointer overflow-hidden bg-neutral-900 ${
                 isFeatured ? 'col-span-2 row-span-2 aspect-square' : 'aspect-square'
               }`}
@@ -180,14 +179,14 @@ export default function ExplorePage() {
                 className="object-cover transition-transform duration-300 group-hover:scale-105"
               />
 
-              {index % 3 === 0 && (
-                <div className="absolute top-2 right-2 z-10 text-white drop-shadow-md">
+              {item.mediaCount > 1 && (
+                <div className="pg-media-overlay absolute top-2 right-2 z-10 text-white drop-shadow-md">
                   <Copy className="w-4 h-4 fill-white" />
                 </div>
               )}
 
               {/* Hover Overlay */}
-              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-6 text-white font-semibold text-xs md:text-sm z-10">
+              <div className="pg-media-overlay absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-6 text-white font-semibold text-xs md:text-sm z-10">
                 <div className="flex items-center gap-1.5">
                   <Heart className="w-5 h-5 fill-white text-white" />
                   <span>{item.likes.toLocaleString()}</span>
@@ -197,7 +196,7 @@ export default function ExplorePage() {
                   <span>{item.comments}</span>
                 </div>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
@@ -222,76 +221,7 @@ export default function ExplorePage() {
 
       <MorePhotos />
 
-      {/* Detail Preview Modal */}
-      {selectedPhoto && (
-        <div
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setSelectedPhoto(null)}
-        >
-          <div
-            className="relative w-full max-w-3xl bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden shadow-2xl flex flex-col md:flex-row max-h-[85vh]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setSelectedPhoto(null)}
-              className="absolute top-3 right-3 z-20 p-1.5 rounded-full bg-black/60 text-white hover:bg-black/80 cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            {/* Media side */}
-            <div className="relative w-full md:w-3/5 bg-black aspect-square md:aspect-auto">
-              <Image
-                src={selectedPhoto.url}
-                alt={selectedPhoto.caption}
-                fill
-                className="object-contain"
-              />
-            </div>
-
-            {/* Details side */}
-            <div className="w-full md:w-2/5 p-4 flex flex-col justify-between">
-              <div>
-                <Link
-                  href={`/profile/${selectedPhoto.author}`}
-                  onClick={() => setSelectedPhoto(null)}
-                  className="flex items-center gap-2 pb-3 border-b border-neutral-800 group"
-                >
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-yellow-500 to-pink-500 flex items-center justify-center text-xs font-bold text-white uppercase">
-                    {selectedPhoto.author?.[0] || 'U'}
-                  </div>
-                  <div>
-                    <span className="font-semibold text-xs text-white group-hover:underline">
-                      {selectedPhoto.author}
-                    </span>
-                    <p className="text-[10px] text-neutral-400">View profile</p>
-                  </div>
-                </Link>
-
-                <div className="py-4 text-xs text-neutral-200 leading-relaxed border-b border-neutral-800 max-h-[200px] overflow-y-auto">
-                  <span className="font-semibold text-white mr-1.5">
-                    {selectedPhoto.author}
-                  </span>
-                  <FormattedText text={selectedPhoto.caption} />
-                </div>
-              </div>
-
-              <div className="pt-3 space-y-2">
-                <div className="flex items-center gap-4 text-xs font-semibold text-neutral-300">
-                  <span>{selectedPhoto.likes.toLocaleString()} likes</span>
-                  <span>{selectedPhoto.comments} comments</span>
-                </div>
-                <button
-                  onClick={() => setSelectedPhoto(null)}
-                  className="w-full py-2 bg-[#0095f6] hover:bg-[#1877f2] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
-                >
-                  Close Preview
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {selectedPost && <ProfilePostDialog post={selectedPost} onClose={() => setSelectedPostId(null)} />}
     </div>
   );
 }

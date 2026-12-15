@@ -114,7 +114,7 @@ export function PostCard({ post, priority = false }: PostCardProps) {
   };
 
   return (
-    <article id={post.id} className="w-full bg-[#000000] dark:bg-[#000000] light:bg-[#ffffff] border-y md:border md:rounded-xl border-[#262626] dark:border-[#262626] light:border-[#dbdbdb] pb-3 transition-colors relative">
+    <article id={post.id} className="pg-post w-full bg-white border-y sm:border sm:rounded-xl border-neutral-200 pb-3 relative">
       <PostHeader
         user={post.user}
         location={post.location}
@@ -143,7 +143,7 @@ export function PostCard({ post, priority = false }: PostCardProps) {
       />
 
       {/* Caption & Comments */}
-      <div className="px-3 pt-1 space-y-1 text-xs">
+      <div className="px-4 pt-1 space-y-2 text-sm">
         {isCopied && (
           <div className="text-[11px] text-green-400 font-semibold flex items-center gap-1 py-0.5">
             <Check className="w-3.5 h-3.5" />
@@ -175,7 +175,7 @@ export function PostCard({ post, priority = false }: PostCardProps) {
         {showAllComments && (
           <div className="space-y-1 pt-1 border-t border-neutral-800/50">
             {post.comments?.map((comment) => (
-              <p key={comment.id} className="text-[11px] text-neutral-300">
+              <p key={comment.id} className="text-sm text-neutral-600">
                 <Link href={`/profile/${encodeURIComponent(comment.user.username)}`} className="font-semibold text-white mr-1.5 hover:underline">
                   {comment.user.username} {comment.user.is_verified === true && <VerifiedBadge small />}
                 </Link>
@@ -194,7 +194,7 @@ export function PostCard({ post, priority = false }: PostCardProps) {
             value={commentText}
             maxLength={2200}
             onChange={(e) => setCommentText(e.target.value)}
-            className="flex-1 bg-transparent text-xs text-white placeholder-neutral-500 outline-none"
+            className="flex-1 bg-transparent text-sm text-neutral-900 placeholder-neutral-500 outline-none py-2"
           />
           {commentText.trim() && (
             <button type="submit" disabled={isCommenting} className="text-xs font-semibold text-[#0095f6] hover:text-sky-400">

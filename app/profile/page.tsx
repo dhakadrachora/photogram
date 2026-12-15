@@ -95,7 +95,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 py-6 md:py-10 select-none">
+    <div className="pg-profile w-full max-w-4xl mx-auto">
       {/* Hidden file input for direct DP upload */}
       <input
         ref={fileInputRef}
@@ -106,12 +106,12 @@ export default function ProfilePage() {
       />
 
       {/* Profile Header */}
-      <div className="flex flex-col md:flex-row items-center md:items-start gap-6 md:gap-16 pb-8 border-b border-neutral-800">
+      <div className="pg-profile-head">
         {/* Avatar with click-to-upload */}
         <div className="relative group shrink-0">
           <div
             onClick={() => fileInputRef.current?.click()}
-            className="w-24 h-24 md:w-36 md:h-36 rounded-full p-[3px] insta-gradient-border cursor-pointer relative"
+            className="pg-profile-avatar w-24 h-24 md:w-36 md:h-36 rounded-full p-[3px] insta-gradient-border cursor-pointer relative"
             title="Click to upload profile photo (DP)"
           >
             <div className="w-full h-full rounded-full overflow-hidden bg-black p-0.5 relative">
@@ -137,7 +137,7 @@ export default function ProfilePage() {
 
               {isUploadingDp && (
                 <div className="absolute inset-0 bg-black/70 flex items-center justify-center rounded-full">
-                  <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <div className="w-6 h-6 border-2 border-neutral-900 border-t-transparent rounded-full animate-spin" />
                 </div>
               )}
             </div>
@@ -145,9 +145,9 @@ export default function ProfilePage() {
         </div>
 
         {/* User Details */}
-        <div className="flex-1 flex flex-col items-center md:items-start text-center md:text-left space-y-4">
+        <div className="pg-profile-details">
           {/* Top Row: Username & Action Buttons */}
-          <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
+          <div className="pg-profile-controls">
             <span className="inline-flex min-w-0 items-center gap-1.5 text-lg md:text-xl font-normal text-white">
               <span className="break-all">{user?.username || 'user'}</span>
               {user?.is_verified === true && <VerifiedBadge />}
@@ -211,7 +211,7 @@ export default function ProfilePage() {
           </div>
 
           {/* Stats Row */}
-          <div className="flex items-center gap-8 text-sm">
+          <div className="pg-profile-stats">
             <div>
               <span className="font-semibold text-white">{photoCount ?? userPosts.length}</span>{' '}
               <span className="text-neutral-400 text-xs">posts</span>
@@ -232,8 +232,9 @@ export default function ProfilePage() {
             </button>
           </div>
 
+        </div>
           {/* Bio & Links */}
-          <div className="text-xs space-y-1">
+          <div className="pg-profile-bio space-y-1">
             <p className="font-semibold text-white">{user?.full_name || user?.username}</p>
             {user?.bio ? (
               <p className="text-neutral-200 whitespace-pre-line leading-relaxed max-w-md">
@@ -254,7 +255,6 @@ export default function ProfilePage() {
               </a>
             )}
           </div>
-        </div>
       </div>
 
       {/* Tab Navigation: POSTS and SAVED */}
@@ -263,7 +263,7 @@ export default function ProfilePage() {
           onClick={() => setActiveTab('posts')}
           className={`flex items-center gap-2 py-3 px-6 md:px-8 text-xs font-semibold tracking-wider transition-colors border-t -mt-[1px] cursor-pointer ${
             activeTab === 'posts'
-              ? 'border-white text-white'
+              ? 'border-neutral-900 text-neutral-900'
               : 'border-transparent text-neutral-500 hover:text-neutral-300'
           }`}
         >
@@ -275,7 +275,7 @@ export default function ProfilePage() {
           onClick={() => setActiveTab('saved')}
           className={`flex items-center gap-2 py-3 px-6 md:px-8 text-xs font-semibold tracking-wider transition-colors border-t -mt-[1px] cursor-pointer ${
             activeTab === 'saved'
-              ? 'border-white text-white'
+              ? 'border-neutral-900 text-neutral-900'
               : 'border-transparent text-neutral-500 hover:text-neutral-300'
           }`}
         >
@@ -285,7 +285,7 @@ export default function ProfilePage() {
       </div>
 
       {displayedPosts.length > 0 ? (
-        <div className="grid grid-cols-3 gap-1 md:gap-7 mt-4">
+        <div className="pg-photo-grid grid grid-cols-3 mt-2">
           {displayedPosts.map((post) => (
             <button
               type="button"
@@ -303,7 +303,7 @@ export default function ProfilePage() {
               />
 
               {/* Hover Overlay with Likes & Comments */}
-              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center gap-6 text-white font-bold text-sm transition-opacity">
+              <div className="pg-media-overlay absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center gap-2 text-white font-bold text-xs transition-opacity">
                 <div className="flex items-center gap-1.5">
                   <Heart className="w-5 h-5 fill-white" />
                   <span>{post.likes_count}</span>
@@ -320,7 +320,7 @@ export default function ProfilePage() {
         <p className="py-16 text-center text-neutral-400">No saved photos yet. Tap the bookmark on a post to save it here.</p>
       ) : (
         <div className="py-20 flex flex-col items-center justify-center text-center px-4">
-          <div className="w-16 h-16 rounded-full border-2 border-white flex items-center justify-center mb-4">
+          <div className="w-16 h-16 rounded-full border-2 border-neutral-900 flex items-center justify-center mb-4">
             <Camera className="w-8 h-8 text-white stroke-[1.5]" />
           </div>
           <h3 className="text-2xl font-bold text-white mb-2">Share Photos</h3>

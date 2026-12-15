@@ -80,7 +80,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#000000] dark:bg-[#000000] light:bg-[#ffffff] text-white dark:text-white light:text-[#262626] font-sans antialiased transition-colors">
+    <div className="pg-shell bg-white text-neutral-900 font-sans antialiased">
       {/* Desktop Left Sidebar */}
       <DesktopSidebar
         onOpenCreate={() => setIsCreateOpen(true)}
@@ -92,7 +92,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       <MobileTopNav unread={unread} onOpenNotifications={() => setIsNotificationsOpen(true)} />
 
       {/* Main Content Area */}
-      <main className="md:pl-18 xl:pl-60 min-h-screen pb-16 md:pb-0">
+      <main className="pg-main md:pl-18 xl:pl-60">
         <FeatureErrorBoundary name="Page Content">
           {children}
         </FeatureErrorBoundary>

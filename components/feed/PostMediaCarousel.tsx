@@ -26,7 +26,7 @@ export function PostMediaCarousel({
 
   return (
     <div
-      className="relative aspect-square w-full bg-neutral-950 overflow-hidden cursor-pointer select-none"
+      className="pg-post-media relative aspect-square w-full bg-neutral-950 overflow-hidden cursor-pointer select-none"
       onClick={onDoubleTap}
     >
       {current?.media_type === 'image' && (
@@ -56,7 +56,8 @@ export function PostMediaCarousel({
                 e.stopPropagation();
                 onIndexChange(activeIndex - 1);
               }}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 transition-colors z-10"
+              aria-label="Previous photo"
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 pg-media-control w-10 h-10 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 transition-colors z-10"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -68,7 +69,8 @@ export function PostMediaCarousel({
                 e.stopPropagation();
                 onIndexChange(activeIndex + 1);
               }}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 transition-colors z-10"
+              aria-label="Next photo"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 pg-media-control w-10 h-10 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 transition-colors z-10"
             >
               <ChevronRight className="w-4 h-4" />
             </button>

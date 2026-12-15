@@ -13,9 +13,9 @@ interface MobileTopNavProps {
 export function MobileTopNav({ unread, onOpenNotifications }: MobileTopNavProps) {
 
   return (
-    <header className="sticky top-0 z-30 md:hidden w-full h-14 bg-[#000000]/95 dark:bg-[#000000]/95 light:bg-[#ffffff]/95 backdrop-blur-md border-b border-[#262626] dark:border-[#262626] light:border-[#dbdbdb] px-4 flex items-center justify-between transition-colors">
+    <header className="pg-topbar sticky top-0 z-30 md:hidden w-full bg-white/95 backdrop-blur-md border-b border-neutral-200 px-3 flex items-center justify-between">
       {/* Brand Name & App Icon */}
-      <Link href="/" className="flex items-center gap-2.5 font-serif font-black text-xl sm:text-2xl tracking-tight text-white dark:text-white light:text-black select-none">
+      <Link href="/" className="pg-brand flex min-w-0 items-center gap-2 font-serif font-black text-xl sm:text-2xl tracking-tight text-white dark:text-white light:text-black select-none">
         <div className="w-7 h-7 rounded-lg overflow-hidden shadow ring-1 ring-white/10 shrink-0">
           <Image
             src="/app-logo.png"
@@ -44,6 +44,7 @@ export function MobileTopNav({ unread, onOpenNotifications }: MobileTopNavProps)
         {/* Messenger Direct Link */}
         <Link
           href="/direct"
+          aria-label="Messages"
           className="relative p-1.5 rounded-full text-white dark:text-white light:text-black hover:bg-white/10 dark:hover:bg-white/10 light:hover:bg-black/5 transition-colors"
         >
           <MessageCircle className="w-6 h-6 stroke-[1.8]" />

@@ -140,7 +140,7 @@ export default function WorldChat() {
     }catch(err){if((err as Error).name!=='AbortError')window.prompt('Copy World Chat link',url);}
   }
 
-  return <section className="relative mx-auto flex h-[calc(100dvh-8.5rem)] max-w-3xl flex-col border-x border-white/10 bg-black text-white md:h-dvh">
+  return <section className="pg-chat relative mx-auto flex max-w-3xl flex-col border-x border-neutral-200 bg-white text-neutral-900 md:my-4">
     <header className="border-b border-white/10 p-4">
       <div className="flex items-center gap-3">
         <Globe2 className="text-teal-300" aria-hidden/>

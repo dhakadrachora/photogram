@@ -495,7 +495,7 @@ export default function DirectPage() {
   );
 
   return (
-    <div className="w-full max-w-5xl mx-auto h-[calc(100vh-64px)] md:h-[calc(100vh-32px)] my-0 md:my-4 border-0 md:border md:border-neutral-800 rounded-none md:rounded-xl overflow-hidden flex bg-black select-none">
+    <div className="pg-chat w-full max-w-5xl mx-auto my-0 md:my-4 border-0 md:border md:border-neutral-800 rounded-none md:rounded-xl overflow-hidden flex bg-black select-none">
       {/* Left Sidebar: Conversations List */}
       <div
         className={`w-full md:w-[350px] shrink-0 border-r border-neutral-800 flex flex-col ${
@@ -590,7 +590,7 @@ export default function DirectPage() {
         </div>
 
         {/* Threads List or Clean Empty State */}
-        <div className="flex-1 overflow-y-auto no-scrollbar divide-y divide-neutral-900 flex flex-col">
+        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar divide-y divide-neutral-900 flex flex-col">
           <div className="px-4 py-1 text-xs font-semibold text-neutral-400 flex items-center justify-between">
             <span>Messages</span>
             <span
@@ -664,7 +664,7 @@ export default function DirectPage() {
 
       {/* Right Chat Column */}
       <div
-        className={`flex-1 flex flex-col bg-black ${
+        className={`flex-1 min-w-0 min-h-0 flex flex-col bg-black ${
           !activeConvId ? 'hidden md:flex' : 'flex'
         }`}
       >
@@ -711,7 +711,7 @@ export default function DirectPage() {
             </div>
 
             {/* Messages Scroll Area */}
-            <div className="flex-1 overflow-y-auto no-scrollbar p-4 space-y-3">
+            <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar p-4 space-y-3">
               {/* Profile Card at Top of Thread */}
               <div className="flex flex-col items-center py-6 border-b border-neutral-900 mb-4">
                 <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-neutral-800 mb-2">

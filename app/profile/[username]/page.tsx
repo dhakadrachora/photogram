@@ -172,7 +172,7 @@ export default function UserProfilePage() {
   if (isLoadingProfile) {
     return (
       <div className="w-full max-w-4xl mx-auto px-4 py-16 flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-neutral-900 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -195,12 +195,12 @@ export default function UserProfilePage() {
   }
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 py-6 md:py-10 select-none">
+    <div className="pg-profile w-full max-w-4xl mx-auto">
       {/* Profile Header */}
-      <div className="flex flex-col md:flex-row items-center md:items-start gap-6 md:gap-16 pb-8 border-b border-neutral-800">
+      <div className="pg-profile-head">
         {/* Avatar */}
         <div className="relative group shrink-0">
-          <div className="w-24 h-24 md:w-36 md:h-36 rounded-full p-[3px] insta-gradient-border relative">
+          <div className="pg-profile-avatar w-24 h-24 md:w-36 md:h-36 rounded-full p-[3px] insta-gradient-border relative">
             <div className="w-full h-full rounded-full overflow-hidden bg-black p-0.5 relative">
               <Image
                 src={profileData.avatar_url}
@@ -215,9 +215,9 @@ export default function UserProfilePage() {
         </div>
 
         {/* User Details */}
-        <div className="flex-1 flex flex-col items-center md:items-start text-center md:text-left space-y-4">
+        <div className="pg-profile-details">
           {/* Top Row: Username & Action Buttons */}
-          <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
+          <div className="pg-profile-controls">
             <span className="inline-flex min-w-0 items-center gap-1.5 text-lg md:text-xl font-normal text-white">
               <span className="break-all">{profileData.username}</span>
               {profileData.is_verified === true && <VerifiedBadge />}
@@ -286,7 +286,7 @@ export default function UserProfilePage() {
           </div>
 
           {/* Stats Row */}
-          <div className="flex items-center justify-center md:justify-start gap-8 text-sm">
+          <div className="pg-profile-stats">
             <span>
               <strong className="font-semibold text-white">{photoCount ?? targetPosts.length}</strong>{' '}
               <span className="text-neutral-400">posts</span>
@@ -301,8 +301,9 @@ export default function UserProfilePage() {
             </button>
           </div>
 
+        </div>
           {/* Bio & Links */}
-          <div className="text-xs space-y-1 max-w-md">
+          <div className="pg-profile-bio space-y-1">
             <h1 className="font-semibold text-white text-sm">{profileData.full_name}</h1>
             {profileData.bio && (
               <p className="whitespace-pre-line text-neutral-300 leading-relaxed">
@@ -318,14 +319,13 @@ export default function UserProfilePage() {
                 }
                 target="_blank"
                 rel="noreferrer"
-                className="text-[#0095f6] hover:underline font-semibold flex items-center justify-center md:justify-start gap-1"
+                className="text-[#0095f6] hover:underline font-semibold flex items-center gap-1"
               >
                 <LinkIcon className="w-3 h-3" />
                 <span>{profileData.website.replace(/^https?:\/\//, '')}</span>
               </a>
             )}
           </div>
-        </div>
       </div>
 
       {/* Tabs */}
@@ -334,7 +334,7 @@ export default function UserProfilePage() {
           onClick={() => setActiveTab('posts')}
           className={`flex items-center gap-1.5 py-3.5 border-t -mt-[1px] transition-colors cursor-pointer ${
             activeTab === 'posts'
-              ? 'border-white text-white'
+              ? 'border-neutral-900 text-neutral-900'
               : 'border-transparent text-neutral-500 hover:text-neutral-300'
           }`}
         >
@@ -347,7 +347,7 @@ export default function UserProfilePage() {
             onClick={() => setActiveTab('saved')}
             className={`flex items-center gap-1.5 py-3.5 border-t -mt-[1px] transition-colors cursor-pointer ${
               activeTab === 'saved'
-                ? 'border-white text-white'
+                ? 'border-neutral-900 text-neutral-900'
                 : 'border-transparent text-neutral-500 hover:text-neutral-300'
             }`}
           >
@@ -372,7 +372,7 @@ export default function UserProfilePage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-1 md:gap-4">
+          <div className="pg-photo-grid grid grid-cols-3 mt-2">
             {displayedPosts.map((post) => {
               const firstMedia = post.media?.[0];
 
@@ -393,7 +393,7 @@ export default function UserProfilePage() {
                     />
 
                   {/* Hover Overlay */}
-                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-5 text-white font-semibold text-xs md:text-sm z-10">
+                  <div className="pg-media-overlay absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white font-semibold text-xs md:text-sm z-10">
                     <div className="flex items-center gap-1.5">
                       <Heart className="w-4 h-4 fill-white text-white" />
                       <span>{post.likes_count}</span>
