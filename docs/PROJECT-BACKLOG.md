@@ -22,3 +22,8 @@ Owner or authorized repository maintainer edits data/announcements.json, adds a 
 - [x] Profile grid filters by immutable owner ID and handles clipboard errors. Existing QR and share controls retained.
 - [ ] Verify on a signed-in Android device. Counts refer only to loaded posts, not global analytics.
 - [ ] Verify external listing and monetization account access separately.
+
+## Background Push release candidate
+Opt-in background browser alerts are implemented behind unconfigured server settings; the open-app notices continue without these settings. A signed-in member can enable, disable, and request a test for their device. The owner can broadcast the latest published public notice only after checking an explicit confirmation. Send is capped at 100 subscriptions and claimed once per announcement to avoid duplicate dispatch; partial delivery is reported, not automatically retried.
+
+Before deploying/enabling: apply the Web Push migration on an authorized staging Supabase project; generate dedicated VAPID credentials and configure the server-only variables in `.env.example`; set the allowlist to the owner's verified account UUID. Do not set these variables in an untrusted preview or log subscription credentials. Test approval/revocation and closed-app delivery on a consenting Android device (and separately on an iOS installed web app if supported). Test non-owner denial and verify RLS in staging. Do not broadcast test data to real subscribers. Use npm with the `package-lock.json` when building this checkout. Confirm Google OAuth separately in Supabase and do not claim it is live before an end-to-end test.

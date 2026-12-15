@@ -4,6 +4,7 @@ import { InstallApp } from '@/components/AppUpdates';
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { googleEnabled, supabase } from '@/lib/supabase';
+import { safeAuthReturnPath } from '@/lib/authReturnPath';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -24,8 +25,7 @@ type AuthMode = 'login' | 'signup' | 'forgot';
 function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const requestedPath = searchParams.get('next') || '';
-  const returnTo = /^\/(?![\/\\])[^\\\x00-\x20]*$/.test(requestedPath) ? requestedPath : '/';
+  const returnTo = safeAuthReturnPath(searchParams.get('next'));
   const { login, signup, resetPassword, updatePassword, checkUsernameAvailability, recoveryReady } = useAuth();
 
   const [googleReady, setGoogleReady] = useState(false);

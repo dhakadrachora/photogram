@@ -3,7 +3,7 @@
 // Fully Compliant with PWABuilder Offline, Sync & Push Standards
 // ============================================================
 
-const CACHE_NAME = 'photogram-pwa-v11';
+const CACHE_NAME = 'photogram-pwa-v12';
 const OFFLINE_URL = '/offline.html';
 
 // Public assets used by the offline fallback
@@ -116,53 +116,26 @@ self.addEventListener('periodicsync', (event) => {
   }
 });
 
-// 6. PUSH NOTIFICATIONS (PWABuilder "Push Notifications")
+// Push payloads cannot select an external icon or destination.
 self.addEventListener('push', (event) => {
-  let title = 'Photogram Notification';
-  let body = 'You have a new update on Photogram!';
-  let icon = '/icon-192.png';
-
-  if (event.data) {
-    try {
-      const payload = event.data.json();
-      title = payload.title || title;
-      body = payload.body || body;
-      icon = payload.icon || icon;
-    } catch {
-      body = event.data.text() || body;
-    }
-  }
-
-  event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      icon,
-      badge: '/icon-192.png',
-      data: { url: '/' },
-    })
-  );
+  let item = {};
+  try { item = event.data?.json() || {}; } catch {}
+  const title = typeof item.title === 'string' && item.title.trim() ? item.title.slice(0, 80) : 'Photogram announcement';
+  const body = typeof item.body === 'string' ? item.body.slice(0, 300) : 'Open Photogram to see official updates.';
+  const id = typeof item.id === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(item.id) ? item.id : 'generic';
+  event.waitUntil(self.registration.showNotification(title, {
+    body, icon: '/icon-192.png', badge: '/icon-192.png',
+    tag: 'pg-announcement-' + id, data: { url: '/announcements' },
+  }));
 });
-
-// 7. NOTIFICATION CLICK
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  let targetUrl = new URL('/', self.location.origin).href;
-  try { const candidate = new URL(event.notification.data?.url || '/', self.location.origin); if (candidate.origin === self.location.origin) targetUrl = candidate.href; } catch {}
-
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window' }).then((windowClients) => {
-      for (const client of windowClients) {
-        if (client.url === targetUrl && 'focus' in client) {
-          return client.focus();
-        }
-      }
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(targetUrl);
-      }
-    })
-  );
+  const target = new URL('/announcements', self.location.origin).href;
+  event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(tabs => {
+    const tab = tabs.find(client=>client.url===target && typeof client.focus==='function');
+    return tab ? tab.focus() : self.clients.openWindow?.(target);
+  }));
 });
-
 // 8. SKIP WAITING MESSAGE
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
