@@ -107,7 +107,7 @@ export default function ProfilePage() {
 
       {user && <section className="pg-owner-card" aria-label="My profile">
         <div className="pg-owner-banner">
-          <span>MY GALLERY</span>
+          <span>My profile</span>
           <Link href="/settings" aria-label="Settings" className="pg-icon-action"><Settings size={19} /></Link>
         </div>
         <div className="pg-owner-body">

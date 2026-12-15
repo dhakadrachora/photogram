@@ -7,7 +7,7 @@ export function MobileTopNav({ unread, onOpenNotifications }: { unread: number; 
   return <header className="pg-topbar pg-studio-top sticky top-0 z-30 md:hidden w-full px-4 flex items-center justify-between">
     <Link href="/" className="pg-brand flex min-w-0 items-center gap-2.5 select-none" aria-label="Photogram home">
       <PhotogramMark />
-      <span className="min-w-0"><span className="block text-[21px] font-bold leading-tight tracking-[-0.06em]">photogram<span className="text-[#34816d]">.</span></span><span className="block text-[9px] font-semibold tracking-[0.19em] uppercase text-[#596c63]">Life in frames</span></span>
+      <span className="min-w-0 truncate text-[21px] font-bold tracking-tight">Photogram</span>
     </Link>
     <div className="flex items-center gap-1.5">
       <Link href="/world" aria-label="World Chat" className="pg-studio-icon"><Globe2 size={21}/></Link>

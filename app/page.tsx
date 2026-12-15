@@ -3,8 +3,7 @@
 import { InstallApp } from '@/components/AppUpdates';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Bookmark, Compass, ImageIcon, Camera, Users, TrendingUp } from 'lucide-react';
-import { useAuth } from '@/context/AuthContext';
+import { Bookmark, ImageIcon, Camera, ChevronDown, TrendingUp } from 'lucide-react';
 import { recentPopularPosts } from '@/lib/popularPosts';
 import DailyPhotoChallenge from '@/components/feed/DailyPhotoChallenge';
 import { usePosts } from '@/context/PostsContext';
@@ -15,7 +14,6 @@ import { FeatureErrorBoundary } from '@/components/common/FeatureErrorBoundary';
 
 export default function HomePage() {
   const { posts, savedPosts, isLoadingPosts, hasMorePosts, loadMorePosts, isFollowing } = usePosts();
-  const { user } = useAuth();
   const [feed, setFeed] = useState<'latest' | 'following' | 'popular' | 'saved'>('latest');
   const popular = recentPopularPosts(posts);
   const isSaved = feed === 'saved';
@@ -52,48 +50,22 @@ export default function HomePage() {
   return (
     <div className="pg-studio-feed mx-auto grid w-full max-w-5xl justify-center gap-8 px-0 pb-6 pt-3 sm:px-5 md:py-8 grid-cols-[minmax(0,540px)] lg:grid-cols-[minmax(0,540px)_280px]">
       <section className="w-full min-w-0 max-w-[540px]" aria-label="Photo feed">
-        <header className="pg-feed-heading mb-4 flex items-center justify-between gap-2">
-          <div><p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#5c7568]">Your daily gallery</p><div className="flex flex-wrap items-baseline gap-2.5">
-            <h1 className="text-[29px] font-bold tracking-[-0.055em] text-[#173d36]">Photo feed</h1>
-            <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-neutral-300">
-              {visiblePosts.length} {visiblePosts.length === 1 ? 'post' : 'posts'}
-            </span>
-          </div></div>
-          <Link
-            href="/explore"
-            className="inline-flex items-center gap-2 rounded-full border border-teal-400/25 bg-teal-400/10 px-3 py-2 text-sm font-medium text-teal-200 hover:bg-teal-400/20"
-          >
-            <Compass className="size-4" aria-hidden="true" />
-            Explore
-          </Link>
+        <header className="pg-feed-heading flex items-center justify-between gap-3">
+          <div><h1 className="text-[23px] font-bold tracking-tight text-neutral-900">Photo feed</h1><p className="text-xs text-neutral-500">Moments from your community</p></div>
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('pg-create-photo'))} className="pg-primary-action"><Camera size={16} /> Post</button>
         </header>
-        <DailyPhotoChallenge />
-        <nav aria-label="Community shortcuts" className="mx-3 mt-3 flex flex-wrap items-center gap-2 sm:mx-0">
-          <Link href="/world" className="pg-studio-shortcut">World Chat ↗</Link>
-          <Link href="/invite" className="pg-studio-shortcut">Invite friends ↗</Link>
-          <Link href="/kota-photo" className="pg-studio-shortcut">#KotaPhoto ↗</Link>
-        </nav>
-        {user && (user.posts_count ?? 0) === 0 && <section className="mx-3 mt-3 space-y-2 rounded-xl border border-neutral-200 bg-white p-4 text-neutral-900 sm:mx-0">
-          <h2 className="font-semibold">Make Photogram yours</h2>
-          <p className="text-sm text-neutral-600">Start with a photo, discover people and invite a friend.</p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('pg-create-photo'))} className="inline-flex items-center gap-1 rounded-lg bg-sky-700 px-3 py-2 text-sm font-semibold text-white"><Camera className="size-4" /> First photo</button>
-            <Link href="/explore" className="rounded-lg border border-neutral-300 px-3 py-2 text-sm">Find people</Link>
-            <Link href="/invite" className="inline-flex items-center gap-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm"><Users className="size-4" /> Invite</Link>
-          </div>
-        </section>}
-        <InstallApp />
-        <FeatureErrorBoundary name="People"><SuggestionsSidebar placement="mobile" /></FeatureErrorBoundary>
-
-        <div className="pg-feed-tabs my-4 flex gap-2 overflow-x-auto border-b border-neutral-200 px-3 pb-3 sm:px-0" role="group" aria-label="Choose feed">
+        <details className="pg-community-panel mx-3 sm:mx-0">
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 text-sm font-semibold"><span className="flex items-center gap-2"><Camera size={17} /> Daily challenge &amp; community</span><ChevronDown size={17} /></summary>
+          <DailyPhotoChallenge />
+          <nav aria-label="Community shortcuts" className="flex flex-wrap gap-2 p-3">
+            <Link href="/world" className="pg-studio-shortcut">World Chat</Link>
+            <Link href="/invite" className="pg-studio-shortcut">Invite friends</Link>
+            <Link href="/kota-photo" className="pg-studio-shortcut">#KotaPhoto</Link>
+            <Link href="/explore" className="pg-studio-shortcut">Find people</Link>
+          </nav>
+        </details>
+        <div className="pg-feed-tabs pg-compact-tabs my-3 flex gap-1 overflow-x-auto px-3 sm:px-0" role="group" aria-label="Choose feed">
           {(['latest', 'following', 'popular', 'saved'] as const).map((option) => {
-            const count =
-              option === 'latest'
-                ? posts.length
-                : option === 'saved'
-                ? savedPosts.length
-                : option === 'popular' ? popular.length
-                : posts.filter((post) => isFollowing(post.user)).length;
             return (
               <button
                 key={option}
@@ -109,7 +81,7 @@ export default function HomePage() {
                     : 'text-neutral-700 hover:bg-neutral-100'
                 }`}
               >
-                {option === 'latest' ? 'Latest' : option === 'following' ? 'Following' : option === 'popular' ? 'Popular' : 'Saved'} ({count})
+                {option === 'latest' ? 'Latest' : option === 'following' ? 'Following' : option === 'popular' ? 'Popular' : 'Saved'} 
               </button>
             );
           })}
@@ -157,6 +129,7 @@ export default function HomePage() {
                 )}
           </div>
         </FeatureErrorBoundary>
+        <InstallApp />
       </section>
 
       <aside className="hidden lg:block" aria-label="Suggestions">
