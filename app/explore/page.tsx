@@ -6,6 +6,7 @@ import { usePeopleSearch } from '@/hooks/usePeopleSearch';
 import React, { useState, useEffect } from 'react';
 import { MorePhotos } from '@/components/MorePhotos';
 import { usePosts } from '@/context/PostsContext';
+import { recentPopularPosts } from '@/lib/popularPosts';
 import { Search, Heart, MessageCircle, Copy, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -14,6 +15,8 @@ import { ProfilePostDialog } from '@/components/profile/ProfilePostDialog';
 
 const EXPLORE_TAGS = [
   'For you',
+  'Popular',
+  'KotaPhoto',
   'Architecture',
   'Travel',
   'Design',
@@ -45,7 +48,7 @@ export default function ExplorePage() {
   }, []);
 
   // 100% Real Community Posts - Zero Mock Photos
-  const combinedPhotos = posts.flatMap((p) =>
+  const combinedPhotos = (activeTag === 'Popular' ? recentPopularPosts(posts) : posts).flatMap((p) =>
     p.media.map((m, idx) => ({
       id: `${p.id}_${idx}`,
       postId: p.id,
@@ -60,7 +63,7 @@ export default function ExplorePage() {
 
   const filteredPhotos = combinedPhotos.filter((item) => {
     // If tag is not 'For you', match against caption
-    if (activeTag !== 'For you') {
+    if (activeTag !== 'For you' && activeTag !== 'Popular') {
       const tagMatch = item.caption.toLowerCase().includes(activeTag.toLowerCase());
       if (!tagMatch && !searchQuery.trim()) return false;
     }
@@ -104,7 +107,7 @@ export default function ExplorePage() {
             key={tag}
             onClick={() => {
               setActiveTag(tag);
-              if (tag !== 'For you') {
+              if (tag !== 'For you' && tag !== 'Popular') {
                 setSearchQuery(tag);
               } else {
                 setSearchQuery('');
@@ -121,6 +124,7 @@ export default function ExplorePage() {
         ))}
       </div>
 
+      {activeTag === 'Popular' && <p className="mb-3 px-2 text-xs text-neutral-600">Recent photos with engagement, ranked within loaded posts (last 7 days).</p>}
       {/* Real-time Matching Creators (Direct from Supabase Profiles) */}
       {searchQuery.trim() && matchedCreators.length > 0 && (
         <div className="mb-6 bg-neutral-900/60 border border-neutral-800 rounded-2xl p-4">

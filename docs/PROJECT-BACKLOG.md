@@ -11,3 +11,8 @@ Deferred at the owner's request. Do not treat unchecked items as complete.
 
 ## Publish an official announcement
 Owner or authorized repository maintainer edits data/announcements.json, adds a unique id, title, body, and ISO publishedAt, then deploys main to production. Only public information. No passwords or personal data. Members cannot write to the read-only API. New notices appear in-app after next open/foreground poll. Device notification requires user permission and supported service worker. Closed-app delivery is not implemented.
+
+## Community growth
+- [x] First-post actions, photo challenge shortcut with hashtag, popular feed based on recent loaded engagement, notification permission controls.
+- [ ] Verify real-device flows and measure first-post rate and returning active members; no fabricated numbers.
+- [ ] Implement safe backend push delivery and report/block before broad promotion.

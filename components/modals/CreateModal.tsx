@@ -22,9 +22,10 @@ import { isSupabaseConfigured } from '@/lib/supabase';
 interface CreateModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialHashtag?: string;
 }
 
-export function CreateModal({ isOpen, onClose }: CreateModalProps) {
+export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const submittingRef = useRef(false);
   const { createPost } = usePosts();
@@ -34,7 +35,7 @@ export function CreateModal({ isOpen, onClose }: CreateModalProps) {
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [activePreviewIdx, setActivePreviewIdx] = useState(0);
 
-  const [caption, setCaption] = useState('');
+  const [caption, setCaption] = useState(initialHashtag ? '#' + initialHashtag : '');
   const [location, setLocation] = useState('');
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -149,7 +150,7 @@ export function CreateModal({ isOpen, onClose }: CreateModalProps) {
     setErrorMessage(null);
   };
 
-  const POPULAR_TAGS = ['photogram', 'photography', 'trending', 'lifestyle', 'viral'];
+  const POPULAR_TAGS = ['photogram', 'photography', 'KotaPhoto', 'nature', 'lifestyle'];
 
   return (
     <div

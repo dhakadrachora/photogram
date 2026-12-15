@@ -35,6 +35,18 @@ export function AppLayout({ children }: AppLayoutProps) {
     pathname.startsWith('/privacy') ||
     pathname.startsWith('/terms');
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [createHashtag, setCreateHashtag] = useState('');
+  const openCreate = () => { setCreateHashtag(''); setIsCreateOpen(true); };
+  useEffect(() => {
+    const open = (event: Event) => {
+      if (!user) return;
+      const tag = (event as CustomEvent<{hashtag?: string}>).detail?.hashtag;
+      setCreateHashtag(tag === 'KotaPhoto' ? tag : '');
+      setIsCreateOpen(true);
+    };
+    window.addEventListener('pg-create-photo', open);
+    return () => window.removeEventListener('pg-create-photo', open);
+  }, [user]);
   const [unread,setUnread] = useState(0);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -103,7 +115,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     <div className="pg-shell bg-white text-neutral-900 font-sans antialiased">
       {/* Desktop Left Sidebar */}
       <DesktopSidebar
-        onOpenCreate={() => setIsCreateOpen(true)}
+        onOpenCreate={openCreate}
         unread={unread} onOpenNotifications={() => setIsNotificationsOpen(true)}
         onOpenSearch={() => setIsSearchOpen(true)}
       />
@@ -120,12 +132,13 @@ export function AppLayout({ children }: AppLayoutProps) {
       </main>
 
       {/* Mobile Bottom Navigation Bar */}
-      <MobileBottomNav onOpenCreate={() => setIsCreateOpen(true)} />
+      <MobileBottomNav onOpenCreate={openCreate} />
 
       {/* Global Modals & Drawers */}
       <FeatureErrorBoundary name="Create Post">
         {isCreateOpen && <CreateModal
           isOpen={isCreateOpen}
+          initialHashtag={createHashtag}
           onClose={() => setIsCreateOpen(false)}
         />}
       </FeatureErrorBoundary>
