@@ -11,6 +11,7 @@ interface PostsContextType {
   posts: Post[];
   savedPosts: Post[];
   isLoadingPosts: boolean;
+  postsError: boolean;
   hasMorePosts: boolean;
   loadMorePosts: () => void;
   isFollowing: (profile: FollowTarget) => boolean;
@@ -28,6 +29,7 @@ const PostsContext = createContext<PostsContextType>({
   posts: [],
   savedPosts: [],
   isLoadingPosts: true,
+  postsError: false,
   hasMorePosts: false,
   loadMorePosts: () => {},
   isFollowing: () => false,
@@ -50,6 +52,7 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
   const lastFeedFetch = useRef(0);
   const [posts, setPosts] = useState<Post[]>([]);
   const [isLoadingPosts, setIsLoadingPosts] = useState<boolean>(true);
+  const [postsError, setPostsError] = useState(false);
   const [postLimit, setPostLimit] = useState<number>(12);
   const [hasMorePosts, setHasMorePosts] = useState<boolean>(false);
   const [following, setFollowing] = useState<Record<string, boolean>>({});
@@ -161,7 +164,8 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
         .limit(postLimit + 1)
         .abortSignal(controller.signal);
 
-      if (!error && data && version === fetchVersion.current) {
+      if (error || !data) throw error || new Error('Feed unavailable');
+      if (version === fetchVersion.current) {
         const hasMore = data.length > postLimit;
         setHasMorePosts(hasMore);
         const sliced = hasMore ? data.slice(0, postLimit) : data;
@@ -208,8 +212,10 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
         });
 
         setPosts(formattedPosts);
+        setPostsError(false);
       }
     } catch (e) {
+      if (version === fetchVersion.current) setPostsError(true);
       if (!controller.signal.aborted) console.warn('Could not fetch Supabase posts:', e);
     } finally {
       clearTimeout(timeout);
@@ -231,7 +237,7 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isSupabaseConfigured() || isLoading) return;
-    if (!viewerId) { setPosts([]); setIsLoadingPosts(false); return; }
+    if (!viewerId) { setPosts([]); setPostsError(false); setIsLoadingPosts(false); return; }
     void fetchPostsFromSupabase();
     let timer: number | undefined;
     const schedule = () => {
@@ -431,6 +437,7 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
         posts,
         savedPosts,
         isLoadingPosts,
+        postsError,
         hasMorePosts,
         loadMorePosts,
         isFollowing,

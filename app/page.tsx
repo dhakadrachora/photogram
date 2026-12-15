@@ -13,7 +13,7 @@ import { SuggestionsSidebar } from '@/components/feed/SuggestionsSidebar';
 import { FeatureErrorBoundary } from '@/components/common/FeatureErrorBoundary';
 
 export default function HomePage() {
-  const { posts, savedPosts, isLoadingPosts, hasMorePosts, loadMorePosts, isFollowing } = usePosts();
+  const { posts, savedPosts, isLoadingPosts, hasMorePosts, loadMorePosts, isFollowing, postsError, refreshPosts } = usePosts();
   const [feed, setFeed] = useState<'latest' | 'following' | 'popular' | 'saved'>('latest');
   const popular = useMemo(() => recentPopularPosts(posts), [posts]);
   const isSaved = feed === 'saved';
@@ -35,7 +35,7 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
-    if (!sharedId || isLoadingPosts) return;
+    if (!sharedId || isLoadingPosts || postsError) return;
     const target = document.getElementById(sharedId);
     if (target) {
       target.scrollIntoView({ block: 'center' });
@@ -44,7 +44,7 @@ export default function HomePage() {
       requestedLimit.current = posts.length;
       loadMorePosts();
     }
-  }, [sharedId, posts, hasMorePosts, isLoadingPosts, loadMorePosts]);
+  }, [sharedId, posts, hasMorePosts, isLoadingPosts, loadMorePosts, postsError]);
 
   const EmptyIcon = isSaved ? Bookmark : ImageIcon;
 
@@ -89,9 +89,10 @@ export default function HomePage() {
         </div>
 
         {feed === 'popular' && <p className="mb-3 flex items-center gap-2 px-3 text-xs text-neutral-600"><TrendingUp className="size-4 text-sky-700" /> Recent photos with likes or comments, ranked among loaded posts from the last 7 days.</p>}
-        {sharedId && !isLoadingPosts && !hasMorePosts && !posts.some(post => post.id === sharedId) && (
+        {sharedId && !postsError && !isLoadingPosts && !hasMorePosts && !posts.some(post => post.id === sharedId) && (
           <p role="status" className="mb-4 text-neutral-400">This shared photo is unavailable.</p>
         )}
+        {postsError && <div role="status" className="mx-3 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-700">Could not refresh photos. <button type="button" className="pg-secondary-action" onClick={refreshPosts}>Retry</button></div>}
         <FeatureErrorBoundary name="Photo Feed">
           <div className="space-y-4 px-3 sm:space-y-5 sm:px-0">
             {isLoadingPosts && posts.length === 0 ? (
@@ -102,7 +103,7 @@ export default function HomePage() {
                   <PostCard key={post.id} post={post} priority={index === 0} />
                 ))}
               </>
-            ) : (
+            ) : postsError ? null : (
               <div className="rounded-2xl border border-white/10 bg-neutral-950 px-5 py-10 text-center">
                 <EmptyIcon className="mx-auto mb-4 size-7 text-teal-300" aria-hidden="true" />
                 <h2 className="font-medium text-white">
@@ -117,7 +118,7 @@ export default function HomePage() {
                 </p>
               </div>
             )}
-                {hasMorePosts && !isLoadingPosts && (
+                {hasMorePosts && !isLoadingPosts && !postsError && (
                   <div className="pt-2 text-center">
                     <button
                       type="button"

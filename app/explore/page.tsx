@@ -34,7 +34,7 @@ export default function ExplorePage() {
 }
 
 function ExploreContent() {
-  const { isLoadingPosts, hasMorePosts, posts } = usePosts();
+  const { isLoadingPosts, hasMorePosts, posts, postsError } = usePosts();
   const params = useSearchParams();
   const urlQuery = params.get('q') || '';
   const [searchQuery, setSearchQuery] = useState(urlQuery);
@@ -219,7 +219,7 @@ function ExploreContent() {
       </div>
 
       {/* Empty State */}
-      {!isLoadingPosts && !hasMorePosts && filteredPhotos.length === 0 && (
+      {!postsError && !isLoadingPosts && !hasMorePosts && filteredPhotos.length === 0 && (
         <div className="text-center py-20 px-4 bg-neutral-900/30 border border-neutral-800/60 rounded-2xl max-w-lg mx-auto my-8">
           <p className="text-sm font-semibold text-white">No photos found</p>
           <p className="text-xs text-neutral-400 mt-1.5">

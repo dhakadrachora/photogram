@@ -39,11 +39,15 @@ export function NotificationsModal({ isOpen, onClose, onUnread }: NotificationsM
     if (!viewer || !isSupabaseConfigured()) { onUnread(0); return; }
     let active=true, request=0;
     let pending=false;
+    async function updateUnread(viewer:string, version:number) {
+      const {count,error}=await supabase.from('notifications').select('id',{count:'exact',head:true}).eq('user_id',viewer).eq('is_read',false);
+      if(error) throw error;
+      if(active && request===version) onUnread(count ?? 0);
+    }
     async function refresh(viewer:string) {
       const version=++request;
       if (!isOpen) {
-        const {count,error}=await supabase.from('notifications').select('id',{count:'exact',head:true}).eq('user_id',viewer).eq('is_read',false);
-        if(active && version===request && !error) onUnread(count ?? 0);
+        await updateUnread(viewer,version);
         return;
       }
       const events=await supabase.from('notifications').select('id,actor_id,type,created_at,post_id,is_read')
@@ -75,8 +79,8 @@ export function NotificationsModal({ isOpen, onClose, onUnread }: NotificationsM
       if(idsRead.length && !document.hidden){
         const result=await supabase.from('notifications').update({is_read:true}).eq('user_id',viewer).in('id',idsRead);
         if(result.error) throw result.error;
-        if(active && request===version) onUnread(activity.filter(item=>!item.is_read && !idsRead.includes(item.id)).length);
       }
+      if(active && request===version) await updateUnread(viewer,version);
     }
 
     const update = () => {

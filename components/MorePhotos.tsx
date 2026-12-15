@@ -3,7 +3,8 @@
 import { usePosts } from '@/context/PostsContext';
 
 export function MorePhotos() {
-  const { isLoadingPosts, hasMorePosts, loadMorePosts } = usePosts();
+  const { isLoadingPosts, hasMorePosts, loadMorePosts, postsError, refreshPosts } = usePosts();
+  if (postsError) return <div role="status" className="py-4 text-center text-sm text-neutral-600">Could not refresh photos. <button type="button" className="pg-secondary-action ml-2" onClick={refreshPosts}>Retry</button></div>;
   if (!hasMorePosts && !isLoadingPosts) return null;
   return (
     <div className="py-6 text-center">
