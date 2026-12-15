@@ -94,10 +94,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     overrides?: { username?: string; full_name?: string; avatar_url?: string },
     isCurrent = () => true
   ): Promise<Profile | null> => {
+    const projection = 'id,username,full_name,avatar_url,bio,website,is_verified';
     try {
       const { data: existing, error: fetchErr } = await supabase
         .from('profiles')
-        .select('*')
+        .select(projection)
         .eq('id', authUser.id)
         .abortSignal(AbortSignal.timeout(10000))
         .maybeSingle();
@@ -105,13 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (fetchErr) return null;
 
       if (!fetchErr && existing) {
-        let prof = existing as Profile & { email?: string };
-        if (!prof.email && authUser.email) {
-          await supabase
-            .from('profiles')
-            .update({ email: authUser.email })
-            .eq('id', authUser.id);
-        }
+        const prof = existing as Profile;
         if (isCurrent()) {
           setUser(prof);
           setSessionCookie();
@@ -124,7 +119,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const cleanUsername = (
         overrides?.username ||
         meta.username ||
-        (authUser.email ? authUser.email.split('@')[0] : `user_${authUser.id.slice(0, 8)}`)
+        `user_${authUser.id.replace(/-/g,'').slice(0,20)}`
       )
         .toString()
         .trim()
@@ -140,28 +135,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         id: authUser.id,
         username: cleanUsername,
         full_name: overrides?.full_name || meta.full_name || cleanUsername,
-        email: authUser.email || '',
         avatar_url: chosenAvatar,
         bio: 'Photogram creator 📸✨',
         updated_at: new Date().toISOString(),
       };
 
-      let { data: upserted, error: upsertErr } = await supabase
+      const { data: upserted, error: upsertErr } = await supabase
         .from('profiles')
-        .upsert(payload, { onConflict: 'id' })
-        .select('*')
+        .insert(payload)
+        .select(projection)
         .maybeSingle();
-
-      if (upsertErr && upsertErr.message?.includes('email')) {
-        delete payload.email;
-        const retry = await supabase
-          .from('profiles')
-          .upsert(payload, { onConflict: 'id' })
-          .select('*')
-          .maybeSingle();
-        upserted = retry.data;
-        upsertErr = retry.error;
-      }
 
       if (!upsertErr && upserted) {
         const prof = upserted as Profile;
@@ -388,7 +371,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // 3. Log In (100% Real Supabase Auth via Email or Username)
+  // 3. Log In (Supabase Auth via registered email)
   const login = async (identifierRaw: string, pass: string): Promise<AuthResult> => {
     if (!isSupabaseConfigured()) {
       return { success: false, error: 'Database connection is not configured.' };
@@ -396,29 +379,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     setIsLoading(true);
     const identifier = identifierRaw.trim().toLowerCase();
-    let emailToAuth = identifier.includes('@') ? identifier : '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
+      setIsLoading(false);
+      return { success: false, error: 'Please enter your registered email address.' };
+    }
 
     try {
-      if (!emailToAuth) {
-        const { data: prof } = await supabase
-          .from('profiles')
-          .select('email, username')
-          .filter('username', ...exactUsernameFilter(identifier))
-          .maybeSingle();
-
-        if (prof?.email && prof.email.includes('@')) {
-          emailToAuth = prof.email;
-        } else {
-          setIsLoading(false);
-          return {
-            success: false,
-            error: 'No account found with that username. Please enter your registered email address.',
-          };
-        }
-      }
-
       const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-        email: emailToAuth,
+        email: identifier,
         password: pass,
       });
 
@@ -521,7 +489,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     // Never accept identity or verification changes through a member profile update.
-    const editable = ['username', 'full_name', 'avatar_url', 'bio', 'website', 'posts_count'] as const;
+    const editable = ['username', 'full_name', 'avatar_url', 'bio', 'website'] as const;
     updated = Object.fromEntries(editable.filter(key => updated[key] !== undefined).map(key => [key, updated[key]])) as Partial<Profile>;
     if (!Object.keys(updated).length) return { success: false, error: 'No editable profile fields supplied.' };
 
@@ -547,7 +515,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .from('profiles')
         .update({ ...updated, updated_at: new Date().toISOString() })
         .eq('id', user.id)
-        .select('*')
+        .select('id,username,full_name,avatar_url,bio,website,is_verified')
         .maybeSingle();
 
       if (sbErr) {
