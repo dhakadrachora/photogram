@@ -1,6 +1,7 @@
 'use client';
 import { safeProfileWebsite } from '@/lib/safeProfileWebsite';
 
+import { ProfileCompletionCard } from '@/components/profile/ProfileCompletion';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
@@ -257,6 +258,8 @@ export default function ProfilePage() {
             )}
           </div>
       </div>
+
+      {user && <ProfileCompletionCard key={user.id} profile={user} onEdit={() => setIsEditModalOpen(true)} />}
 
       {/* Tab Navigation: POSTS and SAVED */}
       <div className="flex justify-center border-b border-neutral-800">

@@ -2,6 +2,7 @@
 import { safeProfileWebsite } from '@/lib/safeProfileWebsite';
 
 import SafetyActions from '@/components/safety/SafetyActions';
+import { ProfileCompletionBadge } from '@/components/profile/ProfileCompletion';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import React, { useState, useRef, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -222,6 +223,7 @@ export default function UserProfilePage() {
             <span className="inline-flex min-w-0 items-center gap-1.5 text-lg md:text-xl font-normal text-white">
               <span className="break-all">{profileData.username}</span>
               {profileData.is_verified === true && <VerifiedBadge />}
+              <ProfileCompletionBadge key={profileData.id} profile={profileData} />
             </span>
 
             {isOwner ? (
