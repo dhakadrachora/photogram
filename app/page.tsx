@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Bookmark, Compass, ImageIcon, Camera, Users, TrendingUp } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { recentPopularPosts } from '@/lib/popularPosts';
+import DailyPhotoChallenge from '@/components/feed/DailyPhotoChallenge';
 import { usePosts } from '@/context/PostsContext';
 import { PostCard } from '@/components/feed/PostCard';
 import { FeedSkeleton } from '@/components/feed/FeedSkeleton';
@@ -86,6 +87,7 @@ export default function HomePage() {
             <Link href="/invite" className="inline-flex items-center gap-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm"><Users className="size-4" /> Invite</Link>
           </div>
         </section>}
+        <DailyPhotoChallenge />
         <InstallApp />
         <FeatureErrorBoundary name="People"><SuggestionsSidebar placement="mobile" /></FeatureErrorBoundary>
 

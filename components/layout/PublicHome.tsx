@@ -32,6 +32,7 @@ export default function PublicHome() {
         <p className="font-semibold text-neutral-900">कोटा–हाड़ौती की एक फोटो, उसकी कहानी तुम्हारी।</p>
         <Link href="/kota-photo" className="mt-2 inline-block font-semibold text-sky-700 underline underline-offset-4">कोटा फोटो चैलेंज में शामिल हो →</Link>
       </aside>
+      <aside className="mt-4 rounded-2xl border border-neutral-200 p-5"><h2 className="font-semibold text-neutral-900">One day. One photo.</h2><p className="text-sm mt-1">Join a free daily photo challenge with a new prompt and share your original photos.</p><Link href="/daily-photo" className="mt-2 inline-block font-semibold text-sky-700 underline">Today's photo challenge</Link></aside>
       <section className="mt-12 space-y-5 border-t border-neutral-200 pt-8 leading-relaxed">
         <h2 className="text-2xl font-semibold text-neutral-900">What can you do on Photogram?</h2>
         <p><strong className="text-neutral-900">Share a photo or a carousel.</strong> Use Create to select an image and preview it before posting. Add a caption that explains what people are seeing. Use photos you took or have permission to share.</p>

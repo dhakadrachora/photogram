@@ -22,3 +22,5 @@ Owner or authorized repository maintainer edits data/announcements.json, adds a 
 - [x] Profile grid filters by immutable owner ID and handles clipboard errors. Existing QR and share controls retained.
 - [ ] Verify on a signed-in Android device. Counts refer only to loaded posts, not global analytics.
 - [ ] Verify external listing and monetization account access separately.
+
+- [x] Daily photo challenge: daily rotating bilingual prompts at India midnight, date-specific hashtags, compose shortcut, share links and public landing page. Production and signed-in test still required for this commit.
