@@ -46,11 +46,13 @@ export default function UserProfilePage() {
   const targetUsername = (rawUsername || '').toLowerCase();
 
   const { user: currentUser } = useAuth();
-  const { isLoadingPosts, hasMorePosts, posts, savedPosts, isFollowing: followsProfile, toggleFollow } = usePosts();
+  const { isLoadingPosts, hasMorePosts, posts, savedPosts, postsError, isFollowing: followsProfile, toggleFollow } = usePosts();
 
   const [profileData, setProfileData] = useState<Profile | null>(null);
   const isOwner = Boolean(currentUser?.id && profileData?.id && currentUser.id === profileData.id);
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
+  const [profileError, setProfileError] = useState(false);
+  const [profileAttempt, setProfileAttempt] = useState(0);
   const isFollowing = profileData ? followsProfile(profileData) : false;
   const [followError, setFollowError] = useState(false);
   const [peopleMode, setPeopleMode] = useState<'followers' | 'following' | null>(null);
@@ -68,6 +70,8 @@ export default function UserProfilePage() {
   useEffect(() => {
     let isMounted = true;
     const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 12000);
+    setProfileError(false);
     setPeopleMode(null);
     setSelectedPostId(null);
     setActiveTab('posts');
@@ -94,7 +98,8 @@ export default function UserProfilePage() {
             .abortSignal(controller.signal)
             .maybeSingle();
 
-          if (!error && data && isMounted) {
+          if (error) throw error;
+          if (data && isMounted) {
             setProfileData({
               id: data.id,
               username: data.username,
@@ -112,8 +117,14 @@ export default function UserProfilePage() {
             setIsLoadingProfile(false);
             return;
           }
+          if (isMounted) setIsLoadingProfile(false);
+          return;
         } catch (e) {
-          console.warn('Supabase profile query note:', e);
+          if (isMounted) {
+            setProfileError(true);
+            setIsLoadingProfile(false);
+          }
+          return;
         }
       }
 
@@ -133,12 +144,13 @@ export default function UserProfilePage() {
       }
     };
 
-    resolveProfile();
+    void resolveProfile().finally(() => window.clearTimeout(timeout));
     return () => {
       isMounted = false;
+      window.clearTimeout(timeout);
       controller.abort();
     };
-  }, [targetUsername, currentUser]);
+  }, [targetUsername, currentUser, profileAttempt]);
 
   const handleToggleFollow = async () => {
     if (!currentUser || !profileData) return;
@@ -176,6 +188,10 @@ export default function UserProfilePage() {
         <div className="w-8 h-8 border-2 border-neutral-900 border-t-transparent rounded-full animate-spin" />
       </div>
     );
+  }
+
+  if (profileError) {
+    return <div className="mx-auto max-w-sm px-4 py-12 text-center" role="status"><h2 className="text-lg font-semibold text-neutral-900">Could not load this profile</h2><p className="my-3 text-sm text-neutral-600">Check your connection and try again.</p><button type="button" className="pg-primary-action" onClick={() => {setIsLoadingProfile(true);setProfileAttempt(n => n+1);}}>Retry</button></div>;
   }
 
   if (!profileData) {
@@ -358,7 +374,7 @@ export default function UserProfilePage() {
 
       {/* Posts Grid */}
       <div className="pt-4">
-        {displayedPosts.length === 0 && (hasMorePosts || isLoadingPosts) ? null : displayedPosts.length === 0 && activeTab === 'saved' ? (
+        {displayedPosts.length === 0 && (hasMorePosts || isLoadingPosts || postsError) ? null : displayedPosts.length === 0 && activeTab === 'saved' ? (
           <p className="py-16 text-center text-neutral-400">No saved photos yet.</p>
         ) : displayedPosts.length === 0 ? (
           <div className="py-20 text-center text-neutral-400 space-y-2">

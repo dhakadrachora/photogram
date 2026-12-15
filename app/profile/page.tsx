@@ -33,7 +33,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 export default function ProfilePage() {
   const { user, updateProfile } = useAuth();
-  const { isLoadingPosts, hasMorePosts, posts, savedPosts } = usePosts();
+  const { isLoadingPosts, hasMorePosts, posts, savedPosts, postsError } = usePosts();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
@@ -210,7 +210,7 @@ export default function ProfilePage() {
             </button>
           ))}
         </div>
-      ) : isLoadingPosts || hasMorePosts ? null : activeTab === 'saved' ? (
+      ) : isLoadingPosts || hasMorePosts || postsError ? null : activeTab === 'saved' ? (
         <p className="py-16 text-center text-neutral-400">No saved photos yet. Tap the bookmark on a post to save it here.</p>
       ) : (
         <div className="pg-empty-gallery py-12 flex flex-col items-center justify-center text-center px-4">

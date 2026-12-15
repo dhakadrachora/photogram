@@ -10,6 +10,7 @@ export function useProfileStats(id?: string) {
     if (!id || !isSupabaseConfigured()) return;
     let active = true;
     const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 12000);
     Promise.all([
       supabase.from('follows').select('following_id',{head:true,count:'exact'}).eq('following_id',id).abortSignal(controller.signal),
       supabase.from('follows').select('follower_id',{head:true,count:'exact'}).eq('follower_id',id).abortSignal(controller.signal),
@@ -19,8 +20,8 @@ export function useProfileStats(id?: string) {
       set(prev => ({id, followers:a.count ?? (prev.id===id ? prev.followers : 0),
         following:b.count ?? (prev.id===id ? prev.following : 0),
         photos:c.count ?? (prev.id===id ? prev.photos : 0)}));
-    }).catch(() => {});
-    return () => {active=false;controller.abort();};
+    }).catch(() => {}).finally(() => window.clearTimeout(timeout));
+    return () => {active=false;window.clearTimeout(timeout);controller.abort();};
   },[id,revision]);
 
   useEffect(() => {
