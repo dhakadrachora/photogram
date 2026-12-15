@@ -339,3 +339,30 @@ html[data-pg-returning="1"] .pg-home-pending .pg-returning-loader { display: gri
   .pg-owner-identity h1 { font-size:20px; }
   .pg-compact-tabs button { padding-inline:10px; font-size:12px; }
 }
+
+/* Keep phones on the native-looking mobile shell even when an Android browser
+   or embedded WebView initially reports a desktop-sized layout viewport. */
+@media (max-width: 767px), (orientation: portrait) and (max-device-width: 600px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
+  .pg-shell > .pg-studio-sidebar { display: none !important; }
+  .pg-shell > .pg-studio-top, .pg-shell > .pg-studio-dock { display: flex !important; }
+  .pg-shell > .pg-main { padding-left: 0 !important; padding-right: 0; padding-bottom: var(--pg-bottom); width: 100%; max-width: 100%; min-height: calc(100dvh - var(--pg-header)); }
+  .pg-studio-feed { grid-template-columns: minmax(0,1fr); width: 100%; max-width: 640px; padding: 10px 0 16px; gap: 0; }
+  .pg-studio-feed > section { max-width: 100%; width: 100%; }
+  .pg-feed-suggestions { display: none !important; }
+  .pg-feed-heading { margin-inline: 12px; }
+  .pg-home-notices { max-width: 640px; width: 100%; }
+  .pg-push-prompt > div { flex-basis: 100%; }
+  .pg-push-prompt > button { min-height: 44px; }
+  .pg-chat { height: calc(100vh - var(--pg-header) - var(--pg-bottom)); height: calc(100dvh - var(--pg-header) - var(--pg-bottom)); margin-block: 0; }
+  .pg-direct > .pg-thread-list, .pg-direct > .pg-thread-detail { width: 100%; flex: 1 1 100%; border-right: 0; }
+  .pg-direct[data-thread-open="true"] > .pg-thread-list, .pg-direct[data-thread-open="false"] > .pg-thread-detail { display: none !important; }
+  .pg-direct[data-thread-open="true"] > .pg-thread-detail, .pg-direct[data-thread-open="false"] > .pg-thread-list { display: flex !important; }
+  .pg-thread-back { display: inline-flex !important; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+  .pg-shell :is(input:not([type="checkbox"]):not([type="file"]),textarea) { font-size: 16px; }
+  .pg-profile { padding: 16px 12px 24px; }
+  .pg-profile-head { grid-template-columns: 76px minmax(0,1fr); gap: 10px; padding: 12px; }
+  .pg-profile-head .pg-profile-avatar { width: 72px; height: 72px; }
+  .pg-profile-bio { grid-column: 1/-1; margin-top: 0; }
+  .pg-profile-stats > :is(button,div,span) { flex-direction: column; justify-content: center; }
+  .pg-profile-controls > span { width: 100%; }
+}

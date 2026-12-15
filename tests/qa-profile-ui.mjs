@@ -10,7 +10,7 @@ const stored={user:fakeUser,access_token:'local-fixture',refresh_token:'local-fi
 try {
  for(const width of [320,390,1280]) {
  const page=await browser.newPage();
- await page.setViewport({width,height:840,isMobile:width<768});
+ await page.setViewport({width,height:840,isMobile:width<768,hasTouch:width<768});
  await page.setRequestInterception(true);
  page.on('request', req=>{
    const u=new URL(req.url());
@@ -58,6 +58,10 @@ try {
    assert.match(await page.$eval('.pg-feed-heading h1',el=>el.textContent),/Photo feed/);
    const labels=await page.$eval('nav[aria-label="Main navigation"]',el=>el.textContent);
    assert.match(labels,/HomeExplorePostInboxProfile/);
+   assert.equal(await page.$eval('.pg-studio-sidebar', el=>getComputedStyle(el).display),'none');
+   assert.notEqual(await page.$eval('.pg-studio-dock', el=>getComputedStyle(el).display),'none');
+   await page.setViewport({width:980,height:1400,isMobile:true,hasTouch:true});
+   await page.waitForFunction(()=>getComputedStyle(document.querySelector('.pg-studio-sidebar')).display==='none'&&getComputedStyle(document.querySelector('.pg-studio-dock')).display!=='none');
    await page.click('nav[aria-label="Main navigation"] a[href="/explore"]');
    const search = 'input[aria-label="Search Photogram by name, username or hashtag"]';
    await page.waitForSelector(search);

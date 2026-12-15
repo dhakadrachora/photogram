@@ -495,10 +495,10 @@ export default function DirectPage() {
   );
 
   return (
-    <div className="pg-chat pg-direct w-full max-w-5xl mx-auto my-0 md:my-4 border-0 md:border md:border-neutral-800 rounded-none md:rounded-xl overflow-hidden flex bg-black select-none">
+    <div data-thread-open={Boolean(activeConvId)} className="pg-chat pg-direct w-full max-w-5xl mx-auto my-0 md:my-4 border-0 md:border md:border-neutral-800 rounded-none md:rounded-xl overflow-hidden flex bg-black select-none">
       {/* Left Sidebar: Conversations List */}
       <div
-        className={`w-full md:w-[350px] shrink-0 border-r border-neutral-800 flex flex-col ${
+        className={`pg-thread-list w-full md:w-[350px] shrink-0 border-r border-neutral-800 flex flex-col ${
           activeConvId ? 'hidden md:flex' : 'flex'
         }`}
       >
@@ -664,7 +664,7 @@ export default function DirectPage() {
 
       {/* Right Chat Column */}
       <div
-        className={`flex-1 min-w-0 min-h-0 flex flex-col bg-black ${
+        className={`pg-thread-detail flex-1 min-w-0 min-h-0 flex flex-col bg-black ${
           !activeConvId ? 'hidden md:flex' : 'flex'
         }`}
       >
@@ -675,7 +675,7 @@ export default function DirectPage() {
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setActiveConvId(null)}
-                  className="md:hidden p-1 text-neutral-400 hover:text-white"
+                  aria-label="Back to conversations" className="pg-thread-back md:hidden p-1 text-neutral-400 hover:text-white"
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </button>

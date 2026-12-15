@@ -63,6 +63,7 @@ export const viewport: Viewport = {
   themeColor: '#ffffff',
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({
@@ -79,6 +80,17 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html: `
+              // Some Android in-app browsers open their first page using a wide desktop viewport.
+              // Correct the initial width only when the reported physical CSS screen is phone-sized.
+              // Keep pinch zoom available and do not repeatedly change the viewport after navigation.
+              try {
+                var shortSide = Math.min(screen.width, screen.height);
+                var phone = shortSide >= 280 && shortSide <= 600 && (/Android|iPhone|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 0);
+                if (phone && screen.width <= 600 && window.innerWidth > screen.width * 1.35) {
+                  var vp = document.querySelector('meta[name="viewport"]');
+                  if (vp) vp.setAttribute('content', 'width=' + Math.round(screen.width) + ', initial-scale=1, viewport-fit=cover');
+                }
+              } catch (_) {}
               // Non-authorizing UI hint only; Supabase still validates the session.
               // Set before the first paint so returning members never see the sign-up page flash.
               try {

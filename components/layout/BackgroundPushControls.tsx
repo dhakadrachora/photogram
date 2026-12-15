@@ -98,7 +98,7 @@ export default function BackgroundPushControls({ mode }: { mode: 'prompt' | 'man
   if (!uid || (!key && !enabled)) return null;
   if (mode === 'prompt') {
     if (enabled || prompted) return null;
-    return <section className="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-3 text-sm text-neutral-900">
+    return <section className="pg-push-prompt flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-3 text-sm text-neutral-900">
       <div className="min-w-0 flex-1"><h2 className="font-semibold">Enable announcement alerts</h2><p className="text-xs text-neutral-600">Get official updates even when the installed web app is closed.</p></div>
       <button type="button" disabled={busy} onClick={() => void update('subscribe')} className="rounded-lg bg-sky-700 px-3 py-2 font-semibold text-white disabled:opacity-50">{busy ? 'Enabling…' : 'Enable'}</button>
       <button type="button" disabled={busy} onClick={() => {rememberPrompt(uid); setPrompted(true);}} className="px-2 py-2 text-xs text-neutral-600">Not now</button>

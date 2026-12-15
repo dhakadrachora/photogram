@@ -134,7 +134,7 @@ export default function HomePage() {
         <InstallApp />
       </section>
 
-      <aside className="hidden lg:block" aria-label="Suggestions">
+      <aside className="pg-feed-suggestions hidden lg:block" aria-label="Suggestions">
         <FeatureErrorBoundary name="Suggestions">
           <SuggestionsSidebar />
         </FeatureErrorBoundary>
