@@ -18,13 +18,15 @@ create table likes(post_id uuid,user_id uuid);
 create table follows(follower_id uuid,following_id uuid);
 create table messages(sender_id uuid,receiver_id uuid);
 create table notifications(user_id uuid,actor_id uuid);
+create table world_messages(user_id uuid);
 grant usage on schema public to anon,authenticated,service_role;
 grant select,insert,update,delete on all tables in schema public to authenticated;
 grant select on all tables in schema public to anon;
+insert into world_messages values ('00000000-0000-0000-0000-000000000002');
 insert into profiles values ('00000000-0000-0000-0000-000000000001'),('00000000-0000-0000-0000-000000000002'),('00000000-0000-0000-0000-000000000003');
 insert into posts values ('00000000-0000-0000-0000-000000000101','00000000-0000-0000-0000-000000000001'),('00000000-0000-0000-0000-000000000102','00000000-0000-0000-0000-000000000002'),('00000000-0000-0000-0000-000000000103','00000000-0000-0000-0000-000000000003');
 `);
-for(const table of ['profiles','posts','post_media','comments','likes','follows','messages','notifications']){
+for(const table of ['profiles','posts','post_media','comments','likes','follows','messages','notifications','world_messages']){
   await db.exec(`alter table ${table} enable row level security; create policy fixture_select on ${table} for select to authenticated,anon using (true); create policy fixture_insert on ${table} for insert to authenticated with check (true);`);
 }
 await db.exec(fs.readFileSync(process.argv[2],'utf8'));
@@ -39,6 +41,7 @@ await db.query('insert into content_reports (post_id,reason) values (\$1,\$2)',[
 await assert.rejects(db.query('select * from content_reports'));
 await db.query('insert into user_blocks (blocked_id,blocked_username) values (\$1,\$2)',[b,'test_b']);
 assert.equal(await n('select count(*) n from user_blocks'),1);
+assert.equal(await n('select count(*) n from world_messages'),0);
 assert.equal(await n('select count(*) n from posts'),2);
 await assert.rejects(db.query('insert into messages values (\$1,\$2)',[a,b]));
 await as('authenticated',b);
@@ -46,6 +49,7 @@ assert.equal(await n('select count(*) n from user_blocks'),0);
 assert.equal(await n('select count(*) n from posts'),2);
 await assert.rejects(db.query('insert into messages values (\$1,\$2)',[b,a]));
 await as('authenticated',c);
+assert.equal(await n('select count(*) n from world_messages'),1);
 assert.equal(await n('select count(*) n from posts'),3);
 await db.query('insert into messages values (\$1,\$2)',[c,a]);
 await as('service_role');

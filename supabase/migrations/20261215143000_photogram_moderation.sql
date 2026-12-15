@@ -83,4 +83,12 @@ create policy pg_blocked_dm_insert on public.messages as restrictive for insert 
 create policy pg_blocked_notification_read on public.notifications as restrictive for select to authenticated using (
   pg_moderation.can_interact(actor_id)
 );
+-- World Chat is configured on production even when missing from local starter schemas.
+do $$
+begin
+  if to_regclass('public.world_messages') is not null then
+    execute 'create policy pg_blocked_world_read on public.world_messages as restrictive for select to authenticated using (pg_moderation.can_interact(user_id))';
+  end if;
+end
+$$;
 commit;
