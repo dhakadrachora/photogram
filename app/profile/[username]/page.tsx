@@ -4,6 +4,7 @@ import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import React, { useState, useRef, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { ProfilePostDialog } from '@/components/profile/ProfilePostDialog';
 import { MorePhotos } from '@/components/MorePhotos';
 import { useProfileStats } from '@/hooks/useProfileStats';
 import { usePosts } from '@/context/PostsContext';
@@ -31,7 +32,7 @@ import {
 import Image from 'next/image';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { exactUsernameFilter } from '@/lib/username';
-import { Profile, Post } from '@/lib/types';
+import { Profile } from '@/lib/types';
 import { FormattedText } from '@/components/common/FormattedText';
 
 export default function UserProfilePage() {
@@ -59,14 +60,15 @@ export default function UserProfilePage() {
   const { liveFollowersCount, liveFollowingCount, photoCount, refreshStats } = useProfileStats(profileData?.id);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [selectedPost, setSelectedPost] = useState<Post | null>(null);
-  const [commentInput, setCommentInput] = useState('');
+  const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
+  const selectedPost = posts.find((post) => post.id === selectedPostId);
 
   // Fetch target profile from Supabase or localStorage
   useEffect(() => {
     let isMounted = true;
     const controller = new AbortController();
     setPeopleMode(null);
+    setSelectedPostId(null);
     setIsLoadingProfile(true);
 
     const resolveProfile = async () => {
@@ -375,10 +377,12 @@ export default function UserProfilePage() {
               const firstMedia = post.media?.[0];
 
               return (
-                <div
+                <button
+                  type="button"
                   key={post.id}
-                  onClick={() => setSelectedPost(post)}
-                  className="relative aspect-square group cursor-pointer overflow-hidden bg-neutral-900 rounded-sm md:rounded-lg"
+                  onClick={() => setSelectedPostId(post.id)}
+                  aria-label={post.caption ? `Open post: ${post.caption.slice(0, 80)}` : 'Open photo post'}
+                  className="relative aspect-square group cursor-pointer overflow-hidden bg-neutral-900 rounded-sm md:rounded-lg touch-manipulation focus-visible:outline-2 focus-visible:outline-[#0095f6]"
                 >
                     <Image
                       src={firstMedia?.media_url || '/avatar-default.svg'}
@@ -399,7 +403,7 @@ export default function UserProfilePage() {
                       <span>{post.comments_count}</span>
                     </div>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -408,82 +412,7 @@ export default function UserProfilePage() {
 
       <MorePhotos />
 
-      {/* Selected Post Preview Modal */}
-      {selectedPost && (
-        <div
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in"
-          onClick={() => setSelectedPost(null)}
-        >
-          <div
-            className="relative w-full max-w-4xl bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden shadow-2xl flex flex-col md:flex-row max-h-[85vh]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setSelectedPost(null)}
-              className="absolute top-3 right-3 z-20 p-1.5 rounded-full bg-black/60 text-white hover:bg-black/80 cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            {/* Media side */}
-            <div className="relative w-full md:w-3/5 bg-black aspect-square md:aspect-auto flex items-center justify-center">
-                <Image
-                  src={selectedPost.media?.[0]?.media_url || '/avatar-default.svg'}
-                  alt={selectedPost.caption}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 60vw"
-                  className="object-contain"
-                />
-            </div>
-
-            {/* Details side */}
-            <div className="w-full md:w-2/5 p-4 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center gap-2 pb-3 border-b border-neutral-800">
-                  <div className="relative w-8 h-8 rounded-full overflow-hidden bg-neutral-800">
-                    <Image
-                      src={selectedPost.user?.avatar_url || profileData.avatar_url}
-                      alt={selectedPost.user?.username || profileData.username}
-                      fill
-                      sizes="32px"
-                      className="object-cover"
-                    />
-                  </div>
-                  <div>
-                    <span className="font-semibold text-xs text-white">
-                      {selectedPost.user?.username || profileData.username} {(selectedPost.user?.is_verified ?? profileData.is_verified) === true && <VerifiedBadge small />}
-                    </span>
-                    {selectedPost.location && (
-                      <p className="text-[10px] text-neutral-400">{selectedPost.location}</p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="py-4 text-xs text-neutral-200 leading-relaxed border-b border-neutral-800 max-h-[160px] overflow-y-auto">
-                  <span className="font-semibold text-white mr-1.5">
-                    {selectedPost.user?.username || profileData.username} {(selectedPost.user?.is_verified ?? profileData.is_verified) === true && <VerifiedBadge small />}
-                  </span>
-                  <FormattedText text={selectedPost.caption} />
-                </div>
-              </div>
-
-              {/* Likes & Actions */}
-              <div className="pt-3 space-y-2">
-                <div className="flex items-center gap-4 text-xs font-semibold text-neutral-300">
-                  <span>{selectedPost.likes_count} likes</span>
-                  <span>{selectedPost.comments_count} comments</span>
-                </div>
-                <button
-                  onClick={() => setSelectedPost(null)}
-                  className="w-full py-2 bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {selectedPost && <ProfilePostDialog post={selectedPost} onClose={() => setSelectedPostId(null)} />}
 
       {peopleMode && <FollowingListModal isOpen mode={peopleMode} userId={profileData.id} onClose={() => setPeopleMode(null)} onUnfollowed={refreshStats} />}
 

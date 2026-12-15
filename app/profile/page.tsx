@@ -3,6 +3,7 @@
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import { ProfilePostDialog } from '@/components/profile/ProfilePostDialog';
 import { MorePhotos } from '@/components/MorePhotos';
 import { useProfileStats } from '@/hooks/useProfileStats';
 import { usePosts } from '@/context/PostsContext';
@@ -34,6 +35,8 @@ export default function ProfilePage() {
   const { isLoadingPosts, hasMorePosts, posts, savedPosts } = usePosts();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
+  const selectedPost = posts.find((post) => post.id === selectedPostId);
   const [activeTab, setActiveTab] = useState<'posts' | 'saved'>('posts');
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -284,12 +287,15 @@ export default function ProfilePage() {
       {displayedPosts.length > 0 ? (
         <div className="grid grid-cols-3 gap-1 md:gap-7 mt-4">
           {displayedPosts.map((post) => (
-            <div
+            <button
+              type="button"
               key={post.id}
-              className="relative aspect-square group bg-neutral-900 cursor-pointer overflow-hidden rounded-sm"
+              onClick={() => setSelectedPostId(post.id)}
+              aria-label={post.caption ? `Open post: ${post.caption.slice(0, 80)}` : 'Open photo post'}
+              className="relative aspect-square group bg-neutral-900 cursor-pointer overflow-hidden rounded-sm touch-manipulation focus-visible:outline-2 focus-visible:outline-[#0095f6]"
             >
               <Image
-                src={post.media[0]?.media_url || '/avatar-default.svg'}
+                src={post.media?.[0]?.media_url || '/avatar-default.svg'}
                 alt="Post"
                 fill
                 sizes="(max-width: 768px) 33vw, 290px"
@@ -307,7 +313,7 @@ export default function ProfilePage() {
                   <span>{post.comments_count}</span>
                 </div>
               </div>
-            </div>
+            </button>
           ))}
         </div>
       ) : isLoadingPosts || hasMorePosts ? null : activeTab === 'saved' ? (
@@ -331,6 +337,8 @@ export default function ProfilePage() {
       )}
 
       <MorePhotos />
+
+      {selectedPost && <ProfilePostDialog post={selectedPost} onClose={() => setSelectedPostId(null)} />}
 
       {/* QR Profile Code Modal */}
       <FeatureErrorBoundary name="Profile QR">
