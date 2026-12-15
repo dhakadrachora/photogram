@@ -16,12 +16,12 @@ export function FormattedText({ text, className = '' }: FormattedTextProps) {
   if (!text) return null;
 
   // Split by hashtags (#\w+) and mentions (@[\w.]+)
-  const parts = text.split(/(#[\p{L}\p{M}\p{N}_]+|@[a-zA-Z0-9_.]+)/gu);
+  const parts = text.split(/(#[a-zA-Z0-9_\u0900-\u097F]+|@[a-zA-Z0-9_.]+)/g);
 
   return (
     <span className={className}>
       {parts.map((part, index) => {
-        if (/^#[\p{L}\p{M}\p{N}_]+$/u.test(part)) {
+        if (/^#[a-zA-Z0-9_\u0900-\u097F]+$/.test(part)) {
           const tag = part.slice(1);
           return (
             <Link

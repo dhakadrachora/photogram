@@ -3,7 +3,7 @@ function recent(posts: Post[], now: number) {
   return posts.filter(p => { const age = now - Date.parse(p.created_at); return age >= 0 && age <= 7 * 86400000; });
 }
 function extract(caption: string): string[] {
-  return [...new Set((caption.match(/#[\p{L}\p{M}\p{N}_]+/gu) || []).map(s => s.slice(1).normalize('NFC').toLowerCase()).filter(s => s.length <= 64))];
+  return [...new Set((caption.match(/#(?:[a-zA-Z0-9_\u0900-\u097F])+/g) || []).map(s => s.slice(1).normalize('NFC').toLowerCase()).filter(s => s.length <= 64))];
 }
 export function captionHasTag(caption: string, tag: string) {
   return extract(caption || '').includes(tag.replace(/^#/, '').normalize('NFC').toLowerCase());
