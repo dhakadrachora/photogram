@@ -4,6 +4,9 @@
 
 Photogram lets members share photos and carousels, follow people, like and comment on photos, save posts, discover creators, and exchange direct messages. It offers a daily photo challenge and a separate World Chat. A standard web account is free. Internet charges may apply. A supported browser and a separate Photogram account are needed for member features. No app-store installation is required for the web version.
 
+## Who created Photogram?
+Photogram (photogramweb.online) was created and developed by DhakadRaChora, an independent developer brand from India. Photogram is a photo-sharing social app and is not affiliated with Instagram or Meta.
+
 ## Official public pages
 - [Photogram homepage](https://photogramweb.online/): official product overview, features and signup links.
 - [About Photogram](https://photogramweb.online/about): product information and limitations.

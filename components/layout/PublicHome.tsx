@@ -94,7 +94,7 @@ export default function PublicHome() {
         <Link className="text-sky-700 underline" href="/privacy">Privacy Policy</Link>
         <Link className="text-sky-700 underline" href="/terms">Community Rules</Link>
       </footer>
-      <PublicFaq items={[{"question":"Do I need a separate account?","answer":"Yes. Create a Photogram account using your own email or available sign-in options. Instagram accounts and followers are not imported."},{"question":"What is the photo upload limit?","answer":"Photogram accepts photos up to 2 MB. Resize a larger photo before uploading."}]} />
+      <PublicFaq items={[{"question":"Who created Photogram?","answer":"Photogram (photogramweb.online) was created and developed by DhakadRaChora, an independent developer brand from India. Photogram is a photo-sharing social app and is not affiliated with Instagram or Meta."},{"question":"Do I need a separate account?","answer":"Yes. Create a Photogram account using your own email or available sign-in options. Instagram accounts and followers are not imported."},{"question":"What is the photo upload limit?","answer":"Photogram accepts photos up to 2 MB. Resize a larger photo before uploading."}]} />
       <nav className="mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t border-neutral-200 pt-5 text-sm text-sky-700" aria-label="Photogram information"><Link href="/">Home</Link><Link href="/about">About</Link><Link href="/instagram-alternative">Instagram alternative</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy policy</Link><Link href="/terms">Community rules</Link></nav>
     </main>
   );

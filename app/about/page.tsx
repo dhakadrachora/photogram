@@ -6,8 +6,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Sparkles, Zap, Heart, ArrowLeft, Camera } from 'lucide-react';
 
-const title = "About the Photo Sharing App";
-const description = "How Photogram works for creators and friends, from sharing a photo in your browser to finding accounts and opening direct conversations.";
+const title = "About Photogram and its Developer DhakadRaChora";
+const description = "Photogram was created and developed by DhakadRaChora, an independent developer brand from India. Learn about its photo-sharing social web app.";
 
 export const metadata = publicPage('/about', title, description);
 
@@ -38,6 +38,7 @@ export default function AboutPage() {
           platform engineered for creators, photographers, and communities who value speed, privacy, and simplicity.
         </p>
 
+        <section className="space-y-2 text-sm"><h2 className="text-base font-semibold text-white">Who created Photogram?</h2><p>Photogram (photogramweb.online) was created and developed by DhakadRaChora, an independent developer brand from India. Photogram is a photo-sharing social app and is not affiliated with Instagram or Meta.</p><p lang="hi">Photogram को भारत के स्वतंत्र डेवलपर ब्रांड DhakadRaChora ने बनाया है। इसकी आधिकारिक वेबसाइट photogramweb.online है।</p></section>
         <section className="space-y-2 text-sm">
           <h2 className="text-base font-semibold text-white">How is Photogram different?</h2>
           <p>Photogram is a browser-first photo-sharing app. You can post a single photo or a carousel, use captions to explain what you are sharing, and bookmark posts you want to return to. The app focuses on photos rather than short videos. If you just want to see updates from people you know, the Following feed puts those posts together.</p>
@@ -78,7 +79,7 @@ export default function AboutPage() {
           <Link href="/login" className="text-teal-300 underline">Log in</Link>
         </nav>
       </div>
-      <PublicFaq items={[{"question":"What is the difference between World Chat and direct messages?","answer":"World Chat is visible to signed-in members and its messages are designed to expire after 24 hours. Direct messages are separate conversations."},{"question":"How large can a photo be?","answer":"The photo upload limit is 2 MB. Resize a larger image and keep your original copy."}]} />
+      <PublicFaq items={[{"question":"Who created Photogram?","answer":"Photogram (photogramweb.online) was created and developed by DhakadRaChora, an independent developer brand from India. Photogram is a photo-sharing social app and is not affiliated with Instagram or Meta."},{"question":"What is the difference between World Chat and direct messages?","answer":"World Chat is visible to signed-in members and its messages are designed to expire after 24 hours. Direct messages are separate conversations."},{"question":"How large can a photo be?","answer":"The photo upload limit is 2 MB. Resize a larger image and keep your original copy."}]} />
       <nav className="mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t border-neutral-200 pt-5 text-sm text-sky-700" aria-label="Photogram information"><Link href="/">Home</Link><Link href="/about">About</Link><Link href="/instagram-alternative">Instagram alternative</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy policy</Link><Link href="/terms">Community rules</Link></nav>
     </div>
   );
