@@ -345,6 +345,7 @@ function LoginFormContent() {
                     <h1 className="text-3xl font-normal tracking-tight text-white font-serif italic select-none">
                       Photogram
                     </h1>
+                    <p className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-neutral-950 px-3 py-1 text-xs font-semibold text-white"><span aria-hidden="true">🇮🇳</span> Made in India <span aria-hidden="true" className="text-orange-400">•</span></p>
                   </div>
 
                   {policyAgreement}
@@ -438,6 +439,7 @@ function LoginFormContent() {
                     <h1 className="text-3xl font-normal tracking-tight text-white font-serif italic select-none">
                       Photogram
                     </h1>
+                    <p className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-neutral-950 px-3 py-1 text-xs font-semibold text-white"><span aria-hidden="true">🇮🇳</span> Made in India <span aria-hidden="true" className="text-orange-400">•</span></p>
                   </div>
 
                   <p className="text-sm font-semibold text-neutral-400 text-center mb-4 leading-snug">

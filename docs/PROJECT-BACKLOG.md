@@ -23,6 +23,8 @@ Owner or authorized repository maintainer edits data/announcements.json, adds a 
 - [ ] Verify on a signed-in Android device. Counts refer only to loaded posts, not global analytics.
 - [ ] Verify external listing and monetization account access separately.
 
+- [x] Daily photo challenge: daily rotating bilingual prompts at India midnight, date-specific hashtags, compose shortcut, share links and public landing page. Production and signed-in test still required for this commit.
+
 ## Background Push release candidate
 Opt-in background browser alerts are implemented behind unconfigured server settings; the open-app notices continue without these settings. A signed-in member can enable, disable, and request a test for their device. The owner can broadcast the latest published public notice only after checking an explicit confirmation. Send is capped at 100 subscriptions and claimed once per announcement to avoid duplicate dispatch; partial delivery is reported, not automatically retried.
 
