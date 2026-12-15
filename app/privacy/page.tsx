@@ -36,6 +36,7 @@ export default function PrivacyPage() {
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">Announcement alerts</h2>
         <p>Optional device notifications require your browser permission. Photogram checks for official announcements while the app is open and stores the last viewed and notified notice identifiers on your device. You can revoke notification permission in browser or device settings.</p>
+        <p>If you separately enable background alerts, Photogram stores a device subscription endpoint and encryption keys to deliver official notices through your browser provider. Disable the subscription in Photogram to remove it, or turn off notifications in browser or device settings to stop them. On a shared device, disable background alerts before signing out.</p>
       </section>
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">Storage and retention</h2>

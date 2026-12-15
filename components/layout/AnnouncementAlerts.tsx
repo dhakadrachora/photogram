@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import BackgroundPushControls, { WEB_PUSH_OWNER } from './BackgroundPushControls';
 import { Bell, Megaphone, X } from 'lucide-react';
 
 type Notice = { id: string; title: string; body: string; publishedAt: string };
@@ -36,7 +37,8 @@ export default function AnnouncementAlerts() {
         setSeen(read(SEEN));
         if (supported && Notification.permission === 'granted' && read(NOTIFIED) !== notice.id) {
           const registration = await navigator.serviceWorker.getRegistration();
-          if (active && registration?.active && read(NOTIFIED) !== notice.id) {
+          const background = read(WEB_PUSH_OWNER) && await registration?.pushManager?.getSubscription();
+          if (active && registration?.active && !background && read(NOTIFIED) !== notice.id) {
             await registration.showNotification(notice.title, { body: notice.body, icon: '/icon-192.png', badge: '/icon-192.png', tag: 'pg-announcement-' + notice.id, data: { url: '/announcements' } });
             write(NOTIFIED, notice.id);
           }
@@ -60,6 +62,7 @@ export default function AnnouncementAlerts() {
   }
   function markRead() { if (latest) { write(SEEN, latest.id); setSeen(latest.id); } }
   return <div className="mx-auto max-w-xl space-y-2 px-3 pt-2">
+    <BackgroundPushControls key={latest?.id || "no-notice"} noticeId={latest?.id} />
     {permission === 'default' && !dismissed && <section className="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-3 text-neutral-900">
       <Bell className="size-5 shrink-0 text-sky-700" />
       <div className="flex-1 text-sm"><strong>Enable announcement alerts</strong><p className="text-xs text-neutral-600">Get official notices while the app is open. You choose whether to allow them.</p></div>
