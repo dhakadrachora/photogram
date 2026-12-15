@@ -346,7 +346,6 @@ function LoginFormContent() {
                       Photogram
                     </h1>
                     <p className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-neutral-950 px-3 py-1 text-xs font-semibold text-white"><span aria-hidden="true">🇮🇳</span> Made in India <span aria-hidden="true" className="text-orange-400">•</span></p>
-                    <p className="text-xs font-medium text-neutral-300">Developed by DhakadRaChora</p>
                   </div>
 
                   {policyAgreement}
@@ -441,7 +440,6 @@ function LoginFormContent() {
                       Photogram
                     </h1>
                     <p className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-neutral-950 px-3 py-1 text-xs font-semibold text-white"><span aria-hidden="true">🇮🇳</span> Made in India <span aria-hidden="true" className="text-orange-400">•</span></p>
-                    <p className="text-xs font-medium text-neutral-300">Developed by DhakadRaChora</p>
                   </div>
 
                   <p className="text-sm font-semibold text-neutral-400 text-center mb-4 leading-snug">
