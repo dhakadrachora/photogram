@@ -28,6 +28,7 @@ export default function TermsPage() {
         </div>
       </div>
 
+      <p className="mb-6 text-sm leading-relaxed text-neutral-700">These community rules explain what members may share, how to keep accounts secure and what happens when rules are broken. They apply to photos, captions, profiles and conversations. Use your own account, respect other members and share only content you have permission to publish.</p>
       <div className="space-y-4 text-xs text-neutral-300 leading-relaxed">
         <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-2">
           <h2 className="font-bold text-white text-sm">1. Community Guidelines</h2>
@@ -60,10 +61,12 @@ export default function TermsPage() {
         <p className="mt-2">Photogram may remove content or restrict accounts for rule violations. If you encounter threats, scams, or privacy violations, stop engaging and keep the profile or post link where it is safe to do so.</p>
         <Link href="/help#safety" className="mt-2 inline-block text-sky-700 underline">Read the safety guide</Link>
       </section>
+      <section className="mt-5 space-y-2 text-sm leading-relaxed"><h2 className="font-semibold">How should you handle a suspicious message?</h2><p>Do not send a password, verification code, payment or private information in response to an unexpected message. Stop interacting with the account and review the safety guide. World Chat messages are designed to expire after 24 hours, but others may have retained copies.</p></section>
       <nav className="mt-6 flex gap-4 text-sm" aria-label="Photogram information">
         <Link href="/privacy" className="text-sky-400 underline">Privacy Policy</Link>
         <Link href="/help" className="text-sky-400 underline">Photogram Help</Link>
       </nav>
+      <nav className="mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t border-neutral-200 pt-5 text-sm text-sky-700" aria-label="Photogram information"><Link href="/">Home</Link><Link href="/about">About</Link><Link href="/instagram-alternative">Instagram alternative</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy policy</Link><Link href="/terms">Community rules</Link></nav>
     </div>
   );
 }

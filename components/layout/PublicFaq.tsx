@@ -1,0 +1,4 @@
+export function PublicFaq({items}: {items: readonly {question:string;answer:string}[]}) {
+  const data = {'@context':'https://schema.org','@type':'FAQPage',mainEntity:items.map(({question,answer})=>({'@type':'Question',name:question,acceptedAnswer:{'@type':'Answer',text:answer}}))};
+  return <section aria-label="Frequently asked questions" className="mt-8 space-y-4 border-t border-neutral-200 pt-6 text-sm leading-relaxed"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(data).replace(/</g,'\\u003c')}}/><h2 className="text-xl font-semibold text-neutral-900">Frequently asked questions</h2>{items.map(item=><div key={item.question}><h3 className="font-semibold text-neutral-900">{item.question}</h3><p className="mt-1 text-neutral-700">{item.answer}</p></div>)}</section>;
+}

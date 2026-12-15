@@ -1,3 +1,4 @@
+import { PublicFaq } from '@/components/layout/PublicFaq';
 import PublicPageSchema from '@/components/layout/PublicPageSchema';
 import { publicPage } from '@/lib/pageMetadata';
 import Link from 'next/link';
@@ -42,6 +43,8 @@ export default function HelpPage() {
         <Link href="/privacy" className="text-teal-400 underline">Privacy Policy</Link>
         <Link href="/terms" className="text-teal-400 underline">Community Rules</Link>
       </nav>
+      <PublicFaq items={[{"question":"Can I upload videos?","answer":"No. Photogram accepts photos up to 2 MB, not videos."},{"question":"Is World Chat private?","answer":"No. World Chat is visible to signed-in members. Do not share private information there."}]} />
+      <nav className="mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t border-neutral-200 pt-5 text-sm text-sky-700" aria-label="Photogram information"><Link href="/">Home</Link><Link href="/about">About</Link><Link href="/instagram-alternative">Instagram alternative</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy policy</Link><Link href="/terms">Community rules</Link></nav>
     </main>
   );
 }

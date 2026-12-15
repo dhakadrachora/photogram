@@ -1,3 +1,4 @@
+import { PublicFaq } from '@/components/layout/PublicFaq';
 import PublicPageSchema from '@/components/layout/PublicPageSchema';
 import { publicPage } from '@/lib/pageMetadata';
 import React from 'react';
@@ -59,8 +60,8 @@ export default function AboutPage() {
 
           <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-1.5">
             <Heart className="w-5 h-5 text-rose-500" />
-            <h2 className="font-bold text-white text-xs">Zero Ads</h2>
-            <p className="text-[11px] text-neutral-400">The current web app does not display sponsored posts.</p>
+            <h2 className="font-bold text-white text-xs">Photo-first feed</h2>
+            <p className="text-[11px] text-neutral-400">The main feed focuses on photo posts and captions.</p>
           </div>
         </div>
         <section className="space-y-2 text-sm">
@@ -74,6 +75,8 @@ export default function AboutPage() {
           <Link href="/login" className="text-teal-300 underline">Log in</Link>
         </nav>
       </div>
+      <PublicFaq items={[{"question":"What is the difference between World Chat and direct messages?","answer":"World Chat is visible to signed-in members and its messages are designed to expire after 24 hours. Direct messages are separate conversations."},{"question":"How large can a photo be?","answer":"The photo upload limit is 2 MB. Resize a larger image and keep your original copy."}]} />
+      <nav className="mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t border-neutral-200 pt-5 text-sm text-sky-700" aria-label="Photogram information"><Link href="/">Home</Link><Link href="/about">About</Link><Link href="/instagram-alternative">Instagram alternative</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy policy</Link><Link href="/terms">Community rules</Link></nav>
     </div>
   );
 }

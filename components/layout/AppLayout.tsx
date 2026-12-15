@@ -51,7 +51,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     }
   }, [user, isLoading, sessionError, isPublicPage, pathname, router]);
 
-  if (!isPublicPage && !user && sessionError) {
+  if (pathname !== '/' && !isPublicPage && !user && sessionError) {
     return (
       <main className="grid min-h-dvh place-items-center bg-white px-6 text-center text-neutral-900">
         <div className="max-w-sm space-y-4" role="alert">
