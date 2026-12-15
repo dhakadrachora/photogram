@@ -24,5 +24,6 @@ export async function googleEnabled(signal: AbortSignal) {
   const result = await fetch(supabaseUrl + '/auth/v1/settings', {
     headers: { apikey: supabaseAnonKey }, signal, cache: 'no-store'
   });
-  return result.ok && (await result.json()).external?.google === true;
+  if (!result.ok) throw new Error('Auth provider settings unavailable');
+  return (await result.json()).external?.google === true;
 }

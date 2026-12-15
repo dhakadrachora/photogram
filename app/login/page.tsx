@@ -3,7 +3,7 @@
 import { InstallApp } from '@/components/AppUpdates';
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import { googleEnabled, supabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { safeAuthReturnPath } from '@/lib/authReturnPath';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
@@ -28,13 +28,22 @@ function LoginFormContent() {
   const returnTo = safeAuthReturnPath(searchParams.get('next'));
   const { login, signup, resetPassword, updatePassword, checkUsernameAvailability, recoveryReady } = useAuth();
 
-  const [googleReady, setGoogleReady] = useState(false);
+  const [googleStatus, setGoogleStatus] = useState<'checking'|'enabled'|'disabled'|'unavailable'>('checking');
+  const [googleCheck, setGoogleCheck] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    googleEnabled(controller.signal).then(setGoogleReady).catch(()=>{});
-    return () => controller.abort();
-  }, []);
+    let active = true;
+    setGoogleStatus('checking');
+    fetch('/api/auth/google-status', {signal: controller.signal, cache: 'no-store'})
+      .then(async response => {
+        const status = await response.json();
+        if (active) setGoogleStatus(response.ok ? (status.enabled === true ? 'enabled' : 'disabled') : 'unavailable');
+      })
+      .catch(() => { if (active) setGoogleStatus('unavailable'); });
+    return () => { active = false; controller.abort(); };
+  }, [googleCheck]);
   async function continueGoogle() {
+    if (googleStatus !== 'enabled') return;
     if (!acceptedRules) {
       setError('Please agree to the Terms & Conditions and Privacy Policy before continuing with Google.');
       return;
@@ -43,7 +52,7 @@ function LoginFormContent() {
     setLoading(true);
     try {
       const {error} = await supabase.auth.signInWithOAuth({
-        provider:'google', options:{redirectTo:new URL(returnTo,location.origin).href}
+        provider:'google', options:{redirectTo:new URL(returnTo,location.origin).href,queryParams:{prompt:'select_account'}}
       });
       if(error) throw error;
     } catch {
@@ -106,8 +115,11 @@ function LoginFormContent() {
     <input type="checkbox" checked={acceptedRules} onChange={event => setAcceptedRules(event.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-sky-700" />
     <span>I agree to the <Link href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-700 underline">Terms &amp; Conditions</Link> and <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-700 underline">Privacy Policy</Link>.</span>
   </label>;
-  const googleButton = googleReady ? <button type="button" disabled={loading || !acceptedRules} onClick={continueGoogle}
-    className="my-3 w-full rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 hover:bg-neutral-50">Continue with Google</button> : null;
+  const googleButton = <div className="my-3 w-full space-y-2">
+    {googleStatus === 'enabled' ? <button type="button" disabled={loading || !acceptedRules} onClick={continueGoogle}
+      className="flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm font-semibold text-neutral-900 hover:bg-neutral-50 disabled:opacity-60"><span aria-hidden="true" className="text-lg font-bold text-[#4285F4]">G</span>Continue with Google</button>
+      : <div className="text-center text-xs text-neutral-500" role="status">{googleStatus === 'checking' ? 'Checking Google sign-in…' : <>Google sign-in is {googleStatus === 'disabled' ? 'not enabled yet' : 'temporarily unavailable'}. You can sign in with email. <button type="button" onClick={()=>setGoogleCheck(value=>value+1)} className="font-semibold text-sky-700 underline">Check again</button></>}</div>}
+  </div>;
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
