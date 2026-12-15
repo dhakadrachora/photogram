@@ -20,7 +20,7 @@ export default function PublicHome() {
   return (
     <main className="mx-auto max-w-3xl px-5 py-12 text-neutral-700 sm:px-10 sm:py-20">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@graph': [organization, { '@type': 'WebSite', '@id': 'https://photogramweb.online/#website', name: 'Photogram', url: 'https://photogramweb.online/', publisher: { '@id': organization['@id'] } }, homepage] }) }} />
-      <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-sky-700">Photogram</p>
+      <div className="mb-4 flex flex-wrap items-center gap-3"><p className="text-sm font-semibold uppercase tracking-widest text-sky-700">Photogram</p><span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-semibold text-neutral-800"><span aria-hidden="true">🇮🇳</span> Made in India</span></div>
       <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-neutral-900 sm:text-5xl">Photogram: a photo-sharing social app</h1>
       <p className="mt-5 max-w-xl text-lg leading-relaxed">Photogram is a photo-sharing app you can use in your browser. Post a picture, follow people you know, and pick up a conversation in direct messages. It is built around photos, not a feed of reels or videos. If you want an independent alternative to Instagram that works in a browser, Photogram is another way to share everyday pictures and stay in touch.</p>
       <nav aria-label="Get started" className="mt-7 flex flex-wrap gap-3">
