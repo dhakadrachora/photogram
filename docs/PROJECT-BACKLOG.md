@@ -28,3 +28,7 @@ Owner or authorized repository maintainer edits data/announcements.json, adds a 
 ## Free Profile Complete badge
 - [x] Five-step progress card (including 100 distinct followers) and fail-closed claim UI; separate from identity verification.
 - [ ] Review and test docs/profile-completion-badge-draft.sql in a development database, generate a migration with Supabase CLI, verify RLS/grants, apply with authorized project access and test own claim, incomplete/other-user claim denial, 99 vs 100 followers, self-follow exclusion, badge visibility after falling below 100, duplicate claim, and hiding after profile edit. Until then, no badge is granted or shown from the new table. Existing verified badges unchanged.
+
+## Android profile restoration incident
+- [x] Replace AbortSignal.timeout with compatible bounded AbortController requests; retry transient profile reads; recover same-account insert races and username conflicts without overwriting an existing profile; provide local sign-out on the recovery screen.
+- [ ] Verify affected device and actual authenticated Supabase profile reads/permissions. Project connector is not authorized; do not assert the root cause is confirmed or loosen RLS to bypass the error.

@@ -95,67 +95,84 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     isCurrent = () => true
   ): Promise<Profile | null> => {
     const projection = 'id,username,full_name,avatar_url,bio,website,is_verified';
+    // AbortSignal.timeout is unavailable on some older Android WebViews.
+    // Use a normal AbortController, with a bounded timeout per request.
+    const readProfile = async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        return await supabase.from('profiles').select(projection)
+          .eq('id', authUser.id).abortSignal(controller.signal).maybeSingle();
+      } finally { clearTimeout(timer); }
+    };
+    const saveProfile = async (payload: Record<string, string>) => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        return await supabase.from('profiles').insert(payload)
+          .select(projection).abortSignal(controller.signal).maybeSingle();
+      } finally { clearTimeout(timer); }
+    };
+    const acceptProfile = (value: unknown): Profile | null => {
+      const profile = value as Profile | null;
+      if (!profile || profile.id !== authUser.id || !isCurrent()) return null;
+      setUser(profile);
+      setSessionCookie();
+      return profile;
+    };
     try {
-      const { data: existing, error: fetchErr } = await supabase
-        .from('profiles')
-        .select(projection)
-        .eq('id', authUser.id)
-        .abortSignal(AbortSignal.timeout(10000))
-        .maybeSingle();
-
-      if (fetchErr) return null;
-
-      if (!fetchErr && existing) {
-        const prof = existing as Profile;
-        if (isCurrent()) {
-          setUser(prof);
-          setSessionCookie();
-        }
-        return prof;
+      let result = await readProfile();
+      if (!isCurrent()) return null;
+      // Retry once on transient network/service errors, not permission denials.
+      if (result.error && (result.status === 0 || result.status === 408 || result.status >= 500)) {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        if (!isCurrent()) return null;
+        result = await readProfile();
       }
+      if (!isCurrent()) return null;
+      if (result.error) {
+        console.warn('Photogram profile read failed', result.status, result.error.code);
+        return null;
+      }
+      if (result.data) return acceptProfile(result.data);
 
-      // Create missing profile row for authenticated user
+      // A verified session may exist before the profile trigger has completed.
       const meta = authUser.user_metadata || {};
-      const cleanUsername = (
-        overrides?.username ||
-        meta.username ||
-        `user_${authUser.id.replace(/-/g,'').slice(0,20)}`
-      )
-        .toString()
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9._]/g, '_');
-
-      const chosenAvatar =
-        overrides?.avatar_url ||
-        meta.avatar_url ||
-        DEFAULT_AVATAR;
-
-      const payload: Record<string, any> = {
+      const fallbackUsername = 'user_' + authUser.id.replace(/-/g,'').slice(0,20);
+      const suggested = String(overrides?.username || meta.username || fallbackUsername)
+        .trim().toLowerCase().replace(/[^a-z0-9._]/g, '_');
+      const cleanUsername = /^[a-z0-9._]{3,30}$/.test(suggested) &&
+        !RESERVED_USERNAMES.includes(suggested) ? suggested : fallbackUsername;
+      const chosenAvatar = String(overrides?.avatar_url || meta.avatar_url || DEFAULT_AVATAR);
+      const payload = {
         id: authUser.id,
         username: cleanUsername,
-        full_name: overrides?.full_name || meta.full_name || cleanUsername,
+        full_name: String(overrides?.full_name || meta.full_name || cleanUsername).slice(0,100),
         avatar_url: chosenAvatar,
-        bio: 'Photogram creator 📸✨',
+        bio: '',
         updated_at: new Date().toISOString(),
       };
-
-      const { data: upserted, error: upsertErr } = await supabase
-        .from('profiles')
-        .insert(payload)
-        .select(projection)
-        .maybeSingle();
-
-      if (!upsertErr && upserted) {
-        const prof = upserted as Profile;
-        if (isCurrent()) {
-          setUser(prof);
-          setSessionCookie();
+      if (!isCurrent()) return null;
+      const inserted = await saveProfile(payload);
+      if (!isCurrent()) return null;
+      if (!inserted.error && inserted.data) return acceptProfile(inserted.data);
+      // Signup, auth restoration and the database trigger can race. Read the
+      // existing own row before attempting anything else; never overwrite it.
+      const existing = await readProfile();
+      if (!isCurrent()) return null;
+      if (!existing.error && existing.data) return acceptProfile(existing.data);
+      if (!existing.error && inserted.error?.code === '23505' && cleanUsername !== fallbackUsername) {
+        const fallback = await saveProfile({ ...payload, username: fallbackUsername });
+        if (!isCurrent()) return null;
+        if (!fallback.error && fallback.data) return acceptProfile(fallback.data);
+        if (fallback.error?.code === '23505') {
+          const raced = await readProfile();
+          if (!raced.error && raced.data) return acceptProfile(raced.data);
         }
-        return prof;
       }
-    } catch (err) {
-      console.warn('Could not sync Supabase profile:', err);
+      console.warn('Photogram profile creation failed', inserted.status, inserted.error?.code || 'empty_result');
+    } catch {
+      console.warn('Photogram profile request failed');
     }
     return null;
   };
@@ -414,7 +431,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsLoading(true);
     if (isSupabaseConfigured()) {
       try {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
       } catch {}
     }
 

@@ -21,7 +21,7 @@ interface AppLayoutProps {
 export function AppLayout({ children }: AppLayoutProps) {
   const pathname = usePathname() || '';
   const router = useRouter();
-  const { user, isLoading, sessionError, retrySession } = useAuth();
+  const { user, isLoading, sessionError, retrySession, logout } = useAuth();
 
   const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/accounts');
   const isPublicPage =
@@ -72,8 +72,9 @@ export function AppLayout({ children }: AppLayoutProps) {
       <main className="grid min-h-dvh place-items-center bg-white px-6 text-center text-neutral-900">
         <div className="max-w-sm space-y-4" role="alert">
           <h1 className="text-xl font-semibold">Could not load your profile</h1>
-          <p className="text-sm text-neutral-600">Check your connection and try again.</p>
+          <p className="text-sm text-neutral-600">Photogram could not restore your account profile. Check your connection, then retry or sign in again. Your posts and account are not deleted by signing out.</p>
           <button type="button" onClick={retrySession} className="rounded-lg bg-sky-700 px-5 py-2 text-sm font-semibold text-white">Try again</button>
+          <button type="button" onClick={() => void logout()} className="block w-full rounded-lg border border-neutral-300 px-5 py-2 text-sm font-semibold text-neutral-800">Sign out and log in again</button>
         </div>
       </main>
     );
