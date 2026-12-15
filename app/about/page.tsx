@@ -63,6 +63,10 @@ export default function AboutPage() {
             <p className="text-[11px] text-neutral-400">The current web app does not display sponsored posts.</p>
           </div>
         </div>
+        <section className="space-y-2 text-sm">
+          <h2 className="text-base font-semibold text-white">Can I use Photogram instead of Instagram?</h2>
+          <p>Photogram is a separate photo-sharing community. It does not connect to an Instagram account or transfer its followers. If you are deciding whether a photo-focused browser app is right for you, read our <Link href="/instagram-alternative" className="text-sky-700 underline">Instagram alternative guide</Link> before creating your account.</p>
+        </section>
         <nav className="flex flex-wrap gap-4" aria-label="About Photogram">
           <Link href="/help" className="text-teal-300 underline">Photo and account help</Link>
           <Link href="/privacy" className="text-teal-300 underline">Privacy Policy</Link>

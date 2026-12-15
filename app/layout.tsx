@@ -5,12 +5,12 @@ import Providers from './providers';
 export const metadata: Metadata = {
   metadataBase: new URL('https://photogramweb.online'),
   title: {
-    default: 'Photogram • Photos & Fast Direct Chat',
+    default: 'Photogram | Photo Sharing App & Instagram Alternative',
     template: '%s | Photogram',
   },
-  description: 'Share photos and carousels on Photogram, follow creators, save favorite posts, and message friends from your browser.',
+  description: 'Explore Photogram, an independent Instagram alternative for sharing photos, following friends and sending messages directly in your browser.',
   alternates: { canonical: '/' },
-  openGraph: { title: 'Photogram | Photo Sharing and Direct Messages', description: 'Share photos, follow people, and message friends in your browser.', url: '/', siteName: 'Photogram', type: 'website', images: [{ url: '/app-logo.png', width: 512, height: 512, alt: 'Photogram app icon' }] },
+  openGraph: { title: 'Photogram | Photo Sharing App', description: 'Share photos, follow people, and message friends in your browser.', url: '/', siteName: 'Photogram', type: 'website', images: [{ url: '/app-logo.png', width: 512, height: 512, alt: 'Photogram app icon' }] },
   twitter: { card: 'summary_large_image', title: 'Photogram | Photo Sharing and Direct Messages', description: 'Share photos, follow people, and message friends in your browser.', images: ['/app-logo.png'] },
   applicationName: 'Photogram',
   authors: [{ name: 'Photogram Team', url: 'https://photogramweb.online' }],

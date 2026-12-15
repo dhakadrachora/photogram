@@ -1,0 +1,13 @@
+# Photogram
+
+> Independent browser-based photo sharing and social messaging app. Photogram is not affiliated with Instagram or Meta.
+
+## Public information
+- [Home](https://photogramweb.online/): overview and sign-up links
+- [Instagram alternative guide](https://photogramweb.online/instagram-alternative): comparison and getting started
+- [About](https://photogramweb.online/about): features and limitations
+- [Help](https://photogramweb.online/help): account and posting assistance
+- [Privacy](https://photogramweb.online/privacy): privacy policy
+- [Community rules](https://photogramweb.online/terms): terms of service
+
+Member feeds, profiles and direct messages are not intended for public indexing.

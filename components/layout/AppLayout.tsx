@@ -27,6 +27,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     isAuthPage ||
     pathname === '/help' ||
     pathname === '/kota-photo' ||
+    pathname === '/instagram-alternative' ||
     pathname.startsWith('/about') ||
     pathname.startsWith('/privacy') ||
     pathname.startsWith('/terms');
@@ -62,7 +63,8 @@ export function AppLayout({ children }: AppLayoutProps) {
     );
   }
 
-  if (pathname === '/' && !isLoading && !user) return <PublicHome />;
+  // Show useful public HTML on the initial render, not just a loading spinner.
+  if (pathname === '/' && !user) return <PublicHome />;
 
   // Public & Auth pages render without the main app chrome when unauthenticated
   if (isAuthPage || (!user && isPublicPage)) {
