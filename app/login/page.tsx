@@ -36,7 +36,7 @@ function LoginFormContent() {
   }, []);
   async function continueGoogle() {
     if (!acceptedRules) {
-      setError('Please agree to the Terms and Community Rules and acknowledge the Privacy Policy before continuing with Google.');
+      setError('Please agree to the Terms & Conditions and Privacy Policy before continuing with Google.');
       return;
     }
     setError(null);
@@ -104,7 +104,7 @@ function LoginFormContent() {
   const [loading, setLoading] = useState(false);
   const policyAgreement = <label className="my-3 flex min-h-11 w-full items-start gap-3 rounded-lg border border-neutral-300 bg-white p-3 text-left text-sm leading-relaxed text-neutral-800">
     <input type="checkbox" checked={acceptedRules} onChange={event => setAcceptedRules(event.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-sky-700" />
-    <span>I agree to the <Link href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-700 underline">Terms and Community Rules</Link> and acknowledge the <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-700 underline">Privacy Policy</Link>.</span>
+    <span>I agree to the <Link href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-700 underline">Terms &amp; Conditions</Link> and <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-700 underline">Privacy Policy</Link>.</span>
   </label>;
   const googleButton = googleReady ? <button type="button" disabled={loading || !acceptedRules} onClick={continueGoogle}
     className="my-3 w-full rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 hover:bg-neutral-50">Continue with Google</button> : null;
@@ -170,6 +170,11 @@ function LoginFormContent() {
     setError(null);
     setSuccessMsg(null);
 
+    if (!acceptedRules) {
+      setError("Please agree to the Terms & Conditions and Privacy Policy.");
+      return;
+    }
+
     if (!identifier.trim() || !password) {
       setError('Please enter your username or email and password.');
       return;
@@ -198,7 +203,7 @@ function LoginFormContent() {
     setSuccessMsg(null);
 
     if (!acceptedRules) {
-      setError('Please accept the Community Rules and acknowledge the Privacy Policy.');
+      setError('Please agree to the Terms & Conditions and Privacy Policy.');
       return;
     }
 
@@ -342,7 +347,7 @@ function LoginFormContent() {
                     </h1>
                   </div>
 
-                  {googleReady && policyAgreement}
+                  {policyAgreement}
                   {googleButton}
                   {/* Feedback Messages */}
                   {error && (
@@ -398,7 +403,7 @@ function LoginFormContent() {
                     {/* Log in Button */}
                     <button
                       type="submit"
-                      disabled={loading || !identifier.trim() || !password}
+                      disabled={loading || !acceptedRules || !identifier.trim() || !password}
                       className="w-full min-h-11 py-2 bg-sky-700 hover:bg-[#1877f2] disabled:opacity-40 disabled:hover:bg-[#0095f6] text-white text-xs font-semibold rounded-lg transition-colors mt-2"
                     >
                       {loading ? 'Logging in...' : 'Log in'}
