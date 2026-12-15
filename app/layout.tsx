@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     'free photo sharing',
     'web social network',
   ],
-  creator: 'Photogram',
+  creator: 'DhakadRaChora',
   publisher: 'Photogram',
   formatDetection: {
     email: false,

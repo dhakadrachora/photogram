@@ -16,6 +16,8 @@ const homepage = {
   image: 'https://photogramweb.online/app-logo.png',
 };
 
+const developerBrand = { '@type': 'Brand', '@id': 'https://photogramweb.online/#developer-brand', name: 'DhakadRaChora' };
+
 const application = {
   '@type': 'WebApplication',
   '@id': 'https://photogramweb.online/#app',
@@ -29,20 +31,23 @@ const application = {
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR', url: 'https://photogramweb.online/login?mode=signup' },
   image: 'https://photogramweb.online/app-logo.png',
   publisher: { '@id': organization['@id'] },
+  creator: { '@type': 'Organization', name: 'DhakadRaChora', brand: { '@id': developerBrand['@id'] } },
   featureList: ['Photo posts and carousels', 'Following and saved photos', 'Daily photo challenges', 'Creator discovery', 'Direct messages', 'World Chat']
 };
 
 export default function PublicHome() {
   return (
     <main className="mx-auto max-w-3xl px-5 py-12 text-neutral-700 sm:px-10 sm:py-20">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@graph': [organization, { '@type': 'WebSite', '@id': 'https://photogramweb.online/#website', name: 'Photogram', url: 'https://photogramweb.online/', publisher: { '@id': organization['@id'] } }, homepage, application] }) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@graph': [organization, { '@type': 'WebSite', '@id': 'https://photogramweb.online/#website', name: 'Photogram', url: 'https://photogramweb.online/', publisher: { '@id': organization['@id'] } }, homepage, application, developerBrand] }) }} />
       <div className="mb-4 flex flex-wrap items-center gap-3"><p className="text-sm font-semibold uppercase tracking-widest text-sky-700">Photogram</p><span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-semibold text-neutral-800"><span aria-hidden="true">🇮🇳</span> Made in India</span></div>
       <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-neutral-900 sm:text-5xl">Photogram: a photo-sharing social app</h1>
       <p className="mt-5 max-w-xl text-lg leading-relaxed">Photogram is a Made in India photo-sharing social app at photogramweb.online. Create a free web account to share photos, follow friends, join daily photo challenges and send messages. Unlike Instagram, Photogram focuses on photos rather than Reels or Stories. Use it in a supported browser without an app-store download.</p>
       <section className="mt-5 space-y-2 rounded-xl border border-neutral-200 p-4 text-sm">
         <h2 className="font-semibold text-neutral-900">Photogram at a glance</h2>
+        <p className="font-medium">Developed by DhakadRaChora · Made in India</p>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
           <dt className="font-medium">Official website</dt><dd><a href="https://photogramweb.online/" className="text-sky-700 underline">photogramweb.online</a></dd>
+          <dt className="font-medium">Developer brand</dt><dd>DhakadRaChora</dd>
           <dt className="font-medium">Made in</dt><dd>India</dd>
           <dt className="font-medium">Type</dt><dd>Independent photo-sharing social web app</dd>
           <dt className="font-medium">Cost</dt><dd>Free standard web account; internet charges may apply</dd>
