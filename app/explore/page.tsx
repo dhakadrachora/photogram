@@ -76,7 +76,7 @@ export default function ExplorePage() {
 
   return (
     <div className="w-full max-w-5xl mx-auto px-1 sm:px-4 py-4 md:py-8 select-none">
-      {DEMO_ENABLED && <Link href="/demo" className="mx-3 mb-4 inline-block rounded-full border border-indigo-400 px-4 py-2 text-sm font-semibold text-indigo-800">Demo gallery · Fictional profiles</Link>}
+      {DEMO_ENABLED && <Link href="/demo" className="mx-3 mb-4 inline-block rounded-full border border-indigo-400 px-4 py-2 text-sm font-semibold text-indigo-800">Demo Gallery · 100 fictional profiles · 200 sample posts</Link>}
       {/* Search Bar */}
       <div className="relative max-w-md mx-auto mb-4 px-2">
         <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
