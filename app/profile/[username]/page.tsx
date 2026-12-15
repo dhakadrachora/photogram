@@ -1,6 +1,7 @@
 'use client';
 import { safeProfileWebsite } from '@/lib/safeProfileWebsite';
 
+import SafetyActions from '@/components/safety/SafetyActions';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import React, { useState, useRef, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -195,6 +196,7 @@ export default function UserProfilePage() {
 
   return (
     <div className="pg-profile w-full max-w-4xl mx-auto">
+      {!isOwner && <SafetyActions target={profileData.id} username={profileData.username} onBlocked={()=>window.location.reload()} />}
       {/* Profile Header */}
       <div className="pg-profile-head">
         {/* Avatar */}
