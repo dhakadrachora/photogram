@@ -5,18 +5,22 @@ import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 
 export const WEB_PUSH_OWNER = 'pg-web-push-owner-v1';
+const promptKey = (uid: string) => 'pg-web-push-prompted-v1:' + uid;
+function rememberPrompt(uid: string) { try { localStorage.setItem(promptKey(uid), 'yes'); } catch {} }
 
-export default function BackgroundPushControls({ noticeId }: { noticeId?: string }) {
+export default function BackgroundPushControls({ mode }: { mode: 'prompt' | 'manage' }) {
   const uid = useAuth().user?.id;
   const [key, setKey] = useState('');
   const [enabled, setEnabled] = useState(false);
+  const [prompted, setPrompted] = useState(true);
+  const [noticeId, setNoticeId] = useState<string | undefined>();
   const [canSend, setCanSend] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   useEffect(() => {
     let active = true;
-    setKey(''); setEnabled(false); setCanSend(false); setConfirm(false); setMessage('');
+    setKey(''); setEnabled(false); setPrompted(true); setCanSend(false); setConfirm(false); setMessage(''); setNoticeId(undefined);
     if (!uid || !('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
     void (async () => {
       try {
@@ -26,18 +30,32 @@ export default function BackgroundPushControls({ noticeId }: { noticeId?: string
         const sub = await reg?.pushManager.getSubscription();
         if (!active) return;
         const localOwner = localStorage.getItem(WEB_PUSH_OWNER);
-        setEnabled(Boolean(sub && localOwner === uid && Notification.permission === 'granted'));
+        const alreadyEnabled = Boolean(sub && localOwner === uid && Notification.permission === 'granted');
+        setEnabled(alreadyEnabled);
+        if (alreadyEnabled || localOwner === uid) rememberPrompt(uid);
+        setPrompted(alreadyEnabled || localOwner === uid || localStorage.getItem(promptKey(uid)) === 'yes' || Notification.permission === 'denied');
         if (!response.ok || typeof config.publicKey !== 'string') return;
         setKey(config.publicKey);
+        if (mode !== 'manage') return;
         const {data} = await supabase.auth.getSession();
         if (!data.session || data.session.user.id !== uid) return;
         const caps = await fetch('/api/photogram-alerts',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'capabilities'})});
         const capability = await caps.json();
-        if (active) setCanSend(caps.ok && capability.canBroadcast === true);
+        if (!active) return;
+        const allowed = caps.ok && capability.canBroadcast === true;
+        setCanSend(allowed);
+        if (allowed) {
+          const notices = await fetch('/api/announcements', {cache:'no-store'});
+          if (notices.ok) {
+            const body = await notices.json();
+            const id = Array.isArray(body.items) ? body.items[0]?.id : undefined;
+            if (active && typeof id === 'string') setNoticeId(id);
+          }
+        }
       } catch { /* Leave foreground notices available. */ }
     })();
     return () => {active = false;};
-  },[uid]);
+  },[uid,mode]);
   async function update(action: 'subscribe'|'unsubscribe'|'test'|'broadcast') {
     if (!uid || busy) return;
     setBusy(true); setMessage('');
@@ -47,7 +65,7 @@ export default function BackgroundPushControls({ noticeId }: { noticeId?: string
       let payload: Record<string,unknown> = {action};
       let subscription: PushSubscription | null | undefined;
       if (action==='broadcast') {
-        if (!canSend || !confirm || !noticeId) return;
+        if (mode !== 'manage' || !canSend || !confirm || !noticeId) return;
         payload = {action,id:noticeId};
       } else {
         const reg = await navigator.serviceWorker.getRegistration();
@@ -68,7 +86,7 @@ export default function BackgroundPushControls({ noticeId }: { noticeId?: string
       const response = await fetch('/api/photogram-alerts',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},body:JSON.stringify(payload)});
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not update alerts.');
-      if (action==='subscribe') { created=null; localStorage.setItem(WEB_PUSH_OWNER,uid); setEnabled(true); setMessage('Background alerts enabled on this device.'); }
+      if (action==='subscribe') { created=null; localStorage.setItem(WEB_PUSH_OWNER,uid); setEnabled(true); rememberPrompt(uid); setPrompted(true); setMessage('Background alerts enabled on this device.'); }
       if (action==='unsubscribe') { await subscription?.unsubscribe().catch(()=>false); localStorage.removeItem(WEB_PUSH_OWNER); setEnabled(false); setMessage('Background alerts disabled on this device.'); }
       if (action==='test') setMessage('The push service accepted a test for this device only. Check your notifications.');
       if (action==='broadcast') {setConfirm(false); setMessage(`Push service accepted: ${result.accepted}; failed: ${result.failed}. This does not confirm receipt.`);}
@@ -78,6 +96,15 @@ export default function BackgroundPushControls({ noticeId }: { noticeId?: string
     } finally {setBusy(false);}
   }
   if (!uid || (!key && !enabled)) return null;
+  if (mode === 'prompt') {
+    if (enabled || prompted) return null;
+    return <section className="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-3 text-sm text-neutral-900">
+      <div className="min-w-0 flex-1"><h2 className="font-semibold">Enable announcement alerts</h2><p className="text-xs text-neutral-600">Get official updates even when the installed web app is closed.</p></div>
+      <button type="button" disabled={busy} onClick={() => void update('subscribe')} className="rounded-lg bg-sky-700 px-3 py-2 font-semibold text-white disabled:opacity-50">{busy ? 'Enabling…' : 'Enable'}</button>
+      <button type="button" disabled={busy} onClick={() => {rememberPrompt(uid); setPrompted(true);}} className="px-2 py-2 text-xs text-neutral-600">Not now</button>
+      {message && <p role="status" className="w-full text-xs text-neutral-700">{message}</p>}
+    </section>;
+  }
   return <section className="rounded-xl border border-neutral-200 bg-white p-3 text-sm text-neutral-900">
     <h2 className="font-semibold">Background announcement alerts</h2>
     <p className="text-xs text-neutral-600">Optional updates on this device, even when the installed web app is closed. Disable before signing out on a shared device.</p>

@@ -1,5 +1,6 @@
 'use client';
 
+import BackgroundPushControls from '@/components/layout/BackgroundPushControls';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 
 import React, { useState, useEffect } from 'react';
@@ -293,8 +294,9 @@ export default function SettingsPage() {
                 <p className="text-sm text-neutral-200">Published photos are visible to other Photogram users. Only share media you want them to see.</p>
                 <Link href="/privacy" className="inline-block text-xs font-semibold text-sky-400 hover:underline">Read the privacy policy</Link>
               </div>
+              <BackgroundPushControls mode="manage" />
               <section className="space-y-3 rounded-xl border border-neutral-200 bg-white p-4 text-neutral-900">
-                <h4 className="font-semibold">Announcement notifications</h4><p className="text-sm text-neutral-600">Optional device alerts while Photogram is open. Manage or revoke permission in your browser settings.</p>
+                <h4 className="font-semibold">Foreground announcement notifications</h4><p className="text-sm text-neutral-600">Separate from background alerts: optional device alerts while Photogram is open. Manage or revoke browser notification permission in your browser settings.</p>
                 <button type="button" onClick={enableAlerts} className="rounded-lg bg-sky-700 px-3 py-2 text-sm font-semibold text-white">Enable alerts</button>
                 <p role="status" className="text-xs text-neutral-600">{alertMessage}</p>
                 <Link href="/announcements" className="text-sm text-sky-700 underline">View official announcements</Link>
