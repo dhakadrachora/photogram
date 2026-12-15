@@ -1,30 +1,7 @@
 'use client';
-
-import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-
+import PhotogramMark from './PhotogramMark';
 export function SidebarBrand() {
-  return (
-    <Link href="/" className="flex items-center gap-3 px-2 py-3 group select-none">
-      {/* App Icon */}
-      <div className="w-8 h-8 rounded-xl overflow-hidden shadow ring-1 ring-white/10 shrink-0 group-hover:scale-105 transition-transform">
-        <Image
-          src="/app-logo.png"
-          alt="Photogram"
-          width={32}
-          height={32}
-          priority
-          className="object-cover w-full h-full"
-        />
-      </div>
-
-      {/* Desktop expanded logo text */}
-      <span className="hidden xl:inline font-serif font-black text-2xl tracking-tight text-white dark:text-white light:text-black">
-        Photogram
-      </span>
-    </Link>
-  );
+  return <Link href="/" className="flex items-center gap-3 px-2 py-3 select-none" aria-label="Photogram home"><PhotogramMark size={36}/><span className="hidden xl:block"><span className="block text-2xl font-bold tracking-[-0.06em] text-[#173d36]">photogram.</span><span className="block text-[9px] uppercase tracking-[0.19em] text-[#596c63]">Life in frames</span></span></Link>;
 }
-
 export default SidebarBrand;

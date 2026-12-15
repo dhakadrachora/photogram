@@ -1,55 +1,19 @@
 'use client';
-
-import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { Heart, Globe2, MessageCircle } from 'lucide-react';
+import { Bell, Globe2 } from 'lucide-react';
+import PhotogramMark from './PhotogramMark';
 
-interface MobileTopNavProps {
-  unread: number;
-  onOpenNotifications: () => void;
-}
-
-export function MobileTopNav({ unread, onOpenNotifications }: MobileTopNavProps) {
-
-  return (
-    <header className="pg-topbar sticky top-0 z-30 md:hidden w-full bg-white/95 backdrop-blur-md border-b border-neutral-200 px-3 flex items-center justify-between">
-      {/* Brand Name & App Icon */}
-      <Link href="/" className="pg-brand flex min-w-0 items-center gap-2 font-serif font-black text-xl sm:text-2xl tracking-tight text-white dark:text-white light:text-black select-none">
-        <div className="w-7 h-7 rounded-lg overflow-hidden shadow ring-1 ring-white/10 shrink-0">
-          <Image
-            src="/app-logo.png"
-            alt="Photogram"
-            width={28}
-            height={28}
-            priority
-            className="object-cover w-full h-full"
-          />
-        </div>
-        <span>Photogram</span>
-      </Link>
-
-      {/* Right Action Icons */}
-      <div className="flex items-center gap-1 sm:gap-3">
-        <Link href="/world" aria-label="World Chat" className="p-1.5 text-teal-300"><Globe2 size={21}/></Link>
-        {/* Heart Notifications */}
-        <button
-          aria-label={unread ? "Notifications, "+unread+" unread" : "Notifications"} onClick={onOpenNotifications}
-          className="relative p-1.5 rounded-full text-white dark:text-white light:text-black hover:bg-white/10 dark:hover:bg-white/10 light:hover:bg-black/5 transition-colors"
-        >
-          {unread > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-rose-600 px-1.5 text-xs text-white">{unread > 99 ? "99+" : unread}</span>}
-          <Heart className="w-6 h-6 stroke-[1.8]" />
-        </button>
-
-        {/* Messenger Direct Link */}
-        <Link
-          href="/direct"
-          aria-label="Messages"
-          className="relative p-1.5 rounded-full text-white dark:text-white light:text-black hover:bg-white/10 dark:hover:bg-white/10 light:hover:bg-black/5 transition-colors"
-        >
-          <MessageCircle className="w-6 h-6 stroke-[1.8]" />
-        </Link>
-      </div>
-    </header>
-  );
+export function MobileTopNav({ unread, onOpenNotifications }: { unread: number; onOpenNotifications: () => void }) {
+  return <header className="pg-topbar pg-studio-top sticky top-0 z-30 md:hidden w-full px-4 flex items-center justify-between">
+    <Link href="/" className="pg-brand flex min-w-0 items-center gap-2.5 select-none" aria-label="Photogram home">
+      <PhotogramMark />
+      <span className="min-w-0"><span className="block text-[21px] font-bold leading-tight tracking-[-0.06em]">photogram<span className="text-[#34816d]">.</span></span><span className="block text-[9px] font-semibold tracking-[0.19em] uppercase text-[#596c63]">Life in frames</span></span>
+    </Link>
+    <div className="flex items-center gap-1.5">
+      <Link href="/world" aria-label="World Chat" className="pg-studio-icon"><Globe2 size={21}/></Link>
+      <button type="button" onClick={onOpenNotifications} aria-label={unread ? 'Notifications, '+unread+' unread' : 'Notifications'} className="pg-studio-icon relative">
+        <Bell size={21}/>{unread > 0 && <span className="absolute -right-0.5 -top-0.5 rounded-full bg-rose-600 px-1.5 text-[10px] text-white">{unread > 99 ? '99+' : unread}</span>}
+      </button>
+    </div>
+  </header>;
 }

@@ -50,15 +50,15 @@ export default function HomePage() {
   const EmptyIcon = isSaved ? Bookmark : ImageIcon;
 
   return (
-    <div className="mx-auto grid w-full max-w-5xl justify-center gap-8 px-0 pb-6 pt-3 sm:px-5 md:py-8 grid-cols-[minmax(0,540px)] lg:grid-cols-[minmax(0,540px)_280px]">
+    <div className="pg-studio-feed mx-auto grid w-full max-w-5xl justify-center gap-8 px-0 pb-6 pt-3 sm:px-5 md:py-8 grid-cols-[minmax(0,540px)] lg:grid-cols-[minmax(0,540px)_280px]">
       <section className="w-full min-w-0 max-w-[540px]" aria-label="Photo feed">
         <header className="mb-4 flex items-center justify-between gap-2 px-3 sm:px-0">
-          <div className="flex items-baseline gap-2.5">
-            <h1 className="text-2xl font-semibold tracking-tight text-white">Your feed</h1>
+          <div><p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#5c7568]">Your daily gallery</p><div className="flex flex-wrap items-baseline gap-2.5">
+            <h1 className="text-[29px] font-bold tracking-[-0.055em] text-[#173d36]">Frames</h1>
             <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-neutral-300">
               {visiblePosts.length} {visiblePosts.length === 1 ? 'post' : 'posts'}
             </span>
-          </div>
+          </div></div>
           <Link
             href="/explore"
             className="inline-flex items-center gap-2 rounded-full border border-teal-400/25 bg-teal-400/10 px-3 py-2 text-sm font-medium text-teal-200 hover:bg-teal-400/20"
@@ -67,17 +67,12 @@ export default function HomePage() {
             Explore
           </Link>
         </header>
-        <Link href="/world" className="flex items-center justify-between rounded-2xl border border-teal-400/20 bg-teal-400/5 px-4 py-3 text-teal-200"><strong>World Chat</strong><span className="text-xs">Join the conversation →</span></Link>
-        <Link href="/invite" className="mx-3 mt-3 flex items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 sm:mx-0"><span><strong>Bring your friends to Photogram</strong><span className="block text-xs text-sky-800">Share an invitation and build your own photo community.</span></span><span className="shrink-0 font-semibold">Invite →</span></Link>
-        <section className="mx-3 mt-3 rounded-xl border border-neutral-200 bg-white p-4 text-neutral-900 sm:mx-0">
-          <div className="flex items-center gap-2"><Camera className="size-5 text-sky-700" /><h2 className="font-semibold">Photo challenge · #KotaPhoto</h2></div>
-          <p className="mt-1 text-sm text-neutral-600">Share your own photo from Kota or Hadoti and tell its story. No entry fee.</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('pg-create-photo', { detail: { hashtag: 'KotaPhoto' } }))} className="rounded-lg bg-sky-700 px-3 py-2 text-sm font-semibold text-white">Join challenge</button>
-            <Link href="/explore?q=%23KotaPhoto" className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-semibold">See photos</Link>
-            <Link href="/kota-photo" className="px-2 py-2 text-sm text-sky-700 underline">Details</Link>
-          </div>
-        </section>
+        <DailyPhotoChallenge />
+        <nav aria-label="Community shortcuts" className="mx-3 mt-3 flex flex-wrap items-center gap-2 sm:mx-0">
+          <Link href="/world" className="pg-studio-shortcut">World Chat ↗</Link>
+          <Link href="/invite" className="pg-studio-shortcut">Invite friends ↗</Link>
+          <Link href="/kota-photo" className="pg-studio-shortcut">#KotaPhoto ↗</Link>
+        </nav>
         {user && (user.posts_count ?? 0) === 0 && <section className="mx-3 mt-3 space-y-2 rounded-xl border border-neutral-200 bg-white p-4 text-neutral-900 sm:mx-0">
           <h2 className="font-semibold">Make Photogram yours</h2>
           <p className="text-sm text-neutral-600">Start with a photo, discover people and invite a friend.</p>
@@ -87,7 +82,6 @@ export default function HomePage() {
             <Link href="/invite" className="inline-flex items-center gap-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm"><Users className="size-4" /> Invite</Link>
           </div>
         </section>}
-        <DailyPhotoChallenge />
         <InstallApp />
         <FeatureErrorBoundary name="People"><SuggestionsSidebar placement="mobile" /></FeatureErrorBoundary>
 
@@ -111,7 +105,7 @@ export default function HomePage() {
                 }}
                 className={`shrink-0 rounded-full px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-teal-300 ${
                   feed === option
-                    ? 'bg-sky-700 text-white ring-1 ring-sky-700'
+                    ? 'pg-studio-tab-active'
                     : 'text-neutral-700 hover:bg-neutral-100'
                 }`}
               >
@@ -126,7 +120,7 @@ export default function HomePage() {
           <p role="status" className="mb-4 text-neutral-400">This shared photo is unavailable.</p>
         )}
         <FeatureErrorBoundary name="Photo Feed">
-          <div className="space-y-3 sm:space-y-5">
+          <div className="space-y-4 px-3 sm:space-y-5 sm:px-0">
             {isLoadingPosts && posts.length === 0 ? (
               <FeedSkeleton />
             ) : visiblePosts.length > 0 ? (

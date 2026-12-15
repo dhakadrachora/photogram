@@ -28,10 +28,10 @@ export default function DailyPhotoChallenge({ full = false }: { full?: boolean }
       if (!(error instanceof Error && error.name === 'AbortError')) setNotice('Use the WhatsApp link to share the challenge.');
     }
   }
-  return <section className={full ? 'space-y-3 rounded-2xl border border-sky-200 bg-white p-5 text-neutral-900' : 'mx-3 mt-3 space-y-2 rounded-xl border border-sky-200 bg-white p-4 text-neutral-900 sm:mx-0'}>
-    <div className="flex items-center gap-2"><Camera className="size-5 text-sky-700" aria-hidden="true" /><h2 className="font-semibold">Daily Photo Challenge</h2></div>
+  return <section className={full ? 'space-y-3 rounded-2xl border border-sky-200 bg-white p-5 text-neutral-900' : 'pg-studio-challenge mx-3 mt-3 space-y-3 rounded-2xl p-5 sm:mx-0'}>
+    <div className="flex items-center gap-2"><Camera className="size-5 text-sky-700" aria-hidden="true" /><h2 className="font-semibold">The daily frame</h2></div>
     <p className="text-xs text-neutral-500">{challenge.date} · India time · #{challenge.tag}</p>
-    <h3 className="text-lg font-semibold">{challenge.title}</h3>
+    <h3 className="text-xl font-bold tracking-tight">{challenge.title}</h3>
     <p lang="hi" className="text-sm font-medium text-neutral-800">{challenge.hi}</p>
     <p className="text-sm text-neutral-600">{challenge.tip} A new prompt arrives every day.</p>
     <div className="flex flex-wrap gap-2">

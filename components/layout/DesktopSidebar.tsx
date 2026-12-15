@@ -3,12 +3,12 @@
 import React, { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import {
-  Home,
+  LayoutGrid,
   Search,
   Compass, Globe2,
   MessageCircle,
-  Heart,
-  PlusSquare,
+  Bell,
+  Aperture,
   Menu,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -38,18 +38,18 @@ export function DesktopSidebar({
         <SidebarBrand />
 
         <nav className="space-y-1">
-          <SidebarItem label="Home" href="/" icon={Home} isActive={pathname === '/'} />
+          <SidebarItem label="Frames" href="/" icon={LayoutGrid} isActive={pathname === '/'} />
           <SidebarItem label="Search" action={onOpenSearch} icon={Search} />
           <SidebarItem label="World Chat" href="/world" icon={Globe2} isActive={pathname === '/world'} />
-          <SidebarItem label="Explore" href="/explore" icon={Compass} isActive={pathname === '/explore'} />
+          <SidebarItem label="Discover" href="/explore" icon={Compass} isActive={pathname === '/explore'} />
           <SidebarItem
             label="Messages"
             href="/direct"
             icon={MessageCircle}
             isActive={pathname.startsWith('/direct')}
           />
-          <SidebarItem label="Notifications" badge={unread} action={onOpenNotifications} icon={Heart} />
-          <SidebarItem label="Create" action={onOpenCreate} icon={PlusSquare} />
+          <SidebarItem label="Notifications" badge={unread} action={onOpenNotifications} icon={Bell} />
+          <SidebarItem label="Capture" action={onOpenCreate} icon={Aperture} />
           <SidebarItem label="Profile" href="/profile" isProfile isActive={pathname === '/profile'} user={user} />
         </nav>
       </div>

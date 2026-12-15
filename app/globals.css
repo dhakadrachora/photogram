@@ -186,3 +186,21 @@
 .pg-returning-loader { display: none; }
 html[data-pg-returning="1"] .pg-home-pending .pg-public-preview { display: none; }
 html[data-pg-returning="1"] .pg-home-pending .pg-returning-loader { display: grid; place-items: center; min-height: 100dvh; background: #fff; color: #172033; }
+
+/* Photogram Studio: independent photo journal identity. */
+:root { --pg-header: calc(70px + env(safe-area-inset-top, 0px)); --pg-bottom: calc(77px + env(safe-area-inset-bottom, 0px)); --pg-accent: #236c58; }
+.pg-studio-top { background: #fff; border-bottom: 1px solid #e3e9e3; color: #173d36; }
+.pg-studio-icon { border-radius: 14px; background: #f1f6f2; color: #275d4d; }
+.pg-studio-dock { background: #fff; border-top: 1px solid #e3e9e3; box-shadow: 0 -6px 24px #173d3609; padding-inline: 6px; }
+.pg-studio-dock .pg-studio-nav-item { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px; flex: 1; color: #586b62; font-size: 10px; font-weight: 600; min-width: 0; }
+.pg-studio-dock .pg-studio-nav-active { color: #17634e; font-weight: 750; }
+.pg-studio-create-icon { display: grid; place-items: center; width: 44px; height: 38px; background: #173d36; color: #fff; border-radius: 14px; }
+.pg-studio-create { color: #173d36 !important; }
+.pg-studio-challenge { background: #edf4e9; border: 1px solid #d5e5d1; color: #173d36; }
+.pg-studio-challenge .text-sky-700 { color: #236c58; }
+.pg-studio-challenge .bg-sky-700 { background: #173d36; color: #fff; }
+.pg-studio-challenge h3 { color: #173d36; }
+.pg-studio-shortcut { border: 1px solid #dfe7df; background: #fff; border-radius: 999px; padding: 8px 12px; font-size: 12px; font-weight: 650; color: #275d4d; }
+.pg-studio-tab-active { background: #173d36; color: #fff; }
+.pg-studio-feed .pg-post { border: 1px solid #e1e7e1; border-radius: 20px; box-shadow: 0 4px 16px #173d3607; }
+.pg-studio-feed .pg-post-media { border-radius: 10px; overflow: hidden; }
