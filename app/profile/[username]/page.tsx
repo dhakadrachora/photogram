@@ -44,11 +44,8 @@ export default function UserProfilePage() {
   const { user: currentUser } = useAuth();
   const { isLoadingPosts, hasMorePosts, posts, savedPosts, isFollowing: followsProfile, toggleFollow } = usePosts();
 
-  const isOwner =
-    Boolean(currentUser?.username) &&
-    currentUser!.username.toLowerCase() === targetUsername;
-
   const [profileData, setProfileData] = useState<Profile | null>(null);
+  const isOwner = Boolean(currentUser?.id && profileData?.id && currentUser.id === profileData.id);
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
   const isFollowing = profileData ? followsProfile(profileData) : false;
   const [followError, setFollowError] = useState(false);
