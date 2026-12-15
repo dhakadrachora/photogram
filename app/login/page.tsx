@@ -176,7 +176,7 @@ function LoginFormContent() {
     }
 
     if (!identifier.trim() || !password) {
-      setError('Please enter your username or email and password.');
+      setError('Please enter your registered email address and password.');
       return;
     }
 
@@ -369,9 +369,9 @@ function LoginFormContent() {
                     {/* Identifier */}
                     <div className="relative">
                       <input
-                        type="text"
-                        placeholder="Username or email"
-                        aria-label="Username or email"
+                        type="email"
+                        placeholder="Email address"
+                        aria-label="Email address"
                         autoComplete="username"
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
