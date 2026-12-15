@@ -112,6 +112,7 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
     const version = ++fetchVersion.current;
     activeFetch.current?.abort();
     const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
     activeFetch.current = controller;
     lastFeedFetch.current = Date.now();
     try {
@@ -211,6 +212,7 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       if (!controller.signal.aborted) console.warn('Could not fetch Supabase posts:', e);
     } finally {
+      clearTimeout(timeout);
       if (version === fetchVersion.current) {
         activeFetch.current = null;
         setIsLoadingPosts(false);
@@ -238,7 +240,7 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
         timer = undefined;
         if (activeFetch.current) { schedule(); return; }
         void fetchPostsFromSupabase();
-      }, 1000);
+      }, 1800);
     };
     const refreshOnReturn = () => {
       if (Date.now() - lastFeedFetch.current >= 30000) schedule();

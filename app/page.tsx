@@ -1,7 +1,7 @@
 'use client';
 
 import { InstallApp } from '@/components/AppUpdates';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Bookmark, ImageIcon, Camera, ChevronDown, TrendingUp } from 'lucide-react';
 import { recentPopularPosts } from '@/lib/popularPosts';
@@ -15,11 +15,12 @@ import { FeatureErrorBoundary } from '@/components/common/FeatureErrorBoundary';
 export default function HomePage() {
   const { posts, savedPosts, isLoadingPosts, hasMorePosts, loadMorePosts, isFollowing } = usePosts();
   const [feed, setFeed] = useState<'latest' | 'following' | 'popular' | 'saved'>('latest');
-  const popular = recentPopularPosts(posts);
+  const popular = useMemo(() => recentPopularPosts(posts), [posts]);
   const isSaved = feed === 'saved';
   const visiblePosts = isSaved ? savedPosts : feed === 'following' ? posts.filter((post) => isFollowing(post.user)) : feed === 'popular' ? popular : posts;
 
   const [sharedId, setSharedId] = useState('');
+  const [communityOpen, setCommunityOpen] = useState(false);
   const requestedLimit = useRef(-1);
   useEffect(() => {
     const openSharedPost = () => {
@@ -54,9 +55,9 @@ export default function HomePage() {
           <div><h1 className="text-[23px] font-bold tracking-tight text-neutral-900">Photo feed</h1><p className="text-xs text-neutral-500">Moments from your community</p></div>
           <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('pg-create-photo'))} className="pg-primary-action"><Camera size={16} /> Post</button>
         </header>
-        <details className="pg-community-panel mx-3 sm:mx-0">
+        <details className="pg-community-panel mx-3 sm:mx-0" onToggle={event=>setCommunityOpen(event.currentTarget.open)}>
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 text-sm font-semibold"><span className="flex items-center gap-2"><Camera size={17} /> Daily challenge &amp; community</span><ChevronDown size={17} /></summary>
-          <DailyPhotoChallenge />
+          {communityOpen && <DailyPhotoChallenge />}
           <nav aria-label="Community shortcuts" className="flex flex-wrap gap-2 p-3">
             <Link href="/world" className="pg-studio-shortcut">World Chat</Link>
             <Link href="/invite" className="pg-studio-shortcut">Invite friends</Link>
@@ -98,7 +99,7 @@ export default function HomePage() {
             ) : visiblePosts.length > 0 ? (
               <>
                 {visiblePosts.map((post, index) => (
-                  <PostCard key={post.id} post={post} priority={index < 2} />
+                  <PostCard key={post.id} post={post} priority={index === 0} />
                 ))}
               </>
             ) : (

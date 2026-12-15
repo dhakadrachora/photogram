@@ -35,7 +35,7 @@ export function PostMediaCarousel({
           alt="Post media"
           fill
           priority={priority && activeIndex === 0}
-          sizes="(max-width: 640px) 100vw, 470px"
+          sizes="(max-width: 640px) calc(100vw - 26px), 540px"
           className="object-cover"
         />
       )}

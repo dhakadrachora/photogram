@@ -38,6 +38,7 @@ export function NotificationsModal({ isOpen, onClose, onUnread }: NotificationsM
     setBusy(true);
     if (!viewer || !isSupabaseConfigured()) { onUnread(0); return; }
     let active=true, request=0;
+    let pending=false;
     async function refresh(viewer:string) {
       const version=++request;
       if (!isOpen) {
@@ -74,12 +75,17 @@ export function NotificationsModal({ isOpen, onClose, onUnread }: NotificationsM
       if(idsRead.length && !document.hidden){
         const result=await supabase.from('notifications').update({is_read:true}).eq('user_id',viewer).in('id',idsRead);
         if(result.error) throw result.error;
+        if(active && request===version) onUnread(activity.filter(item=>!item.is_read && !idsRead.includes(item.id)).length);
       }
     }
 
-    const update = () => !document.hidden && void refresh(viewer).catch(() => {
-      if (active) {setBusy(false);setFailed(true);}
-    });
+    const update = () => {
+      if (document.hidden || pending || !active) return;
+      pending=true;
+      void refresh(viewer).catch(() => {
+        if (active) {setBusy(false);setFailed(true);}
+      }).finally(()=>{pending=false;});
+    };
     setFailed(false);
     update();
     const timer = window.setInterval(update, 60000);

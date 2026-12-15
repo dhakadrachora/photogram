@@ -292,3 +292,7 @@ html[data-pg-returning="1"] .pg-home-pending .pg-returning-loader { display: gri
 .pg-owner-stats { background:#f7f9f8; }
 .pg-completion-icon { background:#edf4f0; }
 @media(max-width:360px) { .pg-studio-top { padding-inline:10px; } .pg-studio-dock { padding-inline:3px; } .pg-owner-actions { gap:4px; } .pg-owner-actions > :is(button,a) { padding-inline:6px; } }
+
+.pg-explore-grid > button { border-radius:8px; }
+.pg-explore-grid > button { content-visibility:auto; contain-intrinsic-size:auto 110px; }
+@media(max-width:767px){.pg-studio-feed { padding-top:10px; }}

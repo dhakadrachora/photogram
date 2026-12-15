@@ -9,7 +9,7 @@ import { discoverHashtags, discoverCreators, captionHasTag } from '@/lib/communi
 import { MorePhotos } from '@/components/MorePhotos';
 import { usePosts } from '@/context/PostsContext';
 import { recentPopularPosts } from '@/lib/popularPosts';
-import { Search, Heart, MessageCircle, Copy, X } from 'lucide-react';
+import { Search, Heart, MessageCircle, Copy, X, ChevronDown } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ProfilePostDialog } from '@/components/profile/ProfilePostDialog';
@@ -41,6 +41,7 @@ function ExploreContent() {
   const [exactTag, setExactTag] = useState(urlQuery.startsWith('#'));
   const [activeTag, setActiveTag] = useState('For you');
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
+  const [discoveryOpen, setDiscoveryOpen] = useState(false);
   const selectedPost = posts.find(post => post.id === selectedPostId);
 
   const {people:matchedCreators,pending,failed}=usePeopleSearch(searchQuery);
@@ -54,7 +55,7 @@ function ExploreContent() {
   const creators = useMemo(() => discoverCreators(posts), [posts]);
 
   // 100% Real Community Posts - Zero Mock Photos
-  const combinedPhotos = (activeTag === 'Popular' ? recentPopularPosts(posts) : posts).flatMap((p) =>
+  const combinedPhotos = useMemo(() => (activeTag === 'Popular' ? recentPopularPosts(posts) : posts).flatMap((p) =>
     p.media.map((m, idx) => ({
       id: `${p.id}_${idx}`,
       postId: p.id,
@@ -65,7 +66,7 @@ function ExploreContent() {
       author: p.user?.username || 'user',
       caption: p.caption || '',
     }))
-  );
+  ), [posts, activeTag]);
 
   const filteredPhotos = combinedPhotos.filter((item) => {
     // If tag is not 'For you', match against caption
@@ -105,12 +106,11 @@ function ExploreContent() {
         )}
       </div>
 
-      {!searchQuery.trim() && <SuggestionsSidebar placement="explore" />}
-      {!searchQuery.trim() && <section className="mx-2 mb-4 space-y-3 rounded-xl border border-neutral-200 bg-white p-4 text-neutral-900">
+      {!searchQuery.trim() && <details className="pg-community-panel mx-2 mb-3" onToggle={event=>setDiscoveryOpen(event.currentTarget.open)}><summary className="flex min-h-11 items-center justify-between gap-2 px-3 text-sm font-semibold">Discover people &amp; hashtags <ChevronDown size={16}/></summary>{discoveryOpen && <div className="space-y-3 p-3"><SuggestionsSidebar placement="explore" /><section className="space-y-3 rounded-lg bg-white p-3 text-neutral-900">
         <div><h2 className="font-semibold">Community discovery</h2><p className="text-xs text-neutral-600">From loaded photos published in the last 7 days, not site-wide rankings.</p></div>
         <div><h3 className="text-sm font-semibold">Active hashtags</h3>{hashtags.length ? <div className="mt-2 flex flex-wrap gap-2">{hashtags.map(tag => <button key={tag.tag} type="button" onClick={() => {setActiveTag('For you');setExactTag(true);setSearchQuery('#' + tag.tag);}} className="rounded-full bg-sky-50 px-3 py-2 text-xs text-sky-800">#{tag.tag} · {tag.posts} {tag.posts === 1 ? 'post' : 'posts'}</button>)}</div> : <p className="text-xs text-neutral-600">No recent hashtags in the loaded photos yet.</p>}</div>
         {creators.length > 0 && <div><h3 className="text-sm font-semibold">Recently active creators</h3><div className="mt-2 flex flex-wrap gap-2">{creators.map(creator => <Link key={creator.id} href={'/profile/' + encodeURIComponent(creator.username)} className="rounded-lg border border-neutral-200 px-3 py-2 text-xs text-sky-800">@{creator.username} · {creator.posts} {creator.posts === 1 ? 'photo post' : 'photo posts'}</Link>)}</div></div>}
-      </section>}
+      </section></div>}</details>}
       {searchQuery.trim() && !exactTag && <p role="status" className="text-xs text-neutral-400 mb-2">{pending?'Searching people…':failed?'Search unavailable. Try again.':!matchedCreators.length?'No matching people.':''}</p>}
       {/* Filter Chips Horizontal Bar */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-4 px-2">
@@ -174,7 +174,7 @@ function ExploreContent() {
       )}
 
       {/* 3-Column Explore Grid */}
-      <div className="grid grid-cols-3 gap-1 md:gap-4">
+      <div className="pg-explore-grid grid grid-cols-3 gap-2 px-2 md:gap-4">
         {filteredPhotos.map((item, index) => {
           const isFeatured = index % 10 === 2;
 
