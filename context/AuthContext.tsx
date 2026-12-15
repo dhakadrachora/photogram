@@ -200,8 +200,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (event === 'SIGNED_OUT' || !session) {
         syncedUserId = undefined;
         setRecoveryReady(false);
-      } else if (syncedUserId && session.user.id !== syncedUserId) {
+        setUser(null);
+      } else if (session.user.id !== syncedUserId) {
+        // Hide any previous account while the new identity is verified.
         syncedUserId = undefined;
+        setUser(null);
+        setIsLoading(true);
       }
       clearTimeout(syncTimer);
       const currentRevision = ++revision;
@@ -211,9 +215,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       syncTimer = setTimeout(async () => {
         if (!isCurrent()) return;
         if (session?.user) {
-          const profile = await ensureSupabaseProfile(session.user, undefined, isCurrent);
+          // The locally stored session user is not an independent proof of identity.
+          // Ask Supabase Auth to verify the access token before opening member pages.
+          let profile: Profile | null = null;
+          let timeout: ReturnType<typeof setTimeout> | undefined;
+          try {
+            const verified = await Promise.race([
+              supabase.auth.getUser(session.access_token),
+              new Promise<never>((_, reject) => {
+                timeout = setTimeout(() => reject(new Error('Auth verification timed out')), 12000);
+              }),
+            ]);
+            if (!isCurrent()) return;
+            if (!verified.error && verified.data.user &&
+                verified.data.user.id === session.user.id) {
+              profile = await ensureSupabaseProfile(verified.data.user, undefined, isCurrent);
+            }
+          } catch {
+            console.warn('Photogram session verification failed');
+          } finally {
+            clearTimeout(timeout);
+          }
           if (isCurrent()) {
-            syncedUserId = profile ? session.user.id : undefined;
+            syncedUserId = profile?.id;
+            if (!profile) {
+              setUser(null);
+              clearLegacyLocalSession();
+              setRecoveryReady(false);
+            }
             setSessionError(!profile);
           }
         } else {
