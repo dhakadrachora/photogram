@@ -1,13 +1,20 @@
 # Photogram
 
-> Independent browser-based photo sharing and social messaging app. Photogram is not affiliated with Instagram or Meta.
+> Made in India. Independent photo-sharing social web app at https://photogramweb.online/. Not affiliated with Instagram or Meta.
 
-## Public information
-- [Home](https://photogramweb.online/): overview and sign-up links
-- [Instagram alternative guide](https://photogramweb.online/instagram-alternative): comparison and getting started
-- [About](https://photogramweb.online/about): features and limitations
-- [Help](https://photogramweb.online/help): account and posting assistance
-- [Privacy](https://photogramweb.online/privacy): privacy policy
-- [Community rules](https://photogramweb.online/terms): terms of service
+Photogram lets members share photos and carousels, follow people, like and comment on photos, save posts, discover creators, and exchange direct messages. It offers a daily photo challenge and a separate World Chat. A standard web account is free. Internet charges may apply. A supported browser and a separate Photogram account are needed for member features. No app-store installation is required for the web version.
 
-Member feeds, profiles and direct messages are not intended for public indexing.
+## Official public pages
+- [Photogram homepage](https://photogramweb.online/): official product overview, features and signup links.
+- [About Photogram](https://photogramweb.online/about): product information and limitations.
+- [Instagram alternative](https://photogramweb.online/instagram-alternative): factual feature comparison; no Instagram account or follower import.
+- [Daily photo challenge](https://photogramweb.online/daily-photo): daily original-photography prompt, date-specific hashtag and participation instructions.
+- [Kota photo challenge](https://photogramweb.online/kota-photo): community photography challenge for Kota and Hadoti.
+- [Invite friends](https://photogramweb.online/invite): invitation links and sharing instructions.
+- [Official announcements](https://photogramweb.online/announcements): notices from Photogram.
+- [Help](https://photogramweb.online/help): account and posting help.
+- [Privacy policy](https://photogramweb.online/privacy): information about data handling.
+- [Community rules](https://photogramweb.online/terms): terms of service.
+
+## Access and limitations
+Member feeds, profiles and conversations are not intended for public indexing. Use official public pages for product information. Photogram does not offer Reels or Stories and is not an Instagram downloader or viewer. Photos have a 2 MB upload limit. Do not infer current user counts, rankings, store availability, OAuth provider status or endorsement from this file.

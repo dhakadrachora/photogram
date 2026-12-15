@@ -16,13 +16,41 @@ const homepage = {
   image: 'https://photogramweb.online/app-logo.png',
 };
 
+const application = {
+  '@type': 'WebApplication',
+  '@id': 'https://photogramweb.online/#app',
+  name: 'Photogram',
+  url: 'https://photogramweb.online/',
+  description: 'Made in India, independent photo-sharing social web app with daily photo challenges, profiles, following and messaging.',
+  applicationCategory: 'SocialNetworkingApplication',
+  operatingSystem: 'Web browser',
+  browserRequirements: 'JavaScript and a supported modern browser',
+  isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR', url: 'https://photogramweb.online/login?mode=signup' },
+  image: 'https://photogramweb.online/app-logo.png',
+  publisher: { '@id': organization['@id'] },
+  featureList: ['Photo posts and carousels', 'Following and saved photos', 'Daily photo challenges', 'Creator discovery', 'Direct messages', 'World Chat']
+};
+
 export default function PublicHome() {
   return (
     <main className="mx-auto max-w-3xl px-5 py-12 text-neutral-700 sm:px-10 sm:py-20">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@graph': [organization, { '@type': 'WebSite', '@id': 'https://photogramweb.online/#website', name: 'Photogram', url: 'https://photogramweb.online/', publisher: { '@id': organization['@id'] } }, homepage] }) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@graph': [organization, { '@type': 'WebSite', '@id': 'https://photogramweb.online/#website', name: 'Photogram', url: 'https://photogramweb.online/', publisher: { '@id': organization['@id'] } }, homepage, application] }) }} />
       <div className="mb-4 flex flex-wrap items-center gap-3"><p className="text-sm font-semibold uppercase tracking-widest text-sky-700">Photogram</p><span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-semibold text-neutral-800"><span aria-hidden="true">🇮🇳</span> Made in India</span></div>
       <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-neutral-900 sm:text-5xl">Photogram: a photo-sharing social app</h1>
       <p className="mt-5 max-w-xl text-lg leading-relaxed">Photogram is a photo-sharing app you can use in your browser. Post a picture, follow people you know, and pick up a conversation in direct messages. It is built around photos, not a feed of reels or videos. If you want an independent alternative to Instagram that works in a browser, Photogram is another way to share everyday pictures and stay in touch.</p>
+      <section className="mt-5 space-y-2 rounded-xl border border-neutral-200 p-4 text-sm">
+        <h2 className="font-semibold text-neutral-900">Photogram at a glance</h2>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+          <dt className="font-medium">Official website</dt><dd><a href="https://photogramweb.online/" className="text-sky-700 underline">photogramweb.online</a></dd>
+          <dt className="font-medium">Made in</dt><dd>India</dd>
+          <dt className="font-medium">Type</dt><dd>Independent photo-sharing social web app</dd>
+          <dt className="font-medium">Cost</dt><dd>Free standard web account; internet charges may apply</dd>
+          <dt className="font-medium">Key features</dt><dd>Photo feed, daily photo challenges, profiles, following, likes, comments, saved posts and messaging</dd>
+          <dt className="font-medium">Access</dt><dd>Supported mobile or desktop browser; account needed for member features</dd>
+        </dl>
+        <p>Photogram is separate from Instagram and Meta. It does not import Instagram accounts, followers or posts.</p>
+      </section>
       <nav aria-label="Get started" className="mt-7 flex flex-wrap gap-3">
         <Link href="/login?mode=signup" className="rounded-full bg-sky-700 px-5 py-3 font-semibold text-white">Create an account</Link>
         <Link href="/login" className="rounded-full border border-neutral-500 px-5 py-3 font-medium text-neutral-900">Log in</Link>

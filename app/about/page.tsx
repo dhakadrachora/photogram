@@ -27,6 +27,7 @@ export default function AboutPage() {
         <div>
           <h1 className="text-2xl font-bold font-serif italic">About Photogram</h1>
           <p className="text-xs text-neutral-400">Capture • Share • Connect</p>
+          <p className="mt-1 text-xs font-semibold">🇮🇳 Made in India · <a href="https://photogramweb.online/" className="underline">photogramweb.online</a></p>
         </div>
       </div>
 
