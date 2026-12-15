@@ -61,7 +61,7 @@ export default function InstagramAlternativePage() {
         <Link href="/login?mode=signup" className="mt-3 inline-block font-semibold text-sky-700 underline">नया अकाउंट बनाएँ</Link>
       </section>
       <footer className="mt-10 flex flex-wrap gap-4 border-t border-neutral-200 pt-5 text-sm text-sky-700">
-        <Link href="/">Home</Link><Link href="/about">About Photogram</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Community rules</Link>
+        <Link href="/">Home</Link><Link href="/about">About Photogram</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Community rules</Link><Link href="/invite">Invite friends</Link>
       </footer>
       <PublicFaq items={[{"question":"Can I use Photogram on my phone without installing an app?","answer":"Yes. Open Photogram in a supported mobile browser. The browser may also offer an option to add it to your home screen."},{"question":"What is the maximum photo size?","answer":"Photogram accepts photos up to 2 MB. Larger images should be resized before uploading."},{"question":"Does Photogram have Stories or Reels?","answer":"No. Photogram focuses on photo posts, profiles, following, saved posts and messages rather than Stories or Reels."}]} />
       <nav className="mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t border-neutral-200 pt-5 text-sm text-sky-700" aria-label="Photogram information"><Link href="/">Home</Link><Link href="/about">About</Link><Link href="/instagram-alternative">Instagram alternative</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy policy</Link><Link href="/terms">Community rules</Link></nav>

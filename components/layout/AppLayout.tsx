@@ -28,6 +28,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     pathname === '/help' ||
     pathname === '/kota-photo' ||
     pathname === '/instagram-alternative' ||
+    pathname === '/invite' ||
     pathname.startsWith('/about') ||
     pathname.startsWith('/privacy') ||
     pathname.startsWith('/terms');

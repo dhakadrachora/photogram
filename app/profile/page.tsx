@@ -168,6 +168,7 @@ export default function ProfilePage() {
               <span>Change DP</span>
             </button>
 
+            <Link href="/invite" className="inline-flex min-h-9 items-center rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white">Invite friends</Link>
             <button
               onClick={handleShareProfile}
               className="text-xs font-semibold px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"

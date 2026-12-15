@@ -63,6 +63,7 @@ export default function HomePage() {
           </Link>
         </header>
         <Link href="/world" className="flex items-center justify-between rounded-2xl border border-teal-400/20 bg-teal-400/5 px-4 py-3 text-teal-200"><strong>World Chat</strong><span className="text-xs">Join the conversation →</span></Link>
+        <Link href="/invite" className="mx-3 mt-3 flex items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 sm:mx-0"><span><strong>Bring your friends to Photogram</strong><span className="block text-xs text-sky-800">Share an invitation and build your own photo community.</span></span><span className="shrink-0 font-semibold">Invite →</span></Link>
         <InstallApp />
         <FeatureErrorBoundary name="People"><SuggestionsSidebar placement="mobile" /></FeatureErrorBoundary>
 

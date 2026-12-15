@@ -29,6 +29,7 @@ export default function PublicHome() {
         <Link href="/login" className="rounded-full border border-neutral-500 px-5 py-3 font-medium text-neutral-900">Log in</Link>
         {DEMO_ENABLED && <Link href="/demo" className="rounded-full border border-indigo-700 px-5 py-3 font-medium text-indigo-900">Try the fictional demo</Link>}
       </nav>
+      <p className="mt-4 text-sm"><Link href="/invite" className="font-semibold text-sky-700 underline">Invite a friend to Photogram</Link></p>
       <aside lang="hi" className="mt-8 rounded-2xl border border-sky-200 bg-sky-50 px-5 py-4">
         <p className="font-semibold text-neutral-900">कोटा–हाड़ौती की एक फोटो, उसकी कहानी तुम्हारी।</p>
         <Link href="/kota-photo" className="mt-2 inline-block font-semibold text-sky-700 underline underline-offset-4">कोटा फोटो चैलेंज में शामिल हो →</Link>
