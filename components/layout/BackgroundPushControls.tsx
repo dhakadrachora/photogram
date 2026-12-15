@@ -1,0 +1,92 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { supabase } from '@/lib/supabase';
+
+export const WEB_PUSH_OWNER = 'pg-web-push-owner-v1';
+
+export default function BackgroundPushControls({ noticeId }: { noticeId?: string }) {
+  const uid = useAuth().user?.id;
+  const [key, setKey] = useState('');
+  const [enabled, setEnabled] = useState(false);
+  const [canSend, setCanSend] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  useEffect(() => {
+    let active = true;
+    setKey(''); setEnabled(false); setCanSend(false); setConfirm(false); setMessage('');
+    if (!uid || !('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    void (async () => {
+      try {
+        const response = await fetch('/api/photogram-alerts',{cache:'no-store'});
+        const config = await response.json();
+        const reg = await navigator.serviceWorker.getRegistration();
+        const sub = await reg?.pushManager.getSubscription();
+        if (!active) return;
+        const localOwner = localStorage.getItem(WEB_PUSH_OWNER);
+        setEnabled(Boolean(sub && localOwner === uid && Notification.permission === 'granted'));
+        if (!response.ok || typeof config.publicKey !== 'string') return;
+        setKey(config.publicKey);
+        const {data} = await supabase.auth.getSession();
+        if (!data.session || data.session.user.id !== uid) return;
+        const caps = await fetch('/api/photogram-alerts',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'capabilities'})});
+        const capability = await caps.json();
+        if (active) setCanSend(caps.ok && capability.canBroadcast === true);
+      } catch { /* Leave foreground notices available. */ }
+    })();
+    return () => {active = false;};
+  },[uid]);
+  async function update(action: 'subscribe'|'unsubscribe'|'test'|'broadcast') {
+    if (!uid || busy) return;
+    setBusy(true); setMessage('');
+    let created: PushSubscription | null = null;
+    try {
+      if (action==='subscribe' && await Notification.requestPermission()!=='granted') throw new Error('Notification permission was not granted.');
+      let payload: Record<string,unknown> = {action};
+      let subscription: PushSubscription | null | undefined;
+      if (action==='broadcast') {
+        if (!canSend || !confirm || !noticeId) return;
+        payload = {action,id:noticeId};
+      } else {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (!reg?.active) throw new Error('Reload Photogram before managing background alerts.');
+        subscription = await reg.pushManager.getSubscription();
+        if (action==='subscribe' && !subscription) {
+          const b64 = key.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-key.length%4)%4);
+          subscription = created = await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(b64),x=>x.charCodeAt(0))});
+        }
+        if (!subscription) throw new Error('No active subscription on this device.');
+        const owner = localStorage.getItem(WEB_PUSH_OWNER);
+        if (owner && owner!==uid) throw new Error('This device already has alerts enabled for another account.');
+        const keys = subscription.toJSON().keys;
+        payload = {...payload,endpoint:subscription.endpoint,p256dh:keys?.p256dh,auth:keys?.auth};
+      }
+      const {data} = await supabase.auth.getSession();
+      if (!data.session || data.session.user.id!==uid) throw new Error('Sign in again to manage alerts.');
+      const response = await fetch('/api/photogram-alerts',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not update alerts.');
+      if (action==='subscribe') { created=null; localStorage.setItem(WEB_PUSH_OWNER,uid); setEnabled(true); setMessage('Background alerts enabled on this device.'); }
+      if (action==='unsubscribe') { await subscription?.unsubscribe().catch(()=>false); localStorage.removeItem(WEB_PUSH_OWNER); setEnabled(false); setMessage('Background alerts disabled on this device.'); }
+      if (action==='test') setMessage('The push service accepted a test for this device only. Check your notifications.');
+      if (action==='broadcast') {setConfirm(false); setMessage(`Push service accepted: ${result.accepted}; failed: ${result.failed}. This does not confirm receipt.`);}
+    } catch (e) {
+      if (created) await created.unsubscribe().catch(()=>false);
+      setMessage(e instanceof Error ? e.message : 'Could not update alerts.');
+    } finally {setBusy(false);}
+  }
+  if (!uid || (!key && !enabled)) return null;
+  return <section className="rounded-xl border border-neutral-200 bg-white p-3 text-sm text-neutral-900">
+    <h2 className="font-semibold">Background announcement alerts</h2>
+    <p className="text-xs text-neutral-600">Optional updates on this device, even when the installed web app is closed. Disable before signing out on a shared device.</p>
+    <button className="mr-3 py-2 font-semibold text-sky-800" type="button" disabled={busy} onClick={()=>void update(enabled?'unsubscribe':'subscribe')}>{enabled?'Disable background alerts':'Enable background alerts'}</button>
+    {enabled && key && <button className="py-2 font-semibold text-sky-800" type="button" disabled={busy} onClick={()=>void update('test')}>Test this device</button>}
+    {canSend && noticeId && <div className="border-t pt-2">
+      <label className="flex items-start gap-2"><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)} />Send the latest published notice to all opted-in devices.</label>
+      <button className="py-2 font-semibold text-sky-800 disabled:opacity-50" type="button" disabled={busy||!confirm} onClick={()=>void update('broadcast')}>Broadcast latest announcement</button>
+    </div>}
+    {message && <p role="status" className="text-xs text-neutral-700">{message}</p>}
+  </section>;
+}

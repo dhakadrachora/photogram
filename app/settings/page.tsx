@@ -298,6 +298,7 @@ export default function SettingsPage() {
                 <button type="button" onClick={enableAlerts} className="rounded-lg bg-sky-700 px-3 py-2 text-sm font-semibold text-white">Enable alerts</button>
                 <p role="status" className="text-xs text-neutral-600">{alertMessage}</p>
                 <Link href="/announcements" className="text-sm text-sky-700 underline">View official announcements</Link>
+                <Link href="/settings/blocked" className="block text-sm text-sky-700 underline">Manage blocked accounts</Link>
               </section>
             </div>
           )}
