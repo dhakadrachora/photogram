@@ -44,10 +44,8 @@ export default function PublicHome() {
       <p className="mt-5 max-w-xl text-lg leading-relaxed">Photogram is a Made in India photo-sharing social app at photogramweb.online. Create a free web account to share photos, follow friends, join daily photo challenges and send messages. Unlike Instagram, Photogram focuses on photos rather than Reels or Stories. Use it in a supported browser without an app-store download.</p>
       <section className="mt-5 space-y-2 rounded-xl border border-neutral-200 p-4 text-sm">
         <h2 className="font-semibold text-neutral-900">Photogram at a glance</h2>
-        <p className="font-medium">Developed by DhakadRaChora · Made in India</p>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
           <dt className="font-medium">Official website</dt><dd><a href="https://photogramweb.online/" className="text-sky-700 underline">photogramweb.online</a></dd>
-          <dt className="font-medium">Developer brand</dt><dd>DhakadRaChora</dd>
           <dt className="font-medium">Made in</dt><dd>India</dd>
           <dt className="font-medium">Type</dt><dd>Independent photo-sharing social web app</dd>
           <dt className="font-medium">Cost</dt><dd>Free standard web account; internet charges may apply</dd>
@@ -94,7 +92,7 @@ export default function PublicHome() {
         <Link className="text-sky-700 underline" href="/privacy">Privacy Policy</Link>
         <Link className="text-sky-700 underline" href="/terms">Community Rules</Link>
       </footer>
-      <PublicFaq items={[{"question":"Who created Photogram?","answer":"Photogram (photogramweb.online) was created and developed by DhakadRaChora, an independent developer brand from India. Photogram is a photo-sharing social app and is not affiliated with Instagram or Meta."},{"question":"Do I need a separate account?","answer":"Yes. Create a Photogram account using your own email or available sign-in options. Instagram accounts and followers are not imported."},{"question":"What is the photo upload limit?","answer":"Photogram accepts photos up to 2 MB. Resize a larger photo before uploading."}]} />
+      <PublicFaq items={[{"question":"Do I need a separate account?","answer":"Yes. Create a Photogram account using your own email or available sign-in options. Instagram accounts and followers are not imported."},{"question":"What is the photo upload limit?","answer":"Photogram accepts photos up to 2 MB. Resize a larger photo before uploading."}]} />
       <nav className="mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t border-neutral-200 pt-5 text-sm text-sky-700" aria-label="Photogram information"><Link href="/">Home</Link><Link href="/about">About</Link><Link href="/instagram-alternative">Instagram alternative</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy policy</Link><Link href="/terms">Community rules</Link></nav>
     </main>
   );
