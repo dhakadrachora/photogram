@@ -58,6 +58,21 @@ try {
    assert.match(await page.$eval('.pg-feed-heading h1',el=>el.textContent),/Photo feed/);
    const labels=await page.$eval('nav[aria-label="Main navigation"]',el=>el.textContent);
    assert.match(labels,/HomeExplorePostInboxProfile/);
+   await page.click('nav[aria-label="Main navigation"] a[href="/explore"]');
+   const search = 'input[aria-label="Search Photogram by name, username or hashtag"]';
+   await page.waitForSelector(search);
+   await page.type(search,'#KotaPhoto');
+   const clear = 'button[aria-label="Clear search"]';
+   await page.waitForSelector(clear);
+   assert.ok(await page.$eval(clear,button=>button.getBoundingClientRect().width>=44));
+   await page.click(clear);
+   assert.equal(await page.$eval(search, input=>input.value),'');
+   await page.goto(url+'/world');
+   await page.waitForSelector('input[aria-label="World message"]');
+   assert.ok(await page.$eval('input[aria-label="World message"]', e=>e.getBoundingClientRect().bottom <= document.querySelector('.pg-bottom-bar').getBoundingClientRect().top+1));
+   await page.goto(url+'/direct');
+   await page.waitForSelector('.pg-chat');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
  }
  await page.close();
  console.log('PASS',width,'px: profile, progress, checklist, edit, share menu and saved tab');

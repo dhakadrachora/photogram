@@ -88,20 +88,23 @@ function ExploreContent() {
     <div className="w-full max-w-5xl mx-auto px-1 sm:px-4 py-4 md:py-8 select-none">
       {/* Search Bar */}
       <div className="relative max-w-md mx-auto mb-4 px-2">
-        <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+        <Search aria-hidden="true" className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
         <input
-          type="text"
-          placeholder="Search by name, @username or #hashtag"
+          type="search"
+          aria-label="Search Photogram by name, username or hashtag"
+          placeholder="Search people or hashtags"
           value={searchQuery}
           onChange={(e) => { setSearchQuery(e.target.value); setExactTag(e.target.value.startsWith('#')); setActiveTag('For you'); }}
-          className="w-full bg-neutral-900 border border-neutral-800 text-white text-xs pl-10 pr-9 py-2.5 rounded-xl outline-none focus:border-neutral-600 transition-colors"
+          className="w-full bg-neutral-900 border border-neutral-800 text-white text-xs min-h-12 pl-10 pr-12 py-2.5 rounded-xl [&::-webkit-search-cancel-button]:hidden outline-none focus:border-neutral-600 transition-colors"
         />
         {searchQuery && (
           <button
+            type="button"
+            aria-label="Clear search"
             onClick={() => { setSearchQuery(''); setExactTag(false); setActiveTag('For you'); }}
-            className="absolute right-5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white"
+            className="absolute right-2 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-neutral-400 hover:text-white"
           >
-            <X className="w-4 h-4" />
+            <X aria-hidden="true" className="w-4 h-4" />
           </button>
         )}
       </div>
