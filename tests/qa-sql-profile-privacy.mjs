@@ -1,0 +1,28 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+const {PGlite}=createRequire(resolve(process.env.PHOTOGRAM_QA_DEPS || './package.json'))('@electric-sql/pglite');
+const db=new PGlite();
+await db.exec(`
+create role anon; create role authenticated; create role service_role bypassrls;
+create schema auth;
+create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb);
+create table public.profiles(id uuid primary key, username text unique not null, full_name text, email text, avatar_url text, bio text, website text, is_verified boolean default false, public_key text, created_at timestamptz, updated_at timestamptz);
+grant usage on schema public to anon, authenticated;
+grant select,insert,update on public.profiles to anon,authenticated;
+`);
+await db.exec(fs.readFileSync(process.argv[2],'utf8'));
+await db.exec('create trigger fixture_profile after insert on auth.users for each row execute function public.handle_new_user()');
+const uid='00000000-0000-0000-0000-000000000001';
+await db.query('insert into auth.users values(\$1,\$2,\$3)',[uid,'test@example.invalid',{username:'photos_test',full_name:'Test User'}]);
+assert.equal((await db.query('select email,username from profiles')).rows[0].email,null);
+await db.exec('set role anon');
+assert.equal((await db.query('select username,is_verified from profiles')).rows[0].username,'photos_test');
+await assert.rejects(db.query('select email from profiles'));
+await db.exec('reset role; set role authenticated');
+await db.query('update profiles set bio=\$1 where id=\$2',['QA fixture',uid]);
+await assert.rejects(db.query('update profiles set is_verified=true where id=\$1',[uid]));
+await assert.rejects(db.query('select email from profiles'));
+console.log('Local PostgreSQL profile privacy checks passed: email not copied or exposed; approved edits work; badges remain admin managed.');
+await db.close();

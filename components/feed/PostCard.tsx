@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { Post } from '@/lib/types';
 import { usePosts } from '@/context/PostsContext';
 import { useAuth } from '@/context/AuthContext';
+import SafetyActions from '@/components/safety/SafetyActions';
 import { PostHeader } from './PostHeader';
 import { PostMediaCarousel } from './PostMediaCarousel';
 import { PostActions } from './PostActions';
@@ -258,17 +259,7 @@ export function PostCard({ post, priority = false }: PostCardProps) {
                   </>
                 ) : (
                   <>
-                    <button
-                      onClick={() => {
-                        setNotice('No report was submitted. Opening the safety guide.');
-                        window.open('/help#safety', '_blank', 'noopener,noreferrer');
-                        setIsMenuOpen(false);
-                        setTimeout(() => setNotice(null), 3000);
-                      }}
-                      className="w-full py-3.5 text-xs font-bold text-red-500 hover:bg-neutral-800 transition-colors cursor-pointer"
-                    >
-                      Reporting help
-                    </button>
+                    {post.user_id && <SafetyActions target={post.user_id} username={post.user.username} post={post.id} onBlocked={()=>window.location.reload()} />}
                     <button
                       onClick={() => {
                         setNotice('Post marked as Not Interested.');
