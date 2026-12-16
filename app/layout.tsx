@@ -91,6 +91,15 @@ export default function RootLayout({
                   if (vp) vp.setAttribute('content', 'width=' + Math.round(screen.width) + ', initial-scale=1, viewport-fit=cover');
                 }
               } catch (_) {}
+              // The installed app opens the member experience, not the public website.
+              // Keep server HTML identical for normal browsers and search engines.
+              try {
+                var appLaunch = new URLSearchParams(location.search).get('launch') === 'app'
+                  || (window.matchMedia && window.matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches)
+                  || navigator.standalone === true;
+                if (appLaunch) document.documentElement.setAttribute('data-pg-app-launch', '1');
+              } catch (_) {}
+
               // Non-authorizing UI hint only; Supabase still validates the session.
               // Set before the first paint so returning members never see the sign-up page flash.
               try {

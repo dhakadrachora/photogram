@@ -184,8 +184,11 @@
 
 /* Session restoration: preserve anonymous public HTML and avoid the homepage flash for returning members. */
 .pg-returning-loader { display: none; }
-html[data-pg-returning="1"] .pg-home-pending .pg-public-preview { display: none; }
-html[data-pg-returning="1"] .pg-home-pending .pg-returning-loader { display: grid; place-items: center; min-height: 100dvh; background: #fff; color: #172033; }
+html[data-pg-returning="1"] .pg-home-pending .pg-public-preview,
+html[data-pg-app-launch="1"] .pg-home-pending .pg-public-preview { display: none; }
+html[data-pg-returning="1"] .pg-home-pending .pg-returning-loader,
+html[data-pg-app-launch="1"] .pg-home-pending .pg-returning-loader,
+.pg-home-pending.pg-app-launch .pg-returning-loader { display: grid; place-items: center; min-height: 100dvh; background: #fff; color: #172033; }
 
 /* Photogram Studio: independent photo journal identity. */
 :root { --pg-header: calc(70px + env(safe-area-inset-top, 0px)); --pg-bottom: calc(77px + env(safe-area-inset-bottom, 0px)); --pg-accent: #236c58; }

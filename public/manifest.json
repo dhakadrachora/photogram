@@ -2,7 +2,7 @@
   "name": "Photogram",
   "short_name": "Photogram",
   "description": "Fast, modern, visual social media web app. Share HD photos, explore trending creators, and chat with friends in real-time.",
-  "start_url": "/",
+  "start_url": "/?launch=app",
   "id": "/",
   "scope": "/",
   "display": "standalone",
