@@ -6,7 +6,7 @@ const challengeUrl = 'https://photogramweb.online/kota-photo';
 const shareText = `कोटा-हाड़ौती की एक फोटो, उसकी कहानी तुम्हारी। अपनी खींची हुई फोटो Photogram पर #KotaPhoto के साथ डालो। डाउनलोड नहीं चाहिए। ${challengeUrl}?utm_source=whatsapp&utm_medium=organic_social&utm_campaign=kota_photo`;
 
 export const metadata: Metadata = {
-  title: 'कोटा फोटो चैलेंज | Photogram',
+  title: 'कोटा फोटो चैलेंज',
   description: 'कोटा और हाड़ौती की अपनी खींची एक फोटो शेयर करें। Photogram का मुफ़्त फोटो चैलेंज, सीधे ब्राउज़र में।',
   alternates: { canonical: challengeUrl },
   openGraph: {
@@ -30,7 +30,10 @@ export default function KotaPhotoPage() {
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/login?mode=signup" className="rounded-full bg-teal-300 px-5 py-3 font-semibold text-neutral-950">मुफ़्त अकाउंट बनाओ</Link>
           <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-teal-500 px-5 py-3 font-semibold text-teal-200">
-            <Share2 size={16} aria-hidden="true" /> दोस्त को भेजो
+            <Share2 size={16} aria-hidden="true" /> WhatsApp पर भेजो
+          </a>
+          <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(challengeUrl + '?utm_source=facebook&utm_medium=organic_social&utm_campaign=kota_photo&utm_content=share_button')}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800">
+            <Share2 size={16} aria-hidden="true" /> Facebook पर शेयर करो
           </a>
         </div>
         <p className="mt-4 text-sm">पहले से अकाउंट है? <Link href="/login" className="font-semibold text-teal-200 underline">लॉग इन करो</Link> या <Link href="/" className="font-semibold text-teal-200 underline">फ़ीड खोलो</Link>।</p>
