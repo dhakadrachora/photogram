@@ -11,13 +11,15 @@ try {
   for (const scenario of [
     { name: 'anonymous web', path: '/', standalone: false, login: false },
     { name: 'existing installed shortcut', path: '/', standalone: true, login: true },
+    { name: 'Android Trusted Web Activity', path: '/', twa: true, login: true },
     { name: 'new installed entry', path: '/?launch=app', standalone: false, login: true },
   ]) {
     const context = await browser.createBrowserContext();
     try {
       const page = await context.newPage();
       await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
-      await page.evaluateOnNewDocument((standalone) => {
+      await page.evaluateOnNewDocument(({ standalone, twa }) => {
+        if (twa) Object.defineProperty(document, 'referrer', { value: 'android-app://online.photogramweb.twa' });
         if (standalone) {
           const matchMedia = window.matchMedia.bind(window);
           window.matchMedia = (query) => {
@@ -37,7 +39,7 @@ try {
           requestAnimationFrame(inspect);
         };
         requestAnimationFrame(inspect);
-      }, scenario.standalone);
+      }, scenario);
       await page.goto(new URL(scenario.path, origin).href, { waitUntil: 'domcontentloaded' });
       if (scenario.login) {
         await page.waitForFunction(() => location.pathname === '/login');

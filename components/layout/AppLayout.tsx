@@ -40,7 +40,9 @@ export function AppLayout({ children }: AppLayoutProps) {
     const installed = window.matchMedia('(display-mode: standalone), (display-mode: minimal-ui)');
     const sync = () => setAppLaunch(
       new URLSearchParams(window.location.search).get('launch') === 'app' ||
-      installed.matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
+      installed.matches || (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+      document.referrer === 'android-app://online.photogramweb.twa' ||
+      document.referrer.startsWith('android-app://online.photogramweb.twa/')
     );
     sync();
     installed.addEventListener('change', sync);

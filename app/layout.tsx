@@ -96,7 +96,9 @@ export default function RootLayout({
               try {
                 var appLaunch = new URLSearchParams(location.search).get('launch') === 'app'
                   || (window.matchMedia && window.matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches)
-                  || navigator.standalone === true;
+                  || navigator.standalone === true
+                  || document.referrer === 'android-app://online.photogramweb.twa'
+                  || document.referrer.startsWith('android-app://online.photogramweb.twa/');
                 if (appLaunch) document.documentElement.setAttribute('data-pg-app-launch', '1');
               } catch (_) {}
 
