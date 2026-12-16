@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'Photogram',
     short_name: 'Photogram',
     description: 'Share your world in frames on Photogram.',
-    start_url: '/',
+    start_url: '/?launch=app',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',

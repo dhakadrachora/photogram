@@ -35,6 +35,23 @@ export function AppLayout({ children }: AppLayoutProps) {
     pathname.startsWith('/about') ||
     pathname.startsWith('/privacy') ||
     pathname.startsWith('/terms');
+  const [appLaunch, setAppLaunch] = useState(false);
+  useEffect(() => {
+    const installed = window.matchMedia('(display-mode: standalone), (display-mode: minimal-ui)');
+    const sync = () => setAppLaunch(
+      new URLSearchParams(window.location.search).get('launch') === 'app' ||
+      installed.matches || (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+      document.referrer === 'android-app://online.photogramweb.twa' ||
+      document.referrer.startsWith('android-app://online.photogramweb.twa/')
+    );
+    sync();
+    installed.addEventListener('change', sync);
+    window.addEventListener('popstate', sync);
+    return () => {
+      installed.removeEventListener('change', sync);
+      window.removeEventListener('popstate', sync);
+    };
+  }, [pathname]);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createHashtag, setCreateHashtag] = useState('');
   const openCreate = () => { setCreateHashtag(''); setIsCreateOpen(true); };
@@ -56,7 +73,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   useEffect(() => {
     if (isLoading || sessionError || user || isPublicPage) return;
     const requireLogin = () => {
-      if (pathname === '/' && !/^#[a-f0-9-]{36}$/i.test(window.location.hash)) return;
+      if (pathname === '/' && !appLaunch && !/^#[a-f0-9-]{36}$/i.test(window.location.hash)) return;
       const returnTo = pathname + window.location.search + window.location.hash;
       router.replace(`/login?next=${encodeURIComponent(returnTo)}`);
     };
@@ -65,7 +82,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       window.addEventListener('hashchange', requireLogin);
       return () => window.removeEventListener('hashchange', requireLogin);
     }
-  }, [user, isLoading, sessionError, isPublicPage, pathname, router]);
+  }, [user, isLoading, sessionError, isPublicPage, pathname, router, appLaunch]);
 
   if (!isPublicPage && !user && sessionError && !isLoading) {
     return (
@@ -84,9 +101,9 @@ export function AppLayout({ children }: AppLayoutProps) {
   // while a returning member's real Supabase session is being restored.
   // The hint never grants authentication or access to member data.
   if (pathname === '/' && !user) {
-    return isLoading ? (
-      <div className="pg-home-pending">
-        <div className="pg-public-preview"><PublicHome /></div>
+    return isLoading || appLaunch ? (
+      <div className={appLaunch ? 'pg-home-pending pg-app-launch' : 'pg-home-pending'}>
+        {!appLaunch && <div className="pg-public-preview"><PublicHome /></div>}
         <div className="pg-returning-loader" role="status" aria-label="Restoring your session">
           <div className="flex flex-col items-center gap-4">
             <img src="/icon-192.png" alt="Photogram" width={72} height={72} className="rounded-2xl" />
