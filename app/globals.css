@@ -349,7 +349,8 @@ html[data-pg-app-launch="1"] .pg-home-pending .pg-returning-loader,
   .pg-shell > .pg-studio-sidebar { display: none !important; }
   .pg-shell > .pg-studio-top, .pg-shell > .pg-studio-dock { display: flex !important; }
   .pg-shell > .pg-main { padding-left: 0 !important; padding-right: 0; padding-bottom: var(--pg-bottom); width: 100%; max-width: 100%; min-height: calc(100dvh - var(--pg-header)); }
-  .pg-studio-feed { grid-template-columns: minmax(0,1fr); width: 100%; max-width: 640px; padding: 10px 0 16px; gap: 0; }
+  /* A wide Android layout viewport must not cap the mobile feed to 640px. */
+  .pg-studio-feed { grid-template-columns: minmax(0, 1fr); width: 100%; max-width: none; padding: 10px 0 16px; gap: 0; }
   .pg-studio-feed > section { max-width: 100%; width: 100%; }
   .pg-feed-suggestions { display: none !important; }
   .pg-feed-heading { margin-inline: 12px; }

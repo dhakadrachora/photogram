@@ -80,17 +80,25 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html: `
-              // Some Android in-app browsers open their first page using a wide desktop viewport.
-              // Correct the initial width only when the reported physical CSS screen is phone-sized.
-              // Keep pinch zoom available and do not repeatedly change the viewport after navigation.
-              try {
-                var shortSide = Math.min(screen.width, screen.height);
-                var phone = shortSide >= 280 && shortSide <= 600 && (/Android|iPhone|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 0);
-                if (phone && screen.width <= 600 && window.innerWidth > screen.width * 1.35) {
+              // Android may keep a desktop-sized viewport across a sign-in navigation.
+              // Check again once Next's viewport tag is parsed and on history restoration.
+              function fitPhoneViewport() {
+                try {
+                  var width = Math.round(screen.width);
+                  var phone = width >= 280 && width <= 600 && screen.height > width
+                    && (/Android|iPhone|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 0);
+                  if (!phone || window.innerWidth <= width * 1.35) return;
                   var vp = document.querySelector('meta[name="viewport"]');
-                  if (vp) vp.setAttribute('content', 'width=' + Math.round(screen.width) + ', initial-scale=1, viewport-fit=cover');
-                }
-              } catch (_) {}
+                  if (!vp) return;
+                  var content = 'width=' + width + ', initial-scale=1, viewport-fit=cover';
+                  if (vp.content !== content) vp.content = content;
+                } catch (_) {}
+              }
+              fitPhoneViewport();
+              if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', fitPhoneViewport, { once: true });
+              }
+              window.addEventListener('pageshow', fitPhoneViewport);
               // The installed app opens the member experience, not the public website.
               // Keep server HTML identical for normal browsers and search engines.
               try {
