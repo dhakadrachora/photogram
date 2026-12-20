@@ -61,7 +61,7 @@ try {
       if (url.pathname.endsWith('/profiles')) {
         const single=request.headers().accept?.includes('object');
         const owner=url.searchParams.get('id')===`eq.${me.id}`;
-        return reply(single ? (owner ? me.profile : peer.profile) : [peer.profile]);
+        return reply(single ? (owner ? me.profile : peer.profile) : [owner ? me.profile : peer.profile]);
       }
       if (url.pathname.endsWith('/messages')) {
         if (method==='POST') {
