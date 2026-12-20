@@ -27,6 +27,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const isPublicPage =
     isAuthPage ||
     pathname === '/help' ||
+    pathname === '/report' ||
     pathname === '/announcements' ||
     pathname === '/kota-photo' ||
     pathname === '/daily-photo' ||
