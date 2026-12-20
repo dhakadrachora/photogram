@@ -51,7 +51,8 @@ export interface Message {
   sender_id: string;
   receiver_id: string;
   text: string;
-  media_url?: string;
+  media_path?: string | null;
+  has_legacy_attachment?: boolean;
   created_at: string;
   is_read?: boolean;
 }

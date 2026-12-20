@@ -1,7 +1,7 @@
 import { encryptTextMessage, getOrCreateDeviceKeyPair } from './crypto';
 import { supabase } from './supabase';
 
-export async function sendDirectMessage(senderId: string, receiverId: string, text: string, mediaUrl?: string) {
+export async function sendDirectMessage(senderId: string, receiverId: string, text: string, mediaPath?: string) {
   const [keys, { data: recipient, error: recipientError }] = await Promise.all([
     getOrCreateDeviceKeyPair(senderId),
     supabase.from('profiles').select('public_key').eq('id', receiverId).single(),
@@ -17,7 +17,7 @@ export async function sendDirectMessage(senderId: string, receiverId: string, te
     receiver_id: receiverId,
     encrypted_text: encryptedText,
     iv,
-    media_url: mediaUrl,
+    media_path: mediaPath,
   }).select('id, created_at').single();
   if (error || !data) throw new Error('Could not send the message.');
   return data;
