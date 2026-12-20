@@ -59,6 +59,7 @@ export default function TermsPage() {
       <section className="mt-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 text-sm leading-relaxed">
         <h2 className="font-semibold">4. Safety and enforcement</h2>
         <p className="mt-2">Photogram may remove content or restrict accounts for rule violations. If you encounter threats, scams, or privacy violations, stop engaging and keep the profile or post link where it is safe to do so.</p>
+        <Link href="/report" className="mt-2 mr-4 inline-block text-sky-700 underline">Report a concern</Link>
         <Link href="/help#safety" className="mt-2 inline-block text-sky-700 underline">Read the safety guide</Link>
       </section>
       <section className="mt-5 space-y-2 text-sm leading-relaxed"><h2 className="font-semibold">How should you handle a suspicious message?</h2><p>Do not send a password, verification code, payment or private information in response to an unexpected message. Stop interacting with the account and review the safety guide. World Chat messages are designed to expire after 24 hours, but others may have retained copies.</p></section>
