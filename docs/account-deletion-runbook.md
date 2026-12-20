@@ -1,0 +1,31 @@
+# Photogram account deletion request
+
+The public web entry point is `/delete-account`. Settings links to the same page. The member must authenticate again if the current server-registered Supabase session started more than ten minutes ago, type the exact confirmation phrase and submit. One verified account maps to one pending request and one receipt even on retry. The table is outside the exposed API schema. **Receiving a request is not deleting an account.**
+
+## Production release gate
+
+1. Assign a real authorized operator, a backup operator and an approved private support channel. Decide and document the actual handling and audit retention periods. The queue itself does not email or notify operators. Establish a recurring owner review before promoting the entry point.
+2. Apply the reviewed migration to an isolated Supabase test project first. Using two disposable users, test the real web route in signed-out, distinct-account, old/refreshed session and recent-session states. Verify one visible receipt, no account deletion, and no direct table read/write by an ordinary client. Verify the live Auth schema's `auth.sessions` has `id`, `user_id`, `created_at` and `not_after`.
+3. Confirm the actual use of public media, chat attachments, profile images, upload providers, active sessions, backups and content/report retention. A deletion plan must identify which records/content an operator may lawfully remove and which must be retained, not promise immediate erasure or imply copies held by other people can be deleted.
+4. The production migration defaults to refusing submissions. Leave `PHOTOGRAM_ACCOUNT_DELETION_ENABLED` unset until the queue is staffed and the release gate is met. Enabling the UI requires setting that server-side environment variable to `true` and enabling the database gate with `update photogram_account_private.deletion_queue_config set accepting_requests = true where singleton;` in the verified project. Reverse both to close intake. Existing registered members can still read a queued receipt from the status RPC while intake is disabled.
+5. Test the actual processing and deletion verification procedures on controlled accounts and content in staging. The owner must explicitly authorize production operations and verify the exact target; this feature patch does not authorize an operator to delete any existing real account on the user's behalf. No service-role secrets belong in the browser.
+
+## Triage
+
+Use an authorized privileged database session limited to Photogram. Do not expose this listing publicly or export unrelated accounts. For example, review the oldest pending receipts:
+
+```sql
+select id, user_id, requested_at, status
+from photogram_account_private.deletion_requests
+where status in ('pending', 'processing')
+order by requested_at
+limit 25;
+```
+
+When taking a case, bind it to the receipt and account returned by the private queue. Never accept a different user ID from a message or rely solely on a profile name. Confirm the exact deletion scope and approved retention obligations. Triage state may be changed to `processing` by the operator when review actually starts. Avoid a second operator processing the same case.
+
+Before any actual deletion, reconcile foreign-key dependencies against the deployed schema, inventory media/storage objects with verified ownership (including shared/conversation media), preserve lawful/required records, revoke active sessions where permitted, and plan separately for each configured media provider or CDN. Use supported Supabase Auth and Storage APIs, not direct storage table deletes. Required exceptions or partial results must be recorded and communicated somewhere private. Confirm that the account can no longer sign in and that the data scheduled for deletion no longer appears through the app or through its originating storage/provider paths. Remove or de-identify completed receipt records after the approved audit retention period. If account deletion completes, the Auth foreign key automatically clears the request's user reference; the privileged operator can still update completion using the receipt ID. Do not mark a case complete while scope or processing is unverified.
+
+## No production deletion was tested by this change
+
+The bundled PGlite test simulates the Auth-side session table/claims in an isolated local database. It validates the request security and persistence logic, not Supabase production roles/configuration, operator processing, cloud erasure, legal compliance or store approval.
