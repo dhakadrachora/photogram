@@ -2,7 +2,7 @@ type Contact = { name: string; email: string };
 
 /** Only publish a deliberately configured, monitored and verified contact. */
 export function getGrievanceContact(
-  env: Partial<Record<'PHOTOGRAM_GRIEVANCE_NAME' | 'PHOTOGRAM_GRIEVANCE_EMAIL' | 'PHOTOGRAM_GRIEVANCE_CONTACT_VERIFIED', string>> = process.env,
+  env: Record<string, string | undefined> = process.env,
 ): Contact | null {
   if (env.PHOTOGRAM_GRIEVANCE_CONTACT_VERIFIED !== 'true') return null;
   const name = env.PHOTOGRAM_GRIEVANCE_NAME?.trim() ?? '';
