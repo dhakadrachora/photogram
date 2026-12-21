@@ -30,7 +30,11 @@ function LoginFormContent() {
 
   const [googleStatus, setGoogleStatus] = useState<'checking'|'enabled'|'disabled'|'unavailable'>('checking');
   const [googleCheck, setGoogleCheck] = useState(0);
+  const [socialBrowser, setSocialBrowser] = useState(false);
   useEffect(() => {
+    const embedded = document.documentElement.getAttribute('data-pg-social-browser') === '1';
+    setSocialBrowser(embedded);
+    if (embedded) return;
     const controller = new AbortController();
     let active = true;
     setGoogleStatus('checking');
@@ -43,7 +47,7 @@ function LoginFormContent() {
     return () => { active = false; controller.abort(); };
   }, [googleCheck]);
   async function continueGoogle() {
-    if (googleStatus !== 'enabled') return;
+    if (socialBrowser || googleStatus !== 'enabled') return;
     if (!acceptedRules) {
       setError('Please agree to the Terms & Conditions and Privacy Policy before continuing with Google.');
       return;
@@ -116,7 +120,9 @@ function LoginFormContent() {
     <span>I agree to the <Link href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-700 underline">Terms &amp; Conditions</Link> and <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-700 underline">Privacy Policy</Link>.</span>
   </label>;
   const googleButton = <div className="my-3 w-full space-y-2">
-    {googleStatus === 'enabled' ? <button type="button" disabled={loading || !acceptedRules} onClick={continueGoogle}
+    {socialBrowser ? <p className="rounded-lg bg-neutral-100 p-3 text-sm text-neutral-800">
+      To sign in with Google, use this browser’s menu and choose <strong>Open in browser</strong>. You can use email here.
+    </p> : googleStatus === 'enabled' ? <button type="button" disabled={loading || !acceptedRules} onClick={continueGoogle}
       className="flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm font-semibold text-neutral-900 hover:bg-neutral-50 disabled:opacity-60"><span aria-hidden="true" className="text-lg font-bold text-[#4285F4]">G</span>Continue with Google</button>
       : <div className="text-center text-sm text-neutral-600" role="status">{googleStatus === 'checking' ? 'Checking Google sign-in…' : <>Google sign-in is {googleStatus === 'disabled' ? 'not enabled yet' : 'temporarily unavailable'}. You can sign in with email. <button type="button" onClick={()=>setGoogleCheck(value=>value+1)} className="font-semibold text-sky-700 underline">Check again</button></>}</div>}
   </div>;

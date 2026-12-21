@@ -40,6 +40,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   useEffect(() => {
     const installed = window.matchMedia('(display-mode: standalone), (display-mode: minimal-ui)');
     const sync = () => setAppLaunch(
+      document.documentElement.getAttribute('data-pg-social-browser') === '1' ||
       new URLSearchParams(window.location.search).get('launch') === 'app' ||
       installed.matches || (navigator as Navigator & { standalone?: boolean }).standalone === true ||
       document.referrer === 'android-app://online.photogramweb.twa' ||

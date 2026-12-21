@@ -23,6 +23,10 @@ export default function PublicHome() {
     <main className="pg-public-home mx-auto max-w-3xl px-5 py-12 text-neutral-700 sm:px-10 sm:py-20">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@graph': [organization, { '@type': 'WebSite', '@id': 'https://photogramweb.online/#website', name: 'Photogram', url: 'https://photogramweb.online/', publisher: { '@id': organization['@id'] } }, homepage, developerBrand] }) }} />
       <div className="mb-4 flex flex-wrap items-center gap-3"><p className="text-sm font-semibold uppercase tracking-widest text-neutral-800">Photogram</p><span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-semibold text-neutral-800"><span aria-hidden="true">🇮🇳</span> Made in India</span></div>
+      <nav aria-label="Get started" className="my-5 flex flex-wrap gap-3">
+        <Link href="/login?mode=signup" className="pg-public-primary rounded-full bg-neutral-900 px-5 py-3 font-semibold text-white">Sign up</Link>
+        <Link href="/login" className="rounded-full border border-neutral-500 px-5 py-3 font-medium text-neutral-900">Log in</Link>
+      </nav>
       <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-neutral-900 sm:text-5xl">Photogram: a photo-sharing social app</h1>
       <p className="mt-5 max-w-xl text-lg leading-relaxed">Photogram is a Made in India photo-sharing social app at photogramweb.online. Create a free web account to share photos, follow friends and send messages. Unlike Instagram, Photogram focuses on photos rather than Reels or Stories. Use it in a supported browser without an app-store download.</p>
       <section className="mt-5 space-y-2 rounded-xl border border-neutral-200 p-4 text-sm">
@@ -37,10 +41,6 @@ export default function PublicHome() {
         </dl>
         <p>Photogram is separate from Instagram and Meta. It does not import Instagram accounts, followers or posts.</p>
       </section>
-      <nav aria-label="Get started" className="mt-7 flex flex-wrap gap-3">
-        <Link href="/login?mode=signup" className="pg-public-primary rounded-full bg-neutral-900 px-5 py-3 font-semibold text-white">Create an account</Link>
-        <Link href="/login" className="rounded-full border border-neutral-500 px-5 py-3 font-medium text-neutral-900">Log in</Link>
-      </nav>
       <p className="mt-4 text-sm"><Link href="/invite" className="font-semibold text-neutral-800 underline">Invite a friend to Photogram</Link></p>
       <aside lang="hi" className="mt-8 rounded-2xl border border-neutral-200 bg-neutral-50 px-5 py-4">
         <p className="font-semibold text-neutral-900">कोटा–हाड़ौती की एक फोटो, उसकी कहानी तुम्हारी।</p>
