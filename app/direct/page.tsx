@@ -481,7 +481,7 @@ export default function DirectPage() {
   const inboxEmpty = conversations.length === 0;
 
   return (
-    <div className="pg-page-frame md:py-4">
+    <div className="pg-page-frame pg-chat-frame md:py-4">
     <div data-thread-open={Boolean(activeConvId)} className="pg-chat pg-direct w-full border-0 md:border md:border-neutral-800 rounded-none md:rounded-xl overflow-hidden flex bg-black select-none">
       {/* Left Sidebar: Conversations List */}
       <div
