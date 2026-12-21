@@ -42,3 +42,10 @@ no browser push or external notifications are sent. Only the sender can
 withdraw an unaccepted invitation. Match links require login and do not
 grant access; the same participant/shared-friend checks apply on every read.
 Apply the later battle_inbox migration before deploying these UI changes.
+
+Older matches use keyset pagination ordered by match creation time and ID.
+The browser loads 25 matches per page; “Load more battles” has no total cap.
+The server checks authentication, block status and audience on each page.
+When the tab comes back into view or the member requests Refresh, the hub
+starts from recent results again instead of keeping stale access to old pages.
+Apply the Battle pagination migration before deploying the new hub.
