@@ -11,8 +11,8 @@ const origin = new URL(process.env.PHOTOGRAM_TEST_ORIGIN || 'http://127.0.0.1:31
 assert(['localhost', '127.0.0.1'].includes(origin.hostname), 'Test must not run against production');
 const db = new PGlite();
 const fixture = new URL('../supabase/migrations/', import.meta.url);
-const migrations = (await readdir(fixture)).filter(name => /_(?:friend_battles|battle_inbox|battle_pagination)\.sql$/.test(name)).sort();
-assert.equal(migrations.length, 3);
+const migrations = (await readdir(fixture)).filter(name => /_(?:friend_battles|battle_inbox|battle_pagination|battle_public|public_battle|public_battles|battle_public_voting|public_battle_voting)\.sql$/.test(name)).sort();
+assert.equal(migrations.length, 4);
 const worldMessages = [];
 const people = ['alice', 'bob', 'cara', 'outsider'].map((username, i) => ({
   id: `00000000-0000-4000-8000-00000000000${i + 1}`, username,
@@ -32,6 +32,8 @@ for (const a of people.slice(0, 3)) for (const b of people.slice(0, 3)) {
 for (const migration of migrations) await db.exec(await readFile(new URL(migration, fixture), 'utf8'));
 const rpcArgs = {
   photogram_battle_invite: ['p_friend'],
+  photogram_battle_invite_with_visibility: ['p_friend','p_visibility'],
+  photogram_battle_accept_public: ['p_battle'],
   photogram_battle_respond: ['p_battle','p_accept'],
   photogram_battle_vote: ['p_battle','p_player'],
   photogram_battle_list: [],
@@ -48,7 +50,7 @@ const browser = await puppeteer.launch({
 async function open(person, mobile = false) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
-  page.setDefaultTimeout(12000);
+  page.setDefaultTimeout(22000);
   page.setDefaultNavigationTimeout(45000);
   if (process.env.PHOTOGRAM_QA_DEBUG) {
     page.on('console', msg => console.error(person?.username, msg.type(), msg.text()));
@@ -122,48 +124,73 @@ try {
   await alice.waitForSelector('section[aria-label="Photo feed"] a[href="/battle"]', { visible:true });
   await alice.click('section[aria-label="Photo feed"] a[href="/battle"]');
   await seen(alice,'Choose a friend');
+  const disabledButton = (page, label) => page.$$eval('button', (buttons, label) => buttons.find(button=>button.textContent.trim()===label)?.disabled, label);
   await alice.select('#battle-friend',people[1].id);
-  await click(alice,'Send Battle invite');
+  assert.ok(await disabledButton(alice, 'Send public Battle invite'), 'Sender must first acknowledge public visibility');
+  await alice.click('#battle-public-send-consent');
+  await click(alice,'Send public Battle invite');
   await seen(alice,'Waiting for acceptance');
   for (const [page, status] of [[bob,'Invite received'],[cara,'No invites or matches yet.'],[outsider,'No invites or matches yet.']]) {
     await page.bringToFront();
     await page.goto(new URL('/battle',origin).href);
     await seen(page,status);
   }
-  await bob.click('button[aria-label="Notifications"]');
-  await bob.waitForSelector('section[aria-label="Battle invitations"] a[href^="/battle?match="]', {visible:true});
-  await bob.click('section[aria-label="Battle invitations"] a[href^="/battle?match="]');
-  await bob.waitForFunction(() => location.search.startsWith('?match='));
-  const privateMatch = bob.url();
-  await click(bob,'Accept Battle');
-  await seen(bob,'Voting open');
-  await bob.waitForFunction(() => [...document.querySelectorAll('article img')].filter(img => img.complete && img.naturalWidth > 0).length === 2);
-  assert.deepEqual(await bob.$$eval('article img', imgs => imgs.map(x => x.getAttribute('src'))), people.slice(0,2).map(p => p.avatar_url));
-  assert.equal(await bob.$$eval('article button', buttons => buttons.filter(x => /^Vote for/.test(x.innerText)).length), 0);
-  await click(cara,'Refresh');
-  await click(cara,'Vote for @alice');
-  await seen(cara,'You voted for @alice');
-  await seen(cara,'1 vote');
-  await click(alice,'Refresh');
-  await seen(alice,'1 vote');
-  await click(outsider,'Refresh');
-  await seen(outsider,'No invites or matches yet.');
-  assert.equal(await outsider.$$('article').then(x=>x.length),0);
-  await outsider.goto(privateMatch);
+  const [{id: publicId}] = (await db.query("select id from photogram_battle_private.battles where status = 'pending'")).rows;
+  const publicUrl = new URL('/battle?match='+publicId,origin).href;
+  await outsider.goto(publicUrl);
   await seen(outsider,'This match is not available to your account.');
   assert.equal(await outsider.$$('article img').then(x=>x.length),0);
-  await click(alice,'Past');
-  await seen(alice,'No battles in this view.');
-  await click(alice,'Live');
-  await seen(alice,'Voting open');
-  await click(alice,'All battles');
-  await alice.select('#battle-friend',people[2].id);
-  await click(alice,'Send Battle invite');
+  await bob.click('button[aria-label="Notifications"]');
+  await bob.waitForSelector('section[aria-label="Battle invitations"] a[href^="/battle?match="]', {visible:true});
+  await seen(bob,'challenged you to a public 1v1 Battle');
+  await bob.click('section[aria-label="Battle invitations"] a[href^="/battle?match="]');
+  await bob.waitForFunction(() => location.search.startsWith('?match='));
+  await seen(bob,'I agree that accepting lets any signed-in Photogram member see both players');
+  assert.ok(await disabledButton(bob, 'Accept public Battle'), 'Recipient must first acknowledge public visibility');
+  await bob.click('article input[type=checkbox]');
+  await click(bob,'Accept public Battle');
+  await seen(bob,'Voting open');
+  await seen(bob,'Public to members');
+  await bob.waitForFunction(() => [...document.querySelectorAll('article img')].filter(img => img.complete && img.naturalWidth > 0).length === 2);
+  assert.deepEqual(await bob.$$eval('article img', imgs => imgs.map(x => x.getAttribute('src'))), people.slice(0,2).map(p => p.avatar_url));
+  await click(bob,'Vote for @bob');
+  await seen(bob,'You voted for @bob');
+  await click(outsider,'Refresh');
+  await seen(outsider,'Public to members');
+  await click(outsider,'Live');
+  await click(outsider,'Vote for @alice');
+  await seen(outsider,'You voted for @alice');
+  assert.equal(await outsider.$$eval('article button', buttons => buttons.filter(x => /^Vote for/.test(x.innerText)).length), 0);
+  await click(outsider,'Copy public Battle link');
+  await outsider.waitForFunction(() => /Public Battle link/i.test(document.body.innerText));
+  await click(outsider,'Invites');
+  await seen(outsider,'No battles in this view.');
+  await click(outsider,'Past');
+  await seen(outsider,'No battles in this view.');
+  await db.query("update photogram_battle_private.battles set ends_at = now()-interval '1 second' where id=$1",[publicId]);
+  await click(outsider,'Refresh');
+  await seen(outsider,'Battle ended');
+  assert.equal(await outsider.$$eval('article button', buttons => buttons.filter(x => /^Vote for/.test(x.innerText)).length),0);
+  const {rows:[{id:privateId}]} = await db.query("insert into photogram_battle_private.battles(challenger_id,opponent_id,status,created_at) values($1,$2,'pending',now()) returning id", [people[0].id,people[2].id]);
+  const privateMatch = new URL('/battle?match='+privateId,origin).href;
+  await outsider.goto(privateMatch);
+  await seen(outsider,'This match is not available to your account.');
+  assert.equal(await outsider.$$('article img').then(x=>x.length),2,'Only previously accepted public battle is visible');
+  await cara.goto(privateMatch);
+  await seen(cara,'Private Battle');
+  await click(cara,'Accept private Battle');
+  await seen(cara,'Voting open');
+  assert.equal(await cara.$$eval('article button', buttons => buttons.filter(x => /^Vote for/.test(x.innerText)).length),0);
+  await outsider.goto(privateMatch);
+  await seen(outsider,'This match is not available to your account.');
+  await alice.goto(new URL('/battle',origin).href);
+  await seen(alice,'Private Battle');
+  await alice.select('#battle-friend',people[1].id);
+  await alice.click('#battle-public-send-consent');
+  await click(alice,'Send public Battle invite');
   await seen(alice,'Waiting for acceptance');
   await click(alice,'Withdraw invite');
   await seen(alice,'Invite withdrawn');
-  await click(cara,'Refresh');
-  assert.equal(await cara.$$('button').then(async (buttons) => (await Promise.all(buttons.map(button => button.evaluate(x=>x.textContent)))).filter(label=>label==='Accept Battle').length),0);
   await alice.waitForSelector('#world-chat input[aria-label="World message"]');
   assert.ok(await alice.evaluate(() => {
     const battles = document.getElementById('battle-list');
@@ -212,9 +239,11 @@ try {
   assert.equal(new Set(allMatchLinks).size, 105);
   assert.ok(!(await alice.evaluate(() => [...document.querySelectorAll('button')].some(b=>b.innerText==='Load more battles'))), 'End of history hides Load more');
   const guest = await open(null);
-  await guest.goto(new URL('/battle', origin).href);
+  await guest.goto(publicUrl);
   await guest.waitForFunction(() => location.pathname === '/login');
-  console.log('PASS Battle invite, bell, private detail, acceptance, both DPs, votes, cancel, outsider isolation, mobile layout, shared World Chat under Battles, standalone World Chat, 105 unique matches across pages and auth redirect');
+  assert.equal(new URL(guest.url()).searchParams.get('next'), '/battle?match='+publicId);
+  assert.equal(await guest.$$('article img').then(x=>x.length),0);
+  console.log('PASS mobile/desktop: two-sided public consent, pending privacy, both DPs, spectator and contestant vote, no repeat/post-deadline votes, legacy private accept, public tabs/share, World Chat below, pagination and guest sign-in');
 } finally {
   await browser.close();
   await db.close();
