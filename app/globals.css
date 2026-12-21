@@ -103,7 +103,7 @@
   .light :is(.text-red-200, .text-red-300, .text-red-400) { color: #b91c1c; }
   .light :is([class~="bg-red-950/40"], [class~="bg-red-500/10"]) { background-color: #fff1f2; }
   .light :is([class~="bg-emerald-950/40"], [class~="bg-emerald-500/10"], [class~="bg-green-950/40"]) { background-color: #ecfdf5; }
-  .light :is(.bg-blue-600, .bg-sky-600, .bg-sky-700, .bg-rose-600, .bg-red-600, .bg-indigo-600, [class~="bg-[#0095f6]"], [class~="bg-[#1877f2]"]).text-white { color: #fff; }
+  .light :is(.bg-blue-600, .bg-sky-600, .bg-sky-700, .bg-rose-600, .bg-red-600, .bg-indigo-600, .bg-indigo-700, [class~="bg-[#0095f6]"], [class~="bg-[#1877f2]"]).text-white { color: #fff; }
   .light :is([class~="hover:text-white"], [class~="dark:hover:text-white"]):hover { color: #172033; }
   .light .border-t-white { border-top-color: #0284c7; }
 }

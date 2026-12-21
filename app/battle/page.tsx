@@ -377,7 +377,7 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
             </div>
             <div className="flex items-center gap-2 sm:gap-3">
               <Player side="left" person={match.challenger} count={scored ? match.challenger_votes : undefined} />
-              <span aria-label="versus" className="shrink-0 rounded-full bg-slate-950 px-2 py-2 text-xs font-black text-white">VS</span>
+              <span aria-label="versus" className="shrink-0 rounded-full bg-slate-100 px-2 py-2 text-xs font-black text-slate-700">VS</span>
               <Player side="right" person={match.opponent} count={scored ? match.opponent_votes : undefined} />
             </div>
             {match.status === 'pending' && match.viewer_role === 'opponent' && <div className="space-y-2">
