@@ -47,6 +47,7 @@ export default function PrivacyPage() {
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">How can you manage your information?</h2>
         <p>You can update your profile or password in <Link href="/settings" className="text-teal-400 underline">Settings</Link> and remove posts you own using their post controls. Removing a post from the feed does not necessarily remove copies others saved or guarantee that a previously shared media link stops working immediately.</p>
+        <p>Check the availability of account deletion requests or look up a previous receipt on the <Link href="/delete-account" className="text-teal-400 underline">account deletion page</Link>.</p>
         <p>Use <Link href="/report" className="text-sky-700 underline">Report a concern</Link> for a safety or privacy complaint.</p>
         <p>See <Link href="/help" className="text-teal-400 underline">Photogram Help</Link> for available account controls, and the <Link href="/terms" className="text-teal-400 underline">Community Rules</Link> for what can be shared.</p>
       </section>

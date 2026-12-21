@@ -28,6 +28,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     isAuthPage ||
     pathname === '/help' ||
     pathname === '/report' ||
+    pathname === '/delete-account' ||
     pathname === '/announcements' ||
     pathname === '/kota-photo' ||
     pathname === '/instagram-alternative' ||
