@@ -75,7 +75,7 @@ export default function HomePage() {
                   setSharedId('');
                   setFeed(option);
                 }}
-                className={`shrink-0 rounded-full px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-indigo-600 ${
+                className={`shrink-0 rounded-full px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-neutral-600 ${
                   feed === option
                     ? 'pg-studio-tab-active'
                     : 'text-neutral-700 hover:bg-neutral-100'
@@ -104,7 +104,7 @@ export default function HomePage() {
               </>
             ) : postsError ? null : (
               <div className="rounded-2xl border border-neutral-200 bg-neutral-50 px-5 py-10 text-center">
-                <EmptyIcon className="mx-auto mb-4 size-7 text-indigo-700" aria-hidden="true" />
+                <EmptyIcon className="mx-auto mb-4 size-7 text-neutral-700" aria-hidden="true" />
                 <h2 className="font-medium text-neutral-900">
                   {isSaved ? 'No saved photos in these posts' : feed === 'following' ? 'No matching photos yet' : feed === 'popular' ? 'No popular photos yet' : 'No posts in your feed yet'}
                 </h2>
@@ -138,7 +138,7 @@ export default function HomePage() {
           <SuggestionsSidebar />
         </FeatureErrorBoundary>
         <div>
-          <p className="text-sm font-bold text-indigo-950">#KotaPhoto</p>
+          <p className="text-sm font-bold text-neutral-950">#KotaPhoto</p>
           <p className="mt-1 text-sm text-neutral-600">See photos of Kota and share your own.</p>
           <Link href="/kota-photo" className="pg-text-action">Explore #KotaPhoto <ArrowUpRight size={15} aria-hidden="true" /></Link>
         </div>

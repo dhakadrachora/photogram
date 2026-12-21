@@ -145,7 +145,7 @@ async function checkMemberLayout(desktop) {
         return {surface:query('.pg-main').backgroundColor, primary:primary.backgroundColor, foreground:primary.color, hero:hero.backgroundColor};
       }, path);
       // Battle's invite button starts disabled; alpha dimming does not change its computed colors.
-      assert.deepEqual(palette, {surface:'rgb(248, 249, 252)',primary:'rgb(67, 56, 202)',foreground:'rgb(255, 255, 255)',hero:path === '/'?'rgb(238, 240, 255)':'rgb(255, 255, 255)'});
+      assert.deepEqual(palette, {surface:'rgb(250, 250, 250)',primary:'rgb(23, 23, 23)',foreground:'rgb(255, 255, 255)',hero:path === '/'?'rgb(240, 240, 240)':'rgb(255, 255, 255)'});
       if (path === '/') {
         await desktop.waitForSelector('.pg-feed-suggestions a[href="/profile/cara"]',{visible:true});
         assert.equal(await desktop.$('.pg-feed-suggestions a[href*="user_c80f"]'),null);
