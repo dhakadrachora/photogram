@@ -30,6 +30,21 @@ function Player({ person, count }: { person: BattleProfile; count?: number }) {
   </div>;
 }
 
+const battlePageSize = 25;
+type BattleCursor = { created_at: string; id: string };
+type BattlePage = { items: FriendBattle[]; has_more: boolean };
+
+async function readBattlePage(cursor?: BattleCursor) {
+  const response = await supabase.rpc('photogram_battle_page', {
+    p_before: cursor?.created_at ?? null,
+    p_before_id: cursor?.id ?? null,
+    p_page_size: battlePageSize,
+  });
+  const data = response.data as BattlePage | null;
+  if (response.error || !data || !Array.isArray(data.items) || typeof data.has_more !== 'boolean') throw new Error('Battle page unavailable');
+  return data;
+}
+
 const matchIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function BattleHub({ preferred, matchId }: { preferred: string; matchId: string }) {
@@ -43,22 +58,31 @@ function BattleHub({ preferred, matchId }: { preferred: string; matchId: string 
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [moreAvailable, setMoreAvailable] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [pageError, setPageError] = useState('');
+  const cursor = useRef<BattleCursor | undefined>(undefined);
+  const hasOlderPages = useRef(false);
+
   const working = useRef(false);
   const requestId = useRef(0);
   const cancelRefresh = useCallback(() => { ++requestId.current; }, []);
 
   const refresh = useCallback(async (quiet = false) => {
     const request = ++requestId.current;
-    if (!quiet) { setLoading(true); setError(''); }
+    if (!quiet) { setLoading(true); setError(''); setPageError(''); }
     try {
       const [matches, targets, focus] = await Promise.all([
-        supabase.rpc('photogram_battle_list'),
+        readBattlePage(),
         supabase.rpc('photogram_battle_friends'),
         matchId ? supabase.rpc('photogram_battle_get', { p_battle: matchId }) : Promise.resolve(null),
       ]);
       if (request !== requestId.current) return;
-      if (matches.error || targets.error || focus?.error) throw new Error('Read failed');
-      const rows: FriendBattle[] = Array.isArray(matches.data) ? matches.data : [];
+      if (targets.error || focus?.error) throw new Error('Read failed');
+      const rows = matches.items;
+      cursor.current = rows.at(-1);
+      hasOlderPages.current = false;
+      setMoreAvailable(matches.has_more && !!cursor.current);
       const focused: FriendBattle | null = focus?.data ?? null;
       setFocusFound(!!focused);
       setBattles(focused ? [focused, ...rows.filter(row => row.id !== focused.id)] : rows);
@@ -72,8 +96,10 @@ function BattleHub({ preferred, matchId }: { preferred: string; matchId: string 
 
   useEffect(() => {
     void refresh();
+    // An older page stays put while reading. Returning from a hidden tab
+    // revalidates visibility and restarts from the newest matches.
     const onVisible = () => { if (document.visibilityState === 'visible' && !working.current) void refresh(true); };
-    const timer = window.setInterval(onVisible, 15_000);
+    const timer = window.setInterval(() => { if (!hasOlderPages.current) onVisible(); }, 15_000);
     document.addEventListener('visibilitychange', onVisible);
     return () => { cancelRefresh(); window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [refresh, cancelRefresh]);
@@ -81,6 +107,32 @@ function BattleHub({ preferred, matchId }: { preferred: string; matchId: string 
   const candidate = draft ?? preferred;
   const selected = friends.some(friend => friend.id === candidate) ? candidate : '';
   const visible = battles?.filter(match => filter === 'all' || (filter === 'ended' ? !['pending', 'active'].includes(match.status) : match.status === filter));
+
+  async function loadOlder() {
+    const before = cursor.current;
+    if (!moreAvailable || !before || working.current || loading) return;
+    working.current = true;
+    const request = ++requestId.current;
+    setLoadingMore(true);
+    setPageError('');
+    try {
+      const page = await readBattlePage(before);
+      if (request !== requestId.current) return;
+      const last = page.items.at(-1);
+      if (last) cursor.current = last;
+      hasOlderPages.current = true;
+      setMoreAvailable(page.has_more && !!last);
+      setBattles(current => {
+        const seen = new Set(current?.map(row => row.id) ?? []);
+        return [...(current ?? []), ...page.items.filter(row => !seen.has(row.id))];
+      });
+    } catch {
+      if (request === requestId.current) setPageError('Could not load older battles. Try again.');
+    } finally {
+      working.current = false;
+      if (request === requestId.current) setLoadingMore(false);
+    }
+  }
 
   async function run(action: 'invite' | 'respond' | 'vote' | 'cancel', id: string, choice?: boolean | string) {
     if (working.current) return;
@@ -150,14 +202,14 @@ function BattleHub({ preferred, matchId }: { preferred: string; matchId: string 
     <section aria-labelledby="battle-list">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 id="battle-list" className="text-lg font-bold text-neutral-900">Invites and matches</h2>
-        <button type="button" onClick={() => void refresh()} disabled={loading || busy} className={button}><RefreshCw size={14} aria-hidden="true" className="mr-1 inline" /> Refresh</button>
+        <button type="button" onClick={() => void refresh()} disabled={loading || busy || loadingMore} className={button}><RefreshCw size={14} aria-hidden="true" className="mr-1 inline" /> Refresh</button>
       </div>
       <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Filter battles">
         {filters.map(option => <button key={option.value} type="button" aria-pressed={filter === option.value} onClick={() => setFilter(option.value)} className={filter === option.value ? primary : button}>{option.label}</button>)}
       </div>
       {matchId && focusFound === false && <p className="mb-2 text-sm text-neutral-600">This match is not available to your account.</p>}
       {visible === undefined ? <p className="text-sm text-neutral-600">{loading ? 'Loading battles…' : 'No battle information available.'}</p>
-        : !visible.length ? <p className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm text-neutral-600">{filter === 'all' ? 'No invites or matches yet.' : 'No battles in this view.'}</p>
+        : !visible.length ? <p className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm text-neutral-600">{filter === 'all' ? 'No invites or matches yet.' : moreAvailable ? 'No matches in this view yet. Load older battles to keep looking.' : 'No battles in this view.'}</p>
         : <div className="space-y-3">{visible.map(match => {
           const scored = match.status === 'active' || match.status === 'completed';
           const winner = match.challenger_votes === match.opponent_votes ? null : match.challenger_votes > match.opponent_votes ? match.challenger : match.opponent;
@@ -194,6 +246,8 @@ function BattleHub({ preferred, matchId }: { preferred: string; matchId: string 
             {match.status === 'completed' && <p className="text-center text-sm font-bold">{total === 0 ? 'No votes cast' : winner ? `Winner: @${winner.username}` : 'Tie'}</p>}
           </article>;
         })}</div>}
+      {moreAvailable && <button type="button" className={`${button} mt-3 w-full bg-white`} disabled={loading || busy || loadingMore} onClick={() => void loadOlder()}>{loadingMore ? 'Loading older battles…' : 'Load more battles'}</button>}
+      {pageError && <p role="alert" className="mt-2 text-sm text-red-800">{pageError}</p>}
     </section>
     <WorldChat embedded />
   </div>;

@@ -11,8 +11,8 @@ const origin = new URL(process.env.PHOTOGRAM_TEST_ORIGIN || 'http://127.0.0.1:31
 assert(['localhost', '127.0.0.1'].includes(origin.hostname), 'Test must not run against production');
 const db = new PGlite();
 const fixture = new URL('../supabase/migrations/', import.meta.url);
-const migrations = (await readdir(fixture)).filter(name => /_(?:friend_battles|battle_inbox)\.sql$/.test(name)).sort();
-assert.equal(migrations.length, 2);
+const migrations = (await readdir(fixture)).filter(name => /_(?:friend_battles|battle_inbox|battle_pagination)\.sql$/.test(name)).sort();
+assert.equal(migrations.length, 3);
 const worldMessages = [];
 const people = ['alice', 'bob', 'cara', 'outsider'].map((username, i) => ({
   id: `00000000-0000-4000-8000-00000000000${i + 1}`, username,
@@ -39,6 +39,7 @@ const rpcArgs = {
   photogram_battle_pending_invites: [],
   photogram_battle_get: ['p_battle'],
   photogram_battle_cancel: ['p_battle'],
+  photogram_battle_page: ['p_before','p_before_id','p_page_size'],
 };
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME_BIN || '/usr/bin/chromium', headless: true, args: ['--no-sandbox','--disable-background-timer-throttling','--disable-renderer-backgrounding'],
@@ -175,10 +176,24 @@ try {
   await bob.goto(new URL('/world',origin).href);
   await seen(bob,'Local QA message, never sent to production');
   assert.ok(await alice.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Battle must fit mobile viewport');
+  await db.query(`insert into photogram_battle_private.battles(challenger_id,opponent_id,status,created_at,ends_at)
+    select $1,$2,'completed',now()-make_interval(days=>n+3),now()-make_interval(days=>n+2)
+    from generate_series(1,103) n`, [people[0].id,people[1].id]);
+  await alice.bringToFront();
+  await alice.goto(new URL('/battle',origin).href);
+  const countLinks = (page, expected) => page.waitForFunction(n => document.querySelectorAll('article a[href^="/battle?match="]').length === n, {}, expected);
+  await countLinks(alice,25);
+  for (const expected of [50,75,100,105]) {
+    await click(alice,'Load more battles');
+    await countLinks(alice,expected);
+  }
+  const allMatchLinks = await alice.$$eval('article a[href^="/battle?match="]', links => links.map(link => link.href));
+  assert.equal(new Set(allMatchLinks).size, 105);
+  assert.ok(!(await alice.evaluate(() => [...document.querySelectorAll('button')].some(b=>b.innerText==='Load more battles'))), 'End of history hides Load more');
   const guest = await open(null);
   await guest.goto(new URL('/battle', origin).href);
   await guest.waitForFunction(() => location.pathname === '/login');
-  console.log('PASS Battle invite, bell, private detail, acceptance, both DPs, votes, cancel, outsider isolation, mobile layout, shared World Chat under Battles, standalone World Chat and auth redirect');
+  console.log('PASS Battle invite, bell, private detail, acceptance, both DPs, votes, cancel, outsider isolation, mobile layout, shared World Chat under Battles, standalone World Chat, 105 unique matches across pages and auth redirect');
 } finally {
   await browser.close();
   await db.close();
