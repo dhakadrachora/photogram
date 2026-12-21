@@ -4,10 +4,10 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import WorldChat from '@/components/world/WorldChat';
-import { ArrowUpRight, Clock3, Globe2, Link2, LockKeyhole, RefreshCw, Swords } from 'lucide-react';
+import { ArrowUpRight, Clock3, Globe2, Link2, LockKeyhole, RefreshCw, Swords, Trophy } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
-import { battleAvatar, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
+import { battleAvatar, battleResult, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
 
 const filters = [
   { value: 'all', label: 'All battles' },
@@ -30,6 +30,32 @@ function Player({ person, count, side }: { person: BattleProfile; count?: number
   </div>;
 }
 
+function BattleResultCard({ match }: { match: FriendBattle }) {
+  const result = battleResult(match);
+  if (!result) return null;
+  const winner = result.winner;
+  return <div className={`rounded-2xl border p-4 ${winner ? 'border-amber-200 bg-amber-50' : 'border-neutral-200 bg-neutral-50'}`}>
+    {winner ? <div className="flex items-center gap-3">
+      <Link href={`/profile/${encodeURIComponent(winner.username)}`} aria-label={`View winner @${winner.username}`} className="shrink-0 rounded-full focus-visible:outline-2">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={battleAvatar(winner.avatar_url)} alt="" width={64} height={64} className="size-16 rounded-full bg-white object-cover ring-2 ring-amber-300" referrerPolicy="no-referrer" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
+      </Link>
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-amber-900"><Trophy className="size-4" aria-hidden="true" /> Winner</p>
+        <p className="mt-1 font-bold text-neutral-950">Congratulations, {winner.full_name?.trim() || winner.username}!</p>
+        <Link href={`/profile/${encodeURIComponent(winner.username)}`} className="break-all text-sm text-emerald-900 underline">@{winner.username}</Link>
+        <p className="mt-1 text-sm font-semibold text-amber-950">Won by {result.margin} {result.margin === 1 ? 'vote' : 'votes'}</p>
+      </div>
+    </div> : <p className="font-bold text-neutral-900">{result.kind === 'tie' ? 'Battle tied' : 'No votes cast • No winner'}</p>}
+    <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-white/80 p-2 text-center">
+      {[{player: match.challenger, votes: match.challenger_votes}, {player: match.opponent, votes: match.opponent_votes}].map(({player,votes}) => <div key={player.id} className="min-w-0">
+        <Link href={`/profile/${encodeURIComponent(player.username)}`} className="block truncate text-xs font-medium text-neutral-700">@{player.username}</Link>
+        <p className="text-xl font-extrabold tabular-nums text-neutral-900">{votes}</p><p className="text-xs text-neutral-600">{votes === 1 ? 'vote' : 'votes'}</p>
+      </div>)}
+    </div>
+  </div>;
+}
+
 const battlePageSize = 25;
 type BattleCursor = { created_at: string; id: string };
 type BattlePage = { items: FriendBattle[]; has_more: boolean };
@@ -48,6 +74,31 @@ async function readBattlePage(cursor?: BattleCursor) {
 const matchIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId: string; userId: string }) {
+  const [leaderboard, setLeaderboard] = useState<FriendBattle[] | null>(null);
+  const [leaderboardError, setLeaderboardError] = useState(false);
+  const leaderboardRequest = useRef(0);
+  const refreshLeaderboard = useCallback(async () => {
+    const request = ++leaderboardRequest.current;
+    try {
+      const { data, error: resultError } = await supabase.rpc('photogram_battle_leaderboard', {p_limit: 20});
+      if (request !== leaderboardRequest.current) return;
+      if (resultError || !Array.isArray(data)) throw new Error('Leaderboard unavailable');
+      setLeaderboard(data.filter((match: FriendBattle) => match.visibility === 'public' && match.status === 'completed'));
+      setLeaderboardError(false);
+    } catch {
+      if (request === leaderboardRequest.current) {
+        setLeaderboard(null);
+        setLeaderboardError(true);
+      }
+    }
+  }, []);
+  useEffect(() => {
+    void refreshLeaderboard();
+    const visible = () => { if (document.visibilityState === 'visible') void refreshLeaderboard(); };
+    const timer = window.setInterval(visible, 15_000);
+    document.addEventListener('visibilitychange', visible);
+    return () => { ++leaderboardRequest.current; window.clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
+  }, [refreshLeaderboard]);
   const [battles, setBattles] = useState<FriendBattle[] | null>(null);
   const [filter, setFilter] = useState<(typeof filters)[number]['value']>('all');
   const [focusFound, setFocusFound] = useState<boolean | null>(null);
@@ -114,9 +165,13 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
     const next = Math.min(...(battles ?? []).filter(match => match.status === 'active')
       .map(match => Date.parse(match.ends_at ?? '')).filter(deadline => Number.isFinite(deadline) && deadline > now));
     if (!Number.isFinite(next)) return;
-    const deadlineTimer = window.setTimeout(() => setNow(Date.now()), Math.min(2147483647, Math.max(0, next - Date.now())));
+    const deadlineTimer = window.setTimeout(() => {
+      setNow(Date.now());
+      void refreshLeaderboard();
+      if (!working.current && !hasOlderPages.current) void refresh(true);
+    }, Math.min(2147483647, Math.max(0, next - Date.now() + 300)));
     return () => window.clearTimeout(deadlineTimer);
-  }, [battles, now]);
+  }, [battles, now, refresh, refreshLeaderboard]);
 
   const candidate = draft ?? preferred;
   const selected = friends.some(friend => friend.id === candidate) ? candidate : '';
@@ -232,6 +287,26 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
     </section>
 
+    <section aria-labelledby="battle-leaderboard" className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="battle-leaderboard" className="flex items-center gap-2 text-lg font-bold text-neutral-900"><Trophy size={22} className="text-amber-700" aria-hidden="true" /> Battle Leaderboard</h2>
+          <p className="text-sm text-neutral-600">Latest 20 completed public Battles, newest first.</p>
+        </div>
+        <button type="button" className={button} onClick={() => void refreshLeaderboard()}>Refresh results</button>
+      </div>
+      {leaderboardError ? <p role="alert" className="text-sm text-red-800">Results could not load. Tap Refresh results to retry.</p>
+        : leaderboard === null ? <p role="status" className="text-sm text-neutral-600">Loading results…</p>
+        : !leaderboard.length ? <p className="rounded-xl bg-neutral-50 p-3 text-sm text-neutral-600">No completed public Battles yet. Winners appear here after 24-hour voting ends.</p>
+        : <div className="space-y-3">{leaderboard.map(match => <div key={match.id} className="space-y-1">
+          <BattleResultCard match={match} />
+          <div className="flex flex-wrap items-center justify-between gap-1 px-1 text-xs text-neutral-600">
+            {match.ends_at && <time dateTime={match.ends_at}>Ended {new Date(match.ends_at).toLocaleString(undefined, {dateStyle:'medium',timeStyle:'short'})}</time>}
+            <Link href={`/battle?match=${encodeURIComponent(match.id)}`} className="font-semibold text-emerald-900 underline">View Battle</Link>
+          </div>
+        </div>)}</div>}
+    </section>
+
     <section aria-labelledby="battle-list">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 id="battle-list" className="text-lg font-bold text-neutral-900">Invites and matches</h2>
@@ -245,8 +320,6 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
         : !visible.length ? <p className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm text-neutral-600">{filter === 'all' ? 'No invites or matches yet.' : moreAvailable ? 'No matches in this view yet. Load older battles to keep looking.' : 'No battles in this view.'}</p>
         : <div className="space-y-3">{visible.map(match => {
           const scored = match.status === 'active' || match.status === 'completed';
-          const winner = match.challenger_votes === match.opponent_votes ? null : match.challenger_votes > match.opponent_votes ? match.challenger : match.opponent;
-          const total = match.challenger_votes + match.opponent_votes;
           const status = match.status === 'pending' ? match.viewer_role === 'opponent' ? 'Invite received' : 'Waiting for acceptance'
             : match.status === 'active' ? 'Voting open' : match.status === 'completed' ? 'Battle ended' : match.status === 'declined' ? 'Invite declined' : match.status === 'expired' ? 'Invite expired' : 'Battle cancelled';
           const deadline = match.ends_at ? new Date(match.ends_at) : null;
@@ -298,7 +371,7 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
               {[match.challenger, match.opponent].map(player => <button className={`${primary} max-w-full break-all`} disabled={busy} key={player.id} onClick={() => void run('vote', match.id, player.id)}>Vote for @{player.username}</button>)}
             </div>}
             {match.my_vote && <p className="text-center text-sm font-semibold text-emerald-800">You voted for @{match.my_vote === match.challenger.id ? match.challenger.username : match.opponent.username}.</p>}
-            {match.status === 'completed' && <p className="text-center text-sm font-bold">{total === 0 ? 'No votes cast' : winner ? `Winner: @${winner.username}` : 'Tie'}</p>}
+            {match.status === 'completed' && <BattleResultCard match={match} />}
           </article>;
         })}</div>}
       {moreAvailable && <button type="button" className={`${button} mt-3 w-full bg-white`} disabled={loading || busy || loadingMore} onClick={() => void loadOlder()}>{loadingMore ? 'Loading older battles…' : 'Load more battles'}</button>}

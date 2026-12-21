@@ -32,3 +32,14 @@ export function battleAvatar(value: string | null) {
   } catch { /* Use the stock avatar for missing or invalid URLs. */ }
   return '/avatar-default.svg';
 }
+
+/** A result is final only when the server marks the Battle completed. */
+export function battleResult(match: FriendBattle) {
+  if (match.status !== 'completed') return null;
+  const left = match.challenger_votes;
+  const right = match.opponent_votes;
+  if (left === right) return { kind: left === 0 ? 'no-votes' as const : 'tie' as const, winner: null, winnerVotes: left, otherVotes: right, margin: 0 };
+  const challengerWon = left > right;
+  return { kind: 'winner' as const, winner: challengerWon ? match.challenger : match.opponent,
+    winnerVotes: Math.max(left, right), otherVotes: Math.min(left, right), margin: Math.abs(left - right) };
+}
