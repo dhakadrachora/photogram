@@ -67,7 +67,7 @@ export function DesktopSidebar({
     <aside className="pg-studio-sidebar hidden md:flex flex-col fixed top-0 left-0 h-dvh w-18 xl:w-60 border-r border-neutral-200 bg-white px-3 py-3 z-40 select-none">
       <div className="shrink-0 [&>a]:py-2"><SidebarBrand /></div>
       <div className="mt-1.5 min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-width:thin]">
-        <nav aria-label="Main navigation" className="space-y-0 [&_.pg-nav-row]:min-h-11 [&_.pg-nav-row]:py-2">
+        <nav aria-label="Main navigation" className="space-y-0 [&_.pg-nav-row]:min-h-11! [&_.pg-nav-row]:py-2 [&_.pg-nav-row]:px-2 xl:[&_.pg-nav-row]:px-3">
           <SidebarItem label="Home" href="/" icon={LayoutGrid} isActive={pathname === '/'} />
           <SidebarItem label="Search" action={onOpenSearch} icon={Search} />
           {friendBattlesEnabled && <SidebarItem label="Friend Battles" href="/battle" icon={Swords} isActive={pathname === '/battle'} />}
