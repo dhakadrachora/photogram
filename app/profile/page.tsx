@@ -29,7 +29,6 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import { uploadToCloudinary, validateFreeTierMedia } from '@/lib/cloudinary';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 export default function ProfilePage() {
   const { user, updateProfile } = useAuth();
@@ -45,6 +44,7 @@ export default function ProfilePage() {
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [isUploadingDp, setIsUploadingDp] = useState(false);
+  const [dpFeedback, setDpFeedback] = useState<{ error: boolean; message: string } | null>(null);
   const { liveFollowersCount, liveFollowingCount, photoCount, refreshStats } = useProfileStats(user?.id);
 
   // Filter ONLY posts that belong to the current logged-in user
@@ -73,10 +73,11 @@ export default function ProfilePage() {
   // Direct DP file change
   const handleDpChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || isUploadingDp) return;
+    setDpFeedback(null);
     const check = validateFreeTierMedia(file, 'allow_profile_photos');
     if (!check.valid) {
-      alert(check.error || 'Select a photo.');
+      setDpFeedback({ error: true, message: check.error || 'Select a photo.' });
       e.target.value = '';
       return;
     }
@@ -86,8 +87,9 @@ export default function ProfilePage() {
       const photo = await uploadToCloudinary(file, undefined, 'allow_profile_photos');
       const result = await updateProfile({ avatar_url: photo.secure_url });
       if (!result.success) throw new Error(result.error || 'Profile update failed.');
+      setDpFeedback({ error: false, message: 'Profile photo updated.' });
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Upload failed. Please retry.');
+      setDpFeedback({ error: true, message: err instanceof Error ? err.message : 'Upload failed. Please retry.' });
     } finally {
       setIsUploadingDp(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -129,6 +131,7 @@ export default function ProfilePage() {
             <button type="button" onClick={() => setPeopleMode('following')}><strong>{liveFollowingCount.toLocaleString()}</strong><span>Following</span></button>
           </div>
           <div className="pg-owner-actions">
+            <button type="button" className="pg-primary-action col-span-full justify-center" onClick={() => setIsCreateModalOpen(true)}><Camera size={16} /> New photo post</button>
             <button type="button" className="pg-primary-action" onClick={() => setIsEditModalOpen(true)}>Edit profile</button>
             <button type="button" className="pg-secondary-action" onClick={handleShareProfile}>{copiedLink ? <Check size={16} /> : <Share2 size={16} />} {copiedLink ? 'Link copied' : 'Share'}</button>
             <details className="pg-owner-more">
@@ -145,7 +148,9 @@ export default function ProfilePage() {
               </div>
             </details>
           </div>
-          <p role="status" className="sr-only">{isUploadingDp ? 'Uploading profile photo' : copiedLink ? 'Profile link copied' : ''}</p>
+          <p role={dpFeedback?.error ? 'alert' : 'status'} className={isUploadingDp || dpFeedback ? `mt-2 text-sm ${dpFeedback?.error ? 'text-red-700' : 'text-emerald-800'}` : 'sr-only'}>
+            {isUploadingDp ? 'Uploading profile photo…' : dpFeedback?.message || (copiedLink ? 'Profile link copied' : '')}
+          </p>
         </div>
       </section>}
 
@@ -252,10 +257,10 @@ export default function ProfilePage() {
       />}
 
       {/* Create Post Modal */}
-      <CreateModal
+      {isCreateModalOpen && <CreateModal
         isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-      />
+        onClose={() => { setIsCreateModalOpen(false); refreshStats(); }}
+      />}
 
       {/* Following Modal */}
       <FeatureErrorBoundary name="Following List">

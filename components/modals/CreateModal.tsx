@@ -29,7 +29,7 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
   const fileInputRef = useRef<HTMLInputElement>(null);
   const submittingRef = useRef(false);
   const { createPost } = usePosts();
-  const { user, updateProfile } = useAuth();
+  const { user } = useAuth();
 
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
@@ -119,10 +119,6 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
         location,
         media: mediaList,
       });
-
-      if (user) {
-        updateProfile({ posts_count: (user.posts_count ?? 0) + 1 });
-      }
 
       setIsDone(true);
       setTimeout(() => {
