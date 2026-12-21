@@ -3,19 +3,12 @@
 // Fully Compliant with PWABuilder Offline, Sync & Push Standards
 // ============================================================
 
-const CACHE_NAME = 'photogram-pwa-v12';
+const CACHE_NAME = 'photogram-pwa-v13';
 const OFFLINE_URL = '/offline.html';
 
-// Public assets used by the offline fallback
-const PRECACHE_ASSETS = [
-  OFFLINE_URL,
-  '/manifest.json',
-  '/favicon.ico',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/icon-maskable-512.png',
-  '/apple-touch-icon.png',
-];
+// The offline page is self-contained. Browsers fetch install icons from
+// the manifest as needed; don't download them all during first launch.
+const PRECACHE_ASSETS = [OFFLINE_URL];
 
 // 1. INSTALL EVENT
 self.addEventListener('install', (event) => {
