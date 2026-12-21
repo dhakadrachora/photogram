@@ -798,7 +798,7 @@ export default function DirectPage() {
             </p>
             <button
               onClick={() => setIsNewMessageModalOpen(true)}
-              className="mt-4 px-4 py-2 bg-[#0095f6] hover:bg-[#1877f2] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+              className="pg-form-submit mt-4 px-4 py-2 bg-[#0095f6] hover:bg-[#1877f2] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
             >
               Send message
             </button>
@@ -813,14 +813,14 @@ export default function DirectPage() {
           onClick={() => setIsNewMessageModalOpen(false)}
         >
           <div
-            className="w-full max-w-md bg-[#262626] border border-neutral-700 rounded-2xl overflow-hidden shadow-2xl text-white"
+            role="dialog" aria-modal="true" aria-label="New message" className="pg-compose-dialog w-full max-w-md bg-[#262626] border border-neutral-700 rounded-2xl overflow-hidden shadow-2xl text-white"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
             <div className="flex items-center justify-between p-4 border-b border-neutral-700">
               <h3 className="font-semibold text-sm">New message</h3>
               <button
-                onClick={() => setIsNewMessageModalOpen(false)}
+                aria-label="Close new message" onClick={() => setIsNewMessageModalOpen(false)}
                 className="p-1 rounded-full text-neutral-400 hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -972,7 +972,7 @@ export default function DirectPage() {
                   }
                 }}
                 disabled={!noteInput.trim()}
-                className="flex-1 py-1.5 rounded-xl bg-[#0095f6] hover:bg-[#1877f2] disabled:opacity-40 text-white text-xs font-semibold cursor-pointer"
+                className="pg-form-submit flex-1 py-1.5 rounded-xl bg-[#0095f6] hover:bg-[#1877f2] disabled:opacity-40 text-white text-xs font-semibold cursor-pointer"
               >
                 Share
               </button>

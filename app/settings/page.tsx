@@ -275,7 +275,7 @@ export default function SettingsPage() {
                 <button
                   type="submit"
                   disabled={isSavingProfile}
-                  className="px-5 py-2.5 bg-[#0095f6] hover:bg-[#1877f2] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                  className="pg-form-submit px-5 py-2.5 bg-[#0095f6] hover:bg-[#1877f2] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
                 >
                   {isSavingProfile ? 'Saving…' : 'Save changes'}
                 </button>
@@ -367,7 +367,7 @@ export default function SettingsPage() {
 
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-[#0095f6] hover:bg-[#1877f2] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                  className="pg-form-submit px-5 py-2.5 bg-[#0095f6] hover:bg-[#1877f2] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
                 >
                   Update password
                 </button>
