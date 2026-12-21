@@ -1,7 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshCw, Swords } from 'lucide-react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import WorldChat from '@/components/world/WorldChat';
+import { Globe2, RefreshCw, Swords } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { battleAvatar, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
@@ -27,9 +30,13 @@ function Player({ person, count }: { person: BattleProfile; count?: number }) {
   </div>;
 }
 
-function BattleHub({ preferred }: { preferred: string }) {
+const matchIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function BattleHub({ preferred, matchId }: { preferred: string; matchId: string }) {
   const [battles, setBattles] = useState<FriendBattle[] | null>(null);
   const [filter, setFilter] = useState<(typeof filters)[number]['value']>('all');
+  const [focusFound, setFocusFound] = useState<boolean | null>(null);
+  const [linkReady, setLinkReady] = useState<FriendBattle | null>(null);
   const [friends, setFriends] = useState<BattleProfile[]>([]);
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -44,20 +51,24 @@ function BattleHub({ preferred }: { preferred: string }) {
     const request = ++requestId.current;
     if (!quiet) { setLoading(true); setError(''); }
     try {
-      const [matches, targets] = await Promise.all([
+      const [matches, targets, focus] = await Promise.all([
         supabase.rpc('photogram_battle_list'),
         supabase.rpc('photogram_battle_friends'),
+        matchId ? supabase.rpc('photogram_battle_get', { p_battle: matchId }) : Promise.resolve(null),
       ]);
       if (request !== requestId.current) return;
-      if (matches.error || targets.error) throw new Error('Read failed');
-      setBattles(Array.isArray(matches.data) ? matches.data : []);
+      if (matches.error || targets.error || focus?.error) throw new Error('Read failed');
+      const rows: FriendBattle[] = Array.isArray(matches.data) ? matches.data : [];
+      const focused: FriendBattle | null = focus?.data ?? null;
+      setFocusFound(!!focused);
+      setBattles(focused ? [focused, ...rows.filter(row => row.id !== focused.id)] : rows);
       setFriends(Array.isArray(targets.data) ? targets.data : []);
     } catch {
       if (!quiet && request === requestId.current) setError('Could not load Friend Battles. Tap Refresh to try again.');
     } finally {
       if (request === requestId.current) setLoading(false);
     }
-  }, []);
+  }, [matchId]);
 
   useEffect(() => {
     void refresh();
@@ -71,7 +82,7 @@ function BattleHub({ preferred }: { preferred: string }) {
   const selected = friends.some(friend => friend.id === candidate) ? candidate : '';
   const visible = battles?.filter(match => filter === 'all' || (filter === 'ended' ? !['pending', 'active'].includes(match.status) : match.status === filter));
 
-  async function run(action: 'invite' | 'respond' | 'vote', id: string, choice?: boolean | string) {
+  async function run(action: 'invite' | 'respond' | 'vote' | 'cancel', id: string, choice?: boolean | string) {
     if (working.current) return;
     working.current = true;
     setBusy(true);
@@ -82,10 +93,14 @@ function BattleHub({ preferred }: { preferred: string }) {
         ? await supabase.rpc('photogram_battle_invite', { p_friend: id })
         : action === 'respond'
           ? await supabase.rpc('photogram_battle_respond', { p_battle: id, p_accept: choice })
-          : await supabase.rpc('photogram_battle_vote', { p_battle: id, p_player: choice });
+          : action === 'cancel'
+            ? await supabase.rpc('photogram_battle_cancel', { p_battle: id })
+            : await supabase.rpc('photogram_battle_vote', { p_battle: id, p_player: choice });
       if (reply.error) throw new Error('Battle action failed');
       if (action === 'invite') setDraft('');
-      setNotice(action === 'invite' ? 'Battle invite sent.' : action === 'vote' ? 'Vote recorded.' : choice ? 'Battle accepted.' : 'Invite declined.');
+      setNotice(action === 'invite' ? 'Battle invite sent.' : action === 'cancel' ? 'Invite withdrawn.' : action === 'vote' ? 'Vote recorded.' : choice ? 'Battle accepted.' : 'Invite declined.');
+      if (action !== 'vote') window.dispatchEvent(new Event('photogram-battle-activity'));
+
       await refresh();
     } catch {
       setError('Could not complete that action. Refresh to check the latest status before retrying.');
@@ -95,10 +110,23 @@ function BattleHub({ preferred }: { preferred: string }) {
     }
   }
 
+  async function copyMatch(match: FriendBattle) {
+    const url = new URL('/battle', window.location.origin);
+    url.searchParams.set('match', match.id);
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      setNotice('Private match link copied.');
+      setLinkReady(null);
+    } catch {
+      setLinkReady(match);
+    }
+  }
+
   return <div className="mx-auto max-w-2xl space-y-4 px-3 pb-28 pt-5 sm:px-5">
     <header className="rounded-3xl bg-emerald-950 p-5 text-white sm:p-7">
       <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.15em] text-emerald-200"><Swords size={17} aria-hidden="true" /> Photogram 1v1</p>
       <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Friend Battles</h1>
+      <a href="#world-chat" className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm font-semibold text-white hover:bg-white/20"><Globe2 size={15} aria-hidden="true" /> Jump to World Chat</a>
       <p className="mt-2 max-w-prose text-sm text-emerald-100">Challenge someone you follow who follows you back. Once they accept, both profile photos appear automatically and mutual friends can vote for 24 hours.</p>
     </header>
 
@@ -127,6 +155,7 @@ function BattleHub({ preferred }: { preferred: string }) {
       <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Filter battles">
         {filters.map(option => <button key={option.value} type="button" aria-pressed={filter === option.value} onClick={() => setFilter(option.value)} className={filter === option.value ? primary : button}>{option.label}</button>)}
       </div>
+      {matchId && focusFound === false && <p className="mb-2 text-sm text-neutral-600">This match is not available to your account.</p>}
       {visible === undefined ? <p className="text-sm text-neutral-600">{loading ? 'Loading battles…' : 'No battle information available.'}</p>
         : !visible.length ? <p className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm text-neutral-600">{filter === 'all' ? 'No invites or matches yet.' : 'No battles in this view.'}</p>
         : <div className="space-y-3">{visible.map(match => {
@@ -136,7 +165,7 @@ function BattleHub({ preferred }: { preferred: string }) {
           const status = match.status === 'pending' ? match.viewer_role === 'opponent' ? 'Invite received' : 'Waiting for acceptance'
             : match.status === 'active' ? 'Voting open' : match.status === 'completed' ? 'Battle ended' : match.status === 'declined' ? 'Invite declined' : match.status === 'expired' ? 'Invite expired' : 'Battle cancelled';
           const deadline = match.ends_at ? new Date(match.ends_at) : null;
-          return <article className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 text-neutral-900" key={match.id}>
+          return <article className={`space-y-3 rounded-2xl border bg-white p-4 text-neutral-900 ${match.id === matchId ? 'border-emerald-600 ring-2 ring-emerald-100' : 'border-neutral-200'}`} key={match.id}>
             <p className="text-center text-xs font-bold uppercase tracking-wide text-emerald-800">{status}</p>
             <div className="flex items-center gap-2">
               <Player person={match.challenger} count={scored ? match.challenger_votes : undefined} />
@@ -147,6 +176,16 @@ function BattleHub({ preferred }: { preferred: string }) {
               <button className={primary} disabled={busy} onClick={() => void run('respond', match.id, true)}>Accept Battle</button>
               <button className={button} disabled={busy} onClick={() => void run('respond', match.id, false)}>Decline invite</button>
             </div>}
+            {match.status === 'pending' && match.viewer_role === 'challenger' && <div className="flex justify-center">
+              <button className={button} disabled={busy} onClick={() => void run('cancel',match.id)}>Withdraw invite</button>
+            </div>}
+            <div className="flex flex-wrap justify-center gap-2">
+              <Link href={`/battle?match=${encodeURIComponent(match.id)}`} className={`${button} inline-flex items-center`}>Match link</Link>
+              <button className={button} disabled={busy} type="button" onClick={() => void copyMatch(match)}>Copy private link</button>
+            </div>
+            {linkReady?.id === match.id && <label className="block text-sm font-medium">Private match link
+              <input readOnly className="mt-1 w-full rounded-lg border border-neutral-200 p-2 text-xs" value={`${window.location.origin}/battle?match=${encodeURIComponent(match.id)}`} onFocus={e => e.currentTarget.select()} />
+            </label>}
             {match.status === 'active' && deadline && Number.isFinite(deadline.getTime()) && <p className="text-center text-xs text-neutral-600">Voting closes {deadline.toLocaleString()}</p>}
             {match.status === 'active' && match.can_vote && !match.my_vote && <div className="flex flex-wrap justify-center gap-2">
               {[match.challenger, match.opponent].map(player => <button className={button} disabled={busy} key={player.id} onClick={() => void run('vote', match.id, player.id)}>Vote for @{player.username}</button>)}
@@ -156,15 +195,20 @@ function BattleHub({ preferred }: { preferred: string }) {
           </article>;
         })}</div>}
     </section>
+    <WorldChat embedded />
   </div>;
 }
 
-export default function FriendBattlesPage() {
+function FriendBattlesRoute() {
   const { user, isLoading } = useAuth();
-  const [preferred, setPreferred] = useState('');
-  useEffect(() => {
-    setPreferred(new URLSearchParams(window.location.search).get('friend') || '');
-  }, []);
+  const params = useSearchParams();
+  const preferred = params.get('friend') ?? '';
+  const requested = params.get('match') ?? '';
+  const matchId = matchIdPattern.test(requested) ? requested : '';
   if (!user) return <p className="p-5 text-sm">{isLoading ? 'Loading…' : 'Sign in to open Friend Battles.'}</p>;
-  return <BattleHub key={user.id} preferred={preferred} />;
+  return <BattleHub key={user.id + ':' + matchId} preferred={preferred} matchId={matchId} />;
+}
+
+export default function FriendBattlesPage() {
+  return <Suspense fallback={<p className="p-5 text-sm">Loading Battles…</p>}><FriendBattlesRoute /></Suspense>;
 }

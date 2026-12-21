@@ -35,3 +35,10 @@ CHROME_BIN=/path/to/chromium node tests/qa-friend-battles-ui.mjs
 
 The browser test intercepts fixture HTTP calls and runs the actual migration
 and RPC logic on an isolated PGlite database. It does not use live accounts.
+
+The Battles hub embeds the same World Chat component and room as /world.
+Pending invites also appear in the recipient's in-app notification bell;
+no browser push or external notifications are sent. Only the sender can
+withdraw an unaccepted invitation. Match links require login and do not
+grant access; the same participant/shared-friend checks apply on every read.
+Apply the later battle_inbox migration before deploying these UI changes.

@@ -370,3 +370,6 @@ html[data-pg-app-launch="1"] .pg-home-pending .pg-returning-loader,
   .pg-profile-stats > :is(button,div,span) { flex-direction: column; justify-content: center; }
   .pg-profile-controls > span { width: 100%; }
 }
+
+/* The World Chat embed is usable without swallowing the whole Battle page. */
+.pg-chat.pg-world-embedded { height: clamp(350px, 62dvh, 560px); margin-block: 0; }
