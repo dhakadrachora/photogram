@@ -71,6 +71,15 @@ async function readBattlePage(cursor?: BattleCursor) {
   return data;
 }
 
+const safeBattleErrors = new Set([
+  'Invitation unavailable.',
+  'You can only invite a friend who follows you back.',
+  'Daily battle invite limit reached.',
+  'Please wait 24 hours after a declined invitation.',
+  'A battle or invite is already open with this friend.',
+  'You already voted in this battle.',
+  'This vote is unavailable.',
+]);
 const matchIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId: string; userId: string }) {
@@ -101,6 +110,7 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
   }, [refreshLeaderboard]);
   const [battles, setBattles] = useState<FriendBattle[] | null>(null);
   const [filter, setFilter] = useState<(typeof filters)[number]['value']>('all');
+  const focusScrolled = useRef(false);
   const [focusFound, setFocusFound] = useState<boolean | null>(null);
   const [linkReady, setLinkReady] = useState<FriendBattle | null>(null);
   const [copiedMatch, setCopiedMatch] = useState('');
@@ -133,7 +143,7 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
         matchId ? supabase.rpc('photogram_battle_get', { p_battle: matchId }) : Promise.resolve(null),
       ]);
       if (request !== requestId.current) return;
-      if (targets.error || focus?.error) throw new Error('Read failed');
+      if (focus?.error) throw new Error('Match could not be read');
       // The RPC is the authority. Do not display a pending invite even if a malformed response leaks it.
       const belongsToViewer = (match: FriendBattle) => match.status !== 'pending' || [match.challenger.id, match.opponent.id].includes(userId);
       const rows = matches.items.filter(belongsToViewer);
@@ -143,7 +153,7 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
       const focused: FriendBattle | null = focus?.data && belongsToViewer(focus.data) ? focus.data : null;
       setFocusFound(!!focused);
       setBattles(focused ? [focused, ...rows.filter(row => row.id !== focused.id)] : rows);
-      setFriends(Array.isArray(targets.data) ? targets.data : []);
+      if (!targets.error) setFriends(Array.isArray(targets.data) ? targets.data : []);
     } catch {
       if (!quiet && request === requestId.current) setError('Could not load Friend Battles. Tap Refresh to try again.');
     } finally {
@@ -156,7 +166,7 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
     // An older page stays put while reading. Returning from a hidden tab
     // revalidates visibility and restarts from the newest matches.
     const onVisible = () => { if (document.visibilityState === 'visible' && !working.current) void refresh(true); };
-    const timer = window.setInterval(() => { if (!hasOlderPages.current) onVisible(); }, 15_000);
+    const timer = window.setInterval(() => { if (!hasOlderPages.current) onVisible(); }, 8_000);
     document.addEventListener('visibilitychange', onVisible);
     return () => { cancelRefresh(); window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [refresh, cancelRefresh]);
@@ -173,8 +183,21 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
     return () => window.clearTimeout(deadlineTimer);
   }, [battles, now, refresh, refreshLeaderboard]);
 
+  useEffect(() => {
+    if (!matchId || !focusFound || focusScrolled.current) return;
+    const frame = window.requestAnimationFrame(() => {
+      const target = document.getElementById(`battle-match-${matchId}`);
+      if (!target) return;
+      focusScrolled.current = true;
+      target.focus({preventScroll: true});
+      target.scrollIntoView({block: 'start'});
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [matchId, focusFound]);
+
   const candidate = draft ?? preferred;
   const selected = friends.some(friend => friend.id === candidate) ? candidate : '';
+  const incoming = battles?.filter(match => match.status === 'pending' && match.viewer_role === 'opponent') ?? [];
   const visible = battles?.filter(match => filter === 'all' || (filter === 'ended' ? !['pending', 'active'].includes(match.status) : match.status === filter));
 
   async function loadOlder() {
@@ -225,15 +248,20 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
           : action === 'cancel'
             ? await supabase.rpc('photogram_battle_cancel', { p_battle: id })
             : await supabase.rpc('photogram_battle_vote', { p_battle: id, p_player: choice });
-      if (reply.error) throw new Error('Battle action failed');
+      if (reply.error) throw new Error(reply.error.message);
       if (action === 'invite') { setDraft(''); setSendConsent(false); }
-      if (action === 'accept-public') setAcceptConsent(current => ({ ...current, [id]: false }));
-      setNotice(action === 'invite' ? 'Public Battle invite sent.' : action === 'cancel' ? 'Invite withdrawn.' : action === 'vote' ? 'Vote recorded.' : action === 'accept-public' ? 'Public Battle accepted.' : choice ? 'Battle accepted.' : 'Invite declined.');
+      if (action === 'accept-public') {
+        setAcceptConsent(current => ({ ...current, [id]: false }));
+        setFilter('active');
+        setNow(Date.now());
+      }
+      setNotice(action === 'invite' ? 'Invite sent. Your friend can open it from Notifications or the Invites tab.' : action === 'cancel' ? 'Invite withdrawn.' : action === 'vote' ? 'Vote recorded.' : action === 'accept-public' ? 'Battle is live. Voting is open for 24 hours.' : choice ? 'Battle accepted.' : 'Invite declined.');
       if (action !== 'vote') window.dispatchEvent(new Event('photogram-battle-activity'));
 
       await refresh();
-    } catch {
-      setError('Could not complete that action. Refresh to check the latest status before retrying.');
+    } catch (failure) {
+      await refresh(true);
+      setError(failure instanceof Error && safeBattleErrors.has(failure.message) ? failure.message : 'Could not complete that action. Check the current status and try again.');
     } finally {
       working.current = false;
       setBusy(false);
@@ -263,6 +291,11 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
       <p className="mt-2 max-w-prose text-sm leading-relaxed text-emerald-100">Invite a mutual friend or vote in a live public Battle. Once both players accept, the Battle is public to signed-in Photogram members. Everyone eligible, including both players, can cast one vote for either player (even themselves) during the 24-hour Battle.</p>
       <div className="mt-4 flex flex-wrap gap-2"><a href="#battle-leaderboard" className="pg-battle-hero-link"><Trophy size={17} aria-hidden="true"/> Leaderboard</a><a href="#world-chat" className="pg-battle-hero-link"><Globe2 size={17} aria-hidden="true" /> Jump to World Chat <ArrowUpRight size={14} aria-hidden="true" /></a></div>
     </header>
+
+    {incoming.length > 0 && !matchId && <aside className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-3" aria-label="Incoming Battle invites">
+      <p className="font-semibold text-emerald-950">{incoming.length === 1 ? `@${incoming[0].challenger.username} challenged you to a Battle` : `${incoming.length} friends challenged you to a Battle`}</p>
+      <Link href={`/battle?match=${encodeURIComponent(incoming[0].id)}`} className={`${primary} inline-flex items-center`}>Review invite</Link>
+    </aside>}
 
     <section className="pg-battle-panel space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 text-neutral-900" aria-labelledby="challenge-friend">
       <h2 id="challenge-friend" className="text-lg font-bold">Challenge a friend</h2>
@@ -327,7 +360,7 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
           const votingOpen = match.status === 'active' && deadline && deadline.getTime() > now;
           const publicMatch = publicBattle && scored;
           const shareLabel = publicMatch ? 'Public Battle link' : 'Private match link';
-          return <article className={`space-y-3 rounded-3xl border bg-white p-3 text-neutral-900 shadow-sm sm:p-4 ${match.id === matchId ? 'border-emerald-600 ring-2 ring-emerald-100' : 'border-neutral-200'}`} key={match.id}>
+          return <article id={`battle-match-${match.id}`} tabIndex={-1} className={`scroll-mt-24 space-y-3 rounded-3xl border bg-white p-3 text-neutral-900 shadow-sm sm:p-4 ${match.id === matchId ? 'border-emerald-600 ring-2 ring-emerald-100' : 'border-neutral-200'}`} key={match.id}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${match.status === 'active' ? 'bg-emerald-100 text-emerald-900' : 'bg-neutral-100 text-neutral-800'}`}>
                 <span aria-hidden="true" className={`size-1.5 rounded-full ${match.status === 'active' ? 'bg-emerald-600' : 'bg-neutral-500'}`} />{match.status === 'active' && !votingOpen ? 'Voting closed' : status}
