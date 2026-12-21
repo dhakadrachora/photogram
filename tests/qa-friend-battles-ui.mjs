@@ -229,11 +229,11 @@ try {
     from generate_series(1,103) n`, [people[0].id,people[1].id]);
   await alice.bringToFront();
   await alice.goto(new URL('/battle',origin).href);
-  const countLinks = (page, expected) => page.waitForFunction(n => document.querySelectorAll('article a[href^="/battle?match="]').length === n, {}, expected);
-  await countLinks(alice,25);
-  for (const expected of [50,75,100,105]) {
+  const countCards = (page, expected) => page.waitForFunction(n => document.querySelectorAll('section[aria-labelledby="battle-list"] article').length === n, {}, expected);
+  await countCards(alice,25);
+  for (const expected of [50,75,100,106]) {
     await click(alice,'Load more battles');
-    await countLinks(alice,expected);
+    await countCards(alice,expected);
   }
   const allMatchLinks = await alice.$$eval('article a[href^="/battle?match="]', links => links.map(link => link.href));
   assert.equal(new Set(allMatchLinks).size, 105);
