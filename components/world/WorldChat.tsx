@@ -143,11 +143,11 @@ export default function WorldChat({ embedded = false }: { embedded?: boolean }) 
 
   return <section id={embedded ? "world-chat" : undefined} aria-labelledby="world-chat-heading" className={`pg-chat pg-world relative mx-auto flex w-full max-w-3xl flex-col border-x border-neutral-200 bg-white text-neutral-900 md:my-4 ${embedded ? 'pg-world-embedded scroll-mt-20 overflow-hidden rounded-3xl border shadow-sm' : ''}`}>
     <header className="border-b border-neutral-200 p-4">
-      <div className="flex items-center gap-3">
-        <Globe2 className="text-teal-800" aria-hidden/>
-        <div className="flex-1"><Heading id="world-chat-heading" className="text-xl font-semibold">World Chat</Heading><span className="text-xs text-teal-800">{status}</span></div>
-        {embedded && <Link href="/world" className="text-sm font-semibold text-emerald-800 underline underline-offset-4">Full chat</Link>}
-        <button onClick={share} className="flex items-center gap-2 rounded-full bg-neutral-100 px-4 py-2 text-sm"><Share2 size={16}/>Share</button>
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <Globe2 className="size-5 shrink-0 text-teal-800" aria-hidden/>
+        <div className="min-w-max flex-1"><Heading id="world-chat-heading" className="text-xl font-semibold">World Chat</Heading><span className="text-xs text-teal-800">{status}</span></div>
+        {embedded && <Link href="/world" className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-1 text-sm font-semibold text-emerald-800 underline underline-offset-4">Full chat</Link>}
+        <button type="button" onClick={share} aria-label="Share World Chat" className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full bg-neutral-100 text-sm sm:w-auto sm:px-4"><Share2 size={16} aria-hidden="true"/><span className="hidden sm:inline">Share</span></button>
       </div>
       <p className="my-2 text-xs leading-5 text-neutral-600">Visible to all signed-in members · Text only · Each message expires after 24 hours. Keep it respectful.</p>
       <label className="flex items-center gap-2 rounded-xl bg-neutral-100 px-3"><Search size={16}/><input type="search" aria-label="Find by username" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Find @username" maxLength={31} className="w-full bg-transparent py-2 text-base outline-none"/></label>
