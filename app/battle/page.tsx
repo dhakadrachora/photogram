@@ -286,14 +286,12 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
 
   return <div className="pg-page-frame pg-with-rail pg-battle-page pb-8 pt-5 md:pt-8">
     <div className="min-w-0 space-y-4">
-    <header className="pg-battle-hero overflow-hidden rounded-3xl p-5 sm:p-7">
-      <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] pg-battle-kicker"><Swords size={17} aria-hidden="true" /> Photogram 1v1</p>
-        <span className="inline-flex items-center gap-1 rounded-full border border-neutral-200 px-2 py-1 text-xs text-neutral-800"><Globe2 size={12} aria-hidden="true" /> Photogram members</span>
-      </div>
-      <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Friend Battles</h1>
-      <p className="mt-2 max-w-prose text-sm leading-relaxed">Invite a mutual friend or vote in a live public Battle. Once both players accept, the Battle is public to signed-in Photogram members. Everyone eligible, including both players, can cast one vote for either player (even themselves) during the 24-hour Battle.</p>
-      <div className="mt-4 flex flex-wrap gap-2"><a href="#battle-leaderboard" className="pg-battle-hero-link"><Trophy size={17} aria-hidden="true"/> Leaderboard</a><a href="#world-chat" className="pg-battle-hero-link"><Globe2 size={17} aria-hidden="true" /> Jump to World Chat <ArrowUpRight size={14} aria-hidden="true" /></a></div>
+    <header className="pg-battle-hero flex flex-wrap items-center justify-between gap-3 rounded-3xl p-4 sm:p-5">
+      <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight sm:text-3xl"><Swords size={24} aria-hidden="true" /> Friend Battles</h1>
+      <nav aria-label="Battle shortcuts" className="flex flex-wrap gap-2">
+        <a href="#battle-leaderboard" className="pg-battle-hero-link"><Trophy size={17} aria-hidden="true" /> Leaderboard</a>
+        <a href="#world-chat" className="pg-battle-hero-link"><Globe2 size={17} aria-hidden="true" /> World Chat</a>
+      </nav>
     </header>
 
     {incoming.length > 0 && !matchId && <aside className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 bg-neutral-50 p-3" aria-label="Incoming Battle invites">
@@ -314,34 +312,14 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
           </div>
           <button className={primary} disabled={!selected || !sendConsent || busy} type="submit">Send public Battle invite</button>
         </div>
-        <label className="flex min-h-11 items-start gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm">
+        {selected && <label className="flex min-h-11 items-start gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm">
           <input id="battle-public-send-consent" type="checkbox" checked={sendConsent} disabled={!selected || busy} onChange={e => setSendConsent(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-neutral-700" />
-          <span>I agree that if my friend accepts, our names, profile photos and scores will be visible to any signed-in Photogram member, including after voting closes. Until then only we can see the invite.</span>
-        </label>
+          <span>I agree to share our names, profile photos and scores with signed-in members once accepted, even after voting ends. Until then the invite is private.</span>
+        </label>}
       </form>
-      {battles !== null && !friends.length && <p className="text-sm text-neutral-600">Follow each other on Photogram to challenge one another.</p>}
+      {battles !== null && !friends.length && <p className="text-sm text-neutral-600">Follow each other to send an invite.</p>}
       <div role="status" aria-live="polite">{notice && <p className="text-sm font-semibold text-emerald-800">{notice}</p>}</div>
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
-    </section>
-
-    <section aria-labelledby="battle-leaderboard" className="pg-battle-panel space-y-3 rounded-2xl border border-neutral-200 bg-white p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 id="battle-leaderboard" className="flex items-center gap-2 text-lg font-bold text-neutral-900"><Trophy size={22} className="text-amber-700" aria-hidden="true" /> Battle Leaderboard</h2>
-          <p className="text-sm text-neutral-600">Latest 20 completed public Battles, newest first.</p>
-        </div>
-        <button type="button" className={button} onClick={() => void refreshLeaderboard()}>Refresh results</button>
-      </div>
-      {leaderboardError ? <p role="alert" className="text-sm text-red-800">Results could not load. Tap Refresh results to retry.</p>
-        : leaderboard === null ? <p role="status" className="text-sm text-neutral-600">Loading results…</p>
-        : !leaderboard.length ? <p className="rounded-xl bg-neutral-50 p-3 text-sm text-neutral-600">No completed public Battles yet. Winners appear here after 24-hour voting ends.</p>
-        : <div className="space-y-3">{leaderboard.map(match => <div key={match.id} className="space-y-1">
-          <BattleResultCard match={match} />
-          <div className="flex flex-wrap items-center justify-between gap-1 px-1 text-xs text-neutral-600">
-            {match.ends_at && <time dateTime={match.ends_at}>Ended {new Date(match.ends_at).toLocaleString(undefined, {dateStyle:'medium',timeStyle:'short'})}</time>}
-            <Link href={`/battle?match=${encodeURIComponent(match.id)}`} className="font-semibold text-neutral-800 underline">View Battle</Link>
-          </div>
-        </div>)}</div>}
     </section>
 
     <section aria-labelledby="battle-list">
@@ -354,7 +332,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
       </div>
       {matchId && focusFound === false && <p className="mb-2 text-sm text-neutral-600">This match is not available to your account.</p>}
       {visible === undefined ? <p className="text-sm text-neutral-600">{loading ? 'Loading battles…' : 'No battle information available.'}</p>
-        : !visible.length ? <p className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm text-neutral-600">{filter === 'all' ? 'No invites or matches yet.' : moreAvailable ? 'No matches in this view yet. Load older battles to keep looking.' : 'No battles in this view.'}</p>
+        : !visible.length ? <p className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm text-neutral-600">{filter === 'all' ? 'No invites or matches yet.' : moreAvailable ? 'No matches here yet.' : 'No battles in this view.'}</p>
         : <div className="space-y-3">{visible.map(match => {
           const scored = match.status === 'active' || match.status === 'completed';
           const status = match.status === 'pending' ? match.viewer_role === 'opponent' ? 'Invite received' : 'Waiting for acceptance'
@@ -373,7 +351,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
                 {publicBattle ? <Globe2 size={12} aria-hidden="true" /> : <LockKeyhole size={12} aria-hidden="true" />}
                 {publicMatch ? 'Public to members' : publicBattle ? 'Public on acceptance' : 'Private Battle'}
               </p>
-              {votingOpen && deadline && Number.isFinite(deadline.getTime()) && <p className="inline-flex items-center gap-1 text-xs text-neutral-600"><Clock3 size={14} aria-hidden="true" /> Voting closes <time dateTime={deadline.toISOString()}>{deadline.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</time></p>}
+              {votingOpen && deadline && Number.isFinite(deadline.getTime()) && <p className="inline-flex items-center gap-1 text-xs text-neutral-600"><Clock3 size={14} aria-hidden="true" /> Ends <time dateTime={deadline.toISOString()}>{deadline.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</time></p>}
             </div>
             <div className="flex items-center gap-2 sm:gap-3">
               <Player side="left" person={match.challenger} count={scored ? match.challenger_votes : undefined} />
@@ -383,7 +361,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
             {match.status === 'pending' && match.viewer_role === 'opponent' && <div className="space-y-2">
               {publicBattle && <label className="flex min-h-11 items-start gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm">
                 <input type="checkbox" checked={!!acceptConsent[match.id]} disabled={busy} onChange={e => { const checked = e.target.checked; setAcceptConsent(current => ({ ...current, [match.id]: checked })); }} className="mt-0.5 size-4 shrink-0 accent-neutral-700" />
-                <span>I agree that accepting lets any signed-in Photogram member see both players’ names, profile photos and scores, including after voting closes, and vote once while this Battle is live. Both players may also vote for themselves or each other.</span>
+                <span>I agree to share both players’ names, profile photos and scores with signed-in members, even after voting ends.</span>
               </label>}
               <div className="flex flex-wrap justify-center gap-2">
                 <button className={primary} disabled={busy || (publicBattle && !acceptConsent[match.id])} onClick={() => void run(publicBattle ? 'accept-public' : 'respond', match.id, true)}>{publicBattle ? 'Accept public Battle' : 'Accept private Battle'}</button>
@@ -393,7 +371,6 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
             {match.status === 'pending' && match.viewer_role === 'challenger' && <div className="flex justify-center">
               <button className={button} disabled={busy} onClick={() => void run('cancel',match.id)}>Withdraw invite</button>
             </div>}
-            {publicMatch && <p className="text-center text-xs text-neutral-600">Signed-in Photogram members can view this Battle, subject to account blocks.</p>}
             {match.status !== 'pending' && (!publicBattle || publicMatch) && <div className="flex flex-wrap justify-center gap-2">
               <Link href={`/battle?match=${encodeURIComponent(match.id)}`} className={`${button} inline-flex items-center`}>Match link</Link>
               <button className={`${button} inline-flex items-center gap-1.5`} disabled={busy} type="button" onClick={() => void copyMatch(match)}><Link2 size={15} aria-hidden="true" /> {publicMatch ? 'Copy public Battle link' : 'Copy private link'}</button>
@@ -402,8 +379,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
             {linkReady?.id === match.id && <label className="block text-sm font-medium">{shareLabel}
               <input readOnly className="mt-1 w-full rounded-lg border border-neutral-200 p-2 text-xs" value={`${window.location.origin}/battle?match=${encodeURIComponent(match.id)}`} onFocus={e => e.currentTarget.select()} />
             </label>}
-            {votingOpen && publicBattle && match.can_vote && !match.my_vote && <p className="text-center text-xs text-neutral-600">One vote per account. Both players and other eligible members can vote, including for themselves.</p>}
-            {votingOpen && !publicBattle && match.viewer_role !== 'spectator' && <p className="text-center text-xs text-neutral-600">Players cannot vote in legacy private Battles.</p>}
+            {votingOpen && !publicBattle && match.viewer_role !== 'spectator' && <p className="text-center text-xs text-neutral-600">Players can’t vote in private Battles.</p>}
             {votingOpen && match.can_vote && !match.my_vote && <div className="flex flex-wrap justify-center gap-2">
               {[match.challenger, match.opponent].map(player => <button className={`${primary} max-w-full break-all`} disabled={busy} key={player.id} onClick={() => void run('vote', match.id, player.id)}>Vote for @{player.username}</button>)}
             </div>}
@@ -414,15 +390,32 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
       {moreAvailable && <button type="button" className={`${button} mt-3 w-full bg-white`} disabled={loading || busy || loadingMore} onClick={() => void loadOlder()}>{loadingMore ? 'Loading older battles…' : 'Load more battles'}</button>}
       {pageError && <p role="alert" className="mt-2 text-sm text-red-800">{pageError}</p>}
     </section>
+    <section aria-labelledby="battle-leaderboard" className="pg-battle-panel space-y-3 rounded-2xl border border-neutral-200 bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="battle-leaderboard" className="flex items-center gap-2 text-lg font-bold text-neutral-900"><Trophy size={22} className="text-amber-700" aria-hidden="true" /> Battle Leaderboard</h2>
+        </div>
+        <button type="button" className={button} onClick={() => void refreshLeaderboard()}>Refresh results</button>
+      </div>
+      {leaderboardError ? <p role="alert" className="text-sm text-red-800">Could not load results.</p>
+        : leaderboard === null ? <p role="status" className="text-sm text-neutral-600">Loading results…</p>
+        : !leaderboard.length ? <p className="rounded-xl bg-neutral-50 p-3 text-sm text-neutral-600">No results yet.</p>
+        : <div className="space-y-3">{leaderboard.map(match => <div key={match.id} className="space-y-1">
+          <BattleResultCard match={match} />
+          <div className="flex flex-wrap items-center justify-between gap-1 px-1 text-xs text-neutral-600">
+            {match.ends_at && <time dateTime={match.ends_at}>Ended {new Date(match.ends_at).toLocaleString(undefined, {dateStyle:'medium',timeStyle:'short'})}</time>}
+            <Link href={`/battle?match=${encodeURIComponent(match.id)}`} className="font-semibold text-neutral-800 underline">View Battle</Link>
+          </div>
+        </div>)}</div>}
+    </section>
     <WorldChat embedded />
     </div>
     <aside className="pg-side-rail pg-battle-panel space-y-3 rounded-2xl border bg-white p-4" aria-labelledby="battle-rail-title">
       <h2 id="battle-rail-title" className="flex items-center gap-2 text-base font-bold text-neutral-950"><Swords size={18} aria-hidden="true" /> Live Battles</h2>
       {battles === null ? <p className="text-sm text-neutral-600">Checking for live Battles…</p> : liveForRail.length ? <ul className="space-y-2">
-        {liveForRail.map(match => <li key={match.id}><Link className="block break-words rounded-xl border border-neutral-100 px-3 py-2 text-sm font-medium text-neutral-950 hover:bg-neutral-50" href={`/battle?match=${encodeURIComponent(match.id)}`}>@{match.challenger.username} vs @{match.opponent.username}<span className="mt-1 block text-xs text-neutral-600">Voting open</span></Link></li>)}
-      </ul> : <p className="text-sm text-neutral-600">No live public Battles to show.</p>}
+        {liveForRail.map(match => <li key={match.id}><Link className="block break-words rounded-xl border border-neutral-100 px-3 py-2 text-sm font-medium text-neutral-950 hover:bg-neutral-50" href={`/battle?match=${encodeURIComponent(match.id)}`}>@{match.challenger.username} vs @{match.opponent.username}</Link></li>)}
+      </ul> : <p className="text-sm text-neutral-600">No live Battles.</p>}
       <a href="#battle-list" onClick={() => setFilter('active')} className="pg-text-action">See Live Battles <ArrowUpRight size={15} aria-hidden="true" /></a>
-      <Link href="/kota-photo" className="block rounded-lg py-2 text-sm font-semibold text-neutral-800 hover:underline">Explore #KotaPhoto</Link>
     </aside>
   </div>;
 }
