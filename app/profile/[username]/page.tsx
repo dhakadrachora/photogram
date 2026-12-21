@@ -2,6 +2,7 @@
 import { safeProfileWebsite } from '@/lib/safeProfileWebsite';
 
 import SafetyActions from '@/components/safety/SafetyActions';
+import BattleVoterBadge from '@/components/battle/BattleVoterBadge';
 import { ProfileCompletionBadge } from '@/components/profile/ProfileCompletion';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import React, { useState, useRef, useEffect } from 'react';
@@ -330,6 +331,7 @@ export default function UserProfilePage() {
           {/* Bio & Links */}
           <div className="pg-profile-bio space-y-1">
             <h1 className="font-semibold text-white text-sm">{profileData.full_name}</h1>
+            <BattleVoterBadge profileId={profileData.id} viewerId={currentUser?.id} />
             {profileData.bio && (
               <p className="whitespace-pre-line text-neutral-300 leading-relaxed">
                 <FormattedText text={profileData.bio} />

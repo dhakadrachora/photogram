@@ -9,3 +9,5 @@ assert.equal(battleResult({...match,challenger_votes:8}).kind,'tie');
 assert.equal(battleResult({...match,challenger_votes:0,opponent_votes:0}).kind,'no-votes');
 for (const status of ['active','pending','declined','expired','cancelled']) assert.equal(battleResult({...match,status}),null);
 console.log('PASS: winner on either side, vote margin, tie, zero votes and no premature result.');
+
+assert.equal(battleResult({...match, challenger_votes:null, opponent_votes:null, results_visible:false}), null);
