@@ -17,7 +17,10 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   env: { NEXT_PUBLIC_PHOTOGRAM_BUILD: process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA || "local" },
   async redirects() {
-    return [{ source: '/reels/:path*', destination: '/', permanent: true }];
+    return [
+      { source: '/reels/:path*', destination: '/', permanent: true },
+      { source: '/daily-photo', destination: '/', permanent: true },
+    ];
   },
   eslint: {
     ignoreDuringBuilds: true,

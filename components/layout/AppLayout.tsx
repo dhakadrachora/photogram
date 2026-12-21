@@ -30,7 +30,6 @@ export function AppLayout({ children }: AppLayoutProps) {
     pathname === '/report' ||
     pathname === '/announcements' ||
     pathname === '/kota-photo' ||
-    pathname === '/daily-photo' ||
     pathname === '/instagram-alternative' ||
     pathname === '/invite' ||
     pathname.startsWith('/about') ||
@@ -60,7 +59,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     const open = (event: Event) => {
       if (!user) return;
       const tag = (event as CustomEvent<{hashtag?: string}>).detail?.hashtag;
-      setCreateHashtag(typeof tag === 'string' && (tag === 'KotaPhoto' || /^PG\d{8}$/.test(tag)) ? tag : '');
+      setCreateHashtag(typeof tag === 'string' && tag === 'KotaPhoto' ? tag : '');
       setIsCreateOpen(true);
     };
     window.addEventListener('pg-create-photo', open);

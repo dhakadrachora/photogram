@@ -23,7 +23,7 @@ const application = {
   '@id': 'https://photogramweb.online/#app',
   name: 'Photogram',
   url: 'https://photogramweb.online/',
-  description: 'Made in India, independent photo-sharing social web app with daily photo challenges, profiles, following and messaging.',
+  description: 'Made in India, independent photo-sharing social web app with profiles, following and messaging.',
   applicationCategory: 'SocialNetworkingApplication',
   operatingSystem: 'Web browser',
   browserRequirements: 'JavaScript and a supported modern browser',
@@ -32,7 +32,7 @@ const application = {
   image: 'https://photogramweb.online/app-logo.png',
   publisher: { '@id': organization['@id'] },
   creator: { '@type': 'Organization', name: 'DhakadRaChora', brand: { '@id': developerBrand['@id'] } },
-  featureList: ['Photo posts and carousels', 'Following and saved photos', 'Daily photo challenges', 'Creator discovery', 'Direct messages', 'World Chat']
+  featureList: ['Photo posts and carousels', 'Following and saved photos', 'Creator discovery', 'Direct messages', 'World Chat']
 };
 
 export default function PublicHome() {
@@ -41,7 +41,7 @@ export default function PublicHome() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@graph': [organization, { '@type': 'WebSite', '@id': 'https://photogramweb.online/#website', name: 'Photogram', url: 'https://photogramweb.online/', publisher: { '@id': organization['@id'] } }, homepage, application, developerBrand] }) }} />
       <div className="mb-4 flex flex-wrap items-center gap-3"><p className="text-sm font-semibold uppercase tracking-widest text-sky-700">Photogram</p><span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-semibold text-neutral-800"><span aria-hidden="true">🇮🇳</span> Made in India</span></div>
       <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-neutral-900 sm:text-5xl">Photogram: a photo-sharing social app</h1>
-      <p className="mt-5 max-w-xl text-lg leading-relaxed">Photogram is a Made in India photo-sharing social app at photogramweb.online. Create a free web account to share photos, follow friends, join daily photo challenges and send messages. Unlike Instagram, Photogram focuses on photos rather than Reels or Stories. Use it in a supported browser without an app-store download.</p>
+      <p className="mt-5 max-w-xl text-lg leading-relaxed">Photogram is a Made in India photo-sharing social app at photogramweb.online. Create a free web account to share photos, follow friends and send messages. Unlike Instagram, Photogram focuses on photos rather than Reels or Stories. Use it in a supported browser without an app-store download.</p>
       <section className="mt-5 space-y-2 rounded-xl border border-neutral-200 p-4 text-sm">
         <h2 className="font-semibold text-neutral-900">Photogram at a glance</h2>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
@@ -49,7 +49,7 @@ export default function PublicHome() {
           <dt className="font-medium">Made in</dt><dd>India</dd>
           <dt className="font-medium">Type</dt><dd>Independent photo-sharing social web app</dd>
           <dt className="font-medium">Cost</dt><dd>Free standard web account; internet charges may apply</dd>
-          <dt className="font-medium">Key features</dt><dd>Photo feed, daily photo challenges, profiles, following, likes, comments, saved posts and messaging</dd>
+          <dt className="font-medium">Key features</dt><dd>Photo feed, profiles, following, likes, comments, saved posts and messaging</dd>
           <dt className="font-medium">Access</dt><dd>Supported mobile or desktop browser; account needed for member features</dd>
         </dl>
         <p>Photogram is separate from Instagram and Meta. It does not import Instagram accounts, followers or posts.</p>
@@ -63,7 +63,6 @@ export default function PublicHome() {
         <p className="font-semibold text-neutral-900">कोटा–हाड़ौती की एक फोटो, उसकी कहानी तुम्हारी।</p>
         <Link href="/kota-photo" className="mt-2 inline-block font-semibold text-sky-700 underline underline-offset-4">कोटा फोटो चैलेंज में शामिल हो →</Link>
       </aside>
-      <aside className="mt-4 rounded-2xl border border-neutral-200 p-5"><h2 className="font-semibold text-neutral-900">One day. One photo.</h2><p className="text-sm mt-1">Join a free daily photo challenge with a new prompt and share your original photos.</p><Link href="/daily-photo" className="mt-2 inline-block font-semibold text-sky-700 underline">Today's photo challenge</Link></aside>
       <section className="mt-12 space-y-5 border-t border-neutral-200 pt-8 leading-relaxed">
         <h2 className="text-2xl font-semibold text-neutral-900">What can you do on Photogram?</h2>
         <p><strong className="text-neutral-900">Share a photo or a carousel.</strong> Use Create to select an image and preview it before posting. Add a caption that explains what people are seeing. Use photos you took or have permission to share.</p>
