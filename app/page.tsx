@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Bookmark, ImageIcon, Camera, ChevronDown, TrendingUp } from 'lucide-react';
 import { recentPopularPosts } from '@/lib/popularPosts';
-import DailyPhotoChallenge from '@/components/feed/DailyPhotoChallenge';
+import { friendBattlesEnabled } from '@/lib/friendBattles';
 import { usePosts } from '@/context/PostsContext';
 import { PostCard } from '@/components/feed/PostCard';
 import { FeedSkeleton } from '@/components/feed/FeedSkeleton';
@@ -20,7 +20,6 @@ export default function HomePage() {
   const visiblePosts = isSaved ? savedPosts : feed === 'following' ? posts.filter((post) => isFollowing(post.user)) : feed === 'popular' ? popular : posts;
 
   const [sharedId, setSharedId] = useState('');
-  const [communityOpen, setCommunityOpen] = useState(false);
   const requestedLimit = useRef(-1);
   useEffect(() => {
     const openSharedPost = () => {
@@ -55,9 +54,9 @@ export default function HomePage() {
           <div><h1 className="text-[23px] font-bold tracking-tight text-neutral-900">Photo feed</h1><p className="text-xs text-neutral-500">Moments from your community</p></div>
           <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('pg-create-photo'))} className="pg-primary-action"><Camera size={16} /> Post</button>
         </header>
-        <details className="pg-community-panel mx-3 sm:mx-0" onToggle={event=>setCommunityOpen(event.currentTarget.open)}>
-          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 text-sm font-semibold"><span className="flex items-center gap-2"><Camera size={17} /> Daily challenge &amp; community</span><ChevronDown size={17} /></summary>
-          {communityOpen && <DailyPhotoChallenge />}
+        {friendBattlesEnabled && <Link href="/battle" className="mx-3 flex min-h-11 items-center justify-between rounded-xl border border-emerald-900/15 bg-emerald-50 px-3 text-sm font-semibold text-emerald-950 sm:mx-0">1v1 Friend Battles <span aria-hidden="true">→</span></Link>}
+        <details className="pg-community-panel mx-3 sm:mx-0">
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 text-sm font-semibold"><span className="flex items-center gap-2"><Camera size={17} /> Community</span><ChevronDown size={17} /></summary>
           <nav aria-label="Community shortcuts" className="flex flex-wrap gap-2 p-3">
             <Link href="/world" className="pg-studio-shortcut">World Chat</Link>
             <Link href="/invite" className="pg-studio-shortcut">Invite friends</Link>

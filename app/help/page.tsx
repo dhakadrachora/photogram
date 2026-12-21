@@ -35,6 +35,7 @@ export default function HelpPage() {
         <h2 className="font-semibold">Safety and privacy</h2>
         <p>Never share your password, one-time code, reset link, payment details, or someone else’s private information. If you think your account has been accessed by someone else, change your password in Settings or use password recovery.</p>
         <p>If someone shares a threat or tries to scam you, stop interacting and keep the relevant post or profile link if it is safe to do so. You can remove photos you posted from their post menu.</p>
+        <Link href="/report" className="mr-4 font-medium text-sky-700 underline">Report a concern</Link>
         <Link href="/terms" className="font-medium text-sky-700 underline">Read the Community Rules</Link>
       </section>
       <Link className="block text-teal-400" href="/settings">Account settings</Link>

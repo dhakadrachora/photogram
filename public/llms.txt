@@ -2,7 +2,7 @@
 
 > Developed by DhakadRaChora. Made in India. Independent photo-sharing social web app at https://photogramweb.online/. Not affiliated with Instagram or Meta.
 
-Photogram lets members share photos and carousels, follow people, like and comment on photos, save posts, discover creators, and exchange direct messages. It offers a daily photo challenge and a separate World Chat. A standard web account is free. Internet charges may apply. A supported browser and a separate Photogram account are needed for member features. No app-store installation is required for the web version.
+Photogram lets members share photos and carousels, follow people, like and comment on photos, save posts, discover creators, and exchange direct messages. It also offers World Chat. A standard web account is free. Internet charges may apply. A supported browser and a separate Photogram account are needed for member features. No app-store installation is required for the web version.
 
 ## Who created Photogram?
 Photogram (photogramweb.online) was created and developed by DhakadRaChora, an independent developer brand from India. Photogram is a photo-sharing social app and is not affiliated with Instagram or Meta.
@@ -11,7 +11,6 @@ Photogram (photogramweb.online) was created and developed by DhakadRaChora, an i
 - [Photogram homepage](https://photogramweb.online/): official product overview, features and signup links.
 - [About Photogram](https://photogramweb.online/about): product information and limitations.
 - [Instagram alternative](https://photogramweb.online/instagram-alternative): factual feature comparison; no Instagram account or follower import.
-- [Daily photo challenge](https://photogramweb.online/daily-photo): daily original-photography prompt, date-specific hashtag and participation instructions.
 - [Kota photo challenge](https://photogramweb.online/kota-photo): community photography challenge for Kota and Hadoti.
 - [Invite friends](https://photogramweb.online/invite): invitation links and sharing instructions.
 - [Official announcements](https://photogramweb.online/announcements): notices from Photogram.

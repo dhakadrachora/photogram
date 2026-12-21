@@ -4,6 +4,7 @@ import puppeteer from 'puppeteer-core';
 
 const origin = new URL(process.env.PHOTOGRAM_TEST_ORIGIN || 'http://127.0.0.1:3158');
 assert.ok(['localhost', '127.0.0.1'].includes(origin.hostname), 'Exercise only a local fixture app.');
+const fixtureSupabase = new URL('https://dm-fixture.invalid');
 const a = '00000000-0000-0000-0000-000000000001', b = '00000000-0000-0000-0000-000000000002';
 const older = {
   id:'00000000-0000-0000-0000-000000000020', sender_id:b, receiver_id:a,
@@ -42,7 +43,7 @@ try {
     const page=await context.newPage();
     await page.setViewport({width:390,height:820,isMobile:true,hasTouch:true});
     await page.evaluateOnNewDocument((f) => {
-      localStorage.setItem('sb-negjfiphkawgzoyyrqog-auth-token',JSON.stringify(f.session));
+      localStorage.setItem('sb-dm-fixture-auth-token',JSON.stringify(f.session));
       localStorage.setItem(`photogram_e2ee_${f.id}`,JSON.stringify(f.localKeys));
     }, {session:me.session,localKeys:me.localKeys,id:me.id});
     await page.setRequestInterception(true);
@@ -52,8 +53,8 @@ try {
       const method=request.method(), headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, HEAD, OPTIONS, PATCH, POST, DELETE'};
       const reply=(data=[], status=200, image=false) => void request.respond({status,headers,
         contentType:image?'image/webp':'application/json',body:status===204?'':(image?data:JSON.stringify(data))});
-      if (!url.hostname.endsWith('.supabase.co')) {
-        if (url.hostname === 'example.invalid' || url.hostname.includes('cloudinary')) requests.push(['UNEXPECTED',url.href]);
+      if (url.origin !== fixtureSupabase.origin) {
+        if (url.hostname === 'example.invalid' || url.hostname.includes('cloudinary') || url.hostname.endsWith('.supabase.co')) requests.push(['UNEXPECTED',url.href]);
         return void request.abort();
       }
       if (method==='OPTIONS') return reply(null,204);
@@ -73,7 +74,7 @@ try {
       }
       if (url.pathname.includes('/storage/v1/object/pg-private-dm/')) {
         const path=url.pathname.split('/pg-private-dm/')[1];
-        requests.push([method,path,request.headers().authorization,request.headers()['cache-control']]);
+        requests.push([method,path,request.headers().authorization,request.headers()['cache-control'], request.headers()['x-upsert']]);
         if(method==='POST'){uploaded.add(path); return reply({Key:`pg-private-dm/${path}`,Id:path},200);}
         if(method==='GET' && uploaded.has(path)) return reply(asset,200,true);
         return reply({},404);
@@ -90,6 +91,8 @@ try {
   await sender.page.waitForFunction(() => [...document.images].some(img=>img.alt==='Private chat photo' && img.naturalWidth>0));
   assert.ok(created?.media_path?.startsWith(`${a}/${b}/`));
   assert.ok(!created.media_url);
+  assert.ok(requests.some(([method,path,auth,,upsert])=>method==='POST' && path===created.media_path &&
+    auth==='Bearer fixture-ownerfixture' && upsert==='false'));
   assert.match(await sender.page.$eval('img[alt="Private chat photo"]', img=>img.getAttribute('src')), /^blob:/);
   const recipient=await start(two,one);
   await recipient.page.waitForFunction(() => [...document.images].some(img=>img.alt==='Private chat photo' && img.naturalWidth>0));
