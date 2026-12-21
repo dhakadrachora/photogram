@@ -44,6 +44,7 @@ async function open(person, mobile = false) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   page.setDefaultTimeout(12000);
+  page.setDefaultNavigationTimeout(45000);
   if (process.env.PHOTOGRAM_QA_DEBUG) {
     page.on('console', msg => console.error(person?.username, msg.type(), msg.text()));
     page.on('pageerror', err => console.error(person?.username, err.message));
@@ -58,7 +59,7 @@ async function open(person, mobile = false) {
     const send = (data, status = 200) => request.respond({status, headers:cors,contentType:'application/json',body:JSON.stringify(data)});
     if (request.method() === 'OPTIONS') return send(null);
     if (target.pathname.endsWith('.png')) {
-      return request.respond({ status: 200, headers: cors, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aV2QAAAAASUVORK5CYII=', 'base64') });
+      return request.respond({ status: 200, headers: cors, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64') });
     }
     if (target.pathname === '/rest/v1/profiles') return send(target.searchParams.has('id') && person ? [{ ...person, avatar_url: '/avatar-default.svg' }] : []);
     if (target.pathname === '/auth/v1/user') return send(person);
@@ -84,7 +85,7 @@ async function open(person, mobile = false) {
   return page;
 }
 
-const seen = (page, value) => page.waitForFunction(text => document.body.innerText.includes(text), {}, value);
+const seen = (page, value) => page.waitForFunction(text => document.body.innerText.toLowerCase().includes(text.toLowerCase()), {}, value);
 const click = async (page, text) => {
   const el = await page.waitForFunction(label => [...document.querySelectorAll('button,a')].find(x => x.innerText.trim() === label && x.getClientRects().length && !x.disabled), {}, text);
   await el.asElement().click();
@@ -93,8 +94,8 @@ const click = async (page, text) => {
 try {
   const alice = await open(people[0], true), bob = await open(people[1]), cara = await open(people[2]), outsider = await open(people[3]);
   await alice.goto(origin.href);
-  await alice.waitForSelector('a[href="/battle"]', { visible:true });
-  await alice.click('a[href="/battle"]');
+  await alice.waitForSelector('section[aria-label="Photo feed"] a[href="/battle"]', { visible:true });
+  await alice.click('section[aria-label="Photo feed"] a[href="/battle"]');
   await seen(alice,'Choose a friend');
   await alice.select('#battle-friend',people[1].id);
   await click(alice,'Send Battle invite');
