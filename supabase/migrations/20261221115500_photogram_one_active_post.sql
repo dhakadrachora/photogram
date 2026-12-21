@@ -9,6 +9,7 @@ create table photogram_post_private.post_slots (
   user_id uuid primary key,
   post_count bigint not null check (post_count >= 0)
 );
+alter table photogram_post_private.post_slots enable row level security;
 revoke all on table photogram_post_private.post_slots from public, anon, authenticated;
 insert into photogram_post_private.post_slots (user_id, post_count)
 select user_id, count(*) from public.posts where user_id is not null group by user_id;
