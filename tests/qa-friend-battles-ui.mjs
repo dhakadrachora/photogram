@@ -37,7 +37,7 @@ const rpcArgs = {
   photogram_battle_friends: [],
 };
 const browser = await puppeteer.launch({
-  executablePath: process.env.CHROME_BIN || '/usr/bin/chromium', headless: true, args: ['--no-sandbox'],
+  executablePath: process.env.CHROME_BIN || '/usr/bin/chromium', headless: true, args: ['--no-sandbox','--disable-background-timer-throttling','--disable-renderer-backgrounding'],
 });
 
 async function open(person, mobile = false) {
@@ -85,14 +85,20 @@ async function open(person, mobile = false) {
   return page;
 }
 
-const seen = (page, value) => page.waitForFunction(text => document.body.innerText.toLowerCase().includes(text.toLowerCase()), {}, value);
+const seen = async (page, value) => {
+  await page.bringToFront();
+  try { await page.waitForFunction(text => document.body.innerText.toLowerCase().includes(text.toLowerCase()), {}, value); }
+  catch (error) { throw new Error(`Expected ${value} at ${page.url()}: ${(await page.$eval('body', node => node.innerText)).slice(0,650)}`, { cause:error }); }
+};
 const click = async (page, text) => {
+  await page.bringToFront();
   const el = await page.waitForFunction(label => [...document.querySelectorAll('button,a')].find(x => x.innerText.trim() === label && x.getClientRects().length && !x.disabled), {}, text);
   await el.asElement().click();
 };
 
 try {
   const alice = await open(people[0], true), bob = await open(people[1]), cara = await open(people[2]), outsider = await open(people[3]);
+  await alice.bringToFront();
   await alice.goto(origin.href);
   await alice.waitForSelector('section[aria-label="Photo feed"] a[href="/battle"]', { visible:true });
   await alice.click('section[aria-label="Photo feed"] a[href="/battle"]');
@@ -100,10 +106,11 @@ try {
   await alice.select('#battle-friend',people[1].id);
   await click(alice,'Send Battle invite');
   await seen(alice,'Waiting for acceptance');
-  for (const page of [bob,cara,outsider]) await page.goto(new URL('/battle',origin).href);
-  await seen(bob,'Invite received');
-  await seen(cara,'No invites or matches yet.');
-  await seen(outsider,'No invites or matches yet.');
+  for (const [page, status] of [[bob,'Invite received'],[cara,'No invites or matches yet.'],[outsider,'No invites or matches yet.']]) {
+    await page.bringToFront();
+    await page.goto(new URL('/battle',origin).href);
+    await seen(page,status);
+  }
   await click(bob,'Accept Battle');
   await seen(bob,'Voting open');
   await bob.waitForFunction(() => [...document.querySelectorAll('article img')].filter(img => img.complete && img.naturalWidth > 0).length === 2);
