@@ -145,7 +145,7 @@ export default function WorldChat({ embedded = false }: { embedded?: boolean }) 
   return <section id={embedded ? "world-chat" : undefined} aria-labelledby="world-chat-heading" className={`pg-chat pg-world relative flex w-full min-w-0 flex-col overflow-hidden border-x border-neutral-200 bg-white text-neutral-900 ${embedded ? 'pg-world-embedded scroll-mt-20 rounded-3xl border shadow-sm' : 'md:border'}`}>
     <header className="pg-chat-header shrink-0 border-b border-neutral-200 p-4">
       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-        <Globe2 className="size-5 shrink-0 text-indigo-700" aria-hidden/>
+        <Globe2 className="size-5 shrink-0 text-neutral-700" aria-hidden/>
         <div className="min-w-max flex-1"><Heading id="world-chat-heading" className="text-xl font-semibold">World Chat</Heading><span className="text-xs text-teal-800">{status}</span></div>
         {embedded && <Link href="/world" className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-1 text-sm font-semibold text-emerald-800 underline underline-offset-4">Full chat</Link>}
         <button type="button" onClick={share} aria-label="Share World Chat" className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full bg-neutral-100 text-sm sm:w-auto sm:px-4"><Share2 size={16} aria-hidden="true"/><span className="hidden sm:inline">Share</span></button>
@@ -159,7 +159,7 @@ export default function WorldChat({ embedded = false }: { embedded?: boolean }) 
     }}>
       {more&&rows.length>0&&<button onClick={older} className="mx-auto block text-sm text-teal-800">Earlier messages</button>}
       {!rows.length&&<p className="py-10 text-center text-neutral-600">{loading?'Loading messages…':status.startsWith('Unable')?status:'No messages in the last 24 hours. Start the conversation.'}</p>}
-      {rows.map(row=><article key={row.id} className={'w-fit max-w-[85%] rounded-2xl px-4 py-2 '+(row.user_id===user?.id?'ml-auto bg-indigo-50':'bg-neutral-100')}>
+      {rows.map(row=><article key={row.id} className={'w-fit max-w-[85%] rounded-2xl px-4 py-2 '+(row.user_id===user?.id?'ml-auto bg-neutral-50':'bg-neutral-100')}>
         <div className="flex flex-wrap items-baseline gap-3">{row.profiles&&<Link className="break-all text-sm font-semibold text-teal-800" href={'/profile/'+encodeURIComponent(row.profiles.username)}>@{row.profiles.username} {row.profiles.is_verified === true && <VerifiedBadge small />}</Link>}
         <time dateTime={row.created_at} className="text-[11px] text-neutral-600">{new Date(row.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</time></div>
         <p dir="auto" className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{row.body}</p>

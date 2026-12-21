@@ -672,7 +672,7 @@ function LoginFormContent() {
                       <button
                         type="submit"
                         disabled={loading || !newPassword || newPassword !== confirmPassword || newPassword.length < 12}
-                        className="pg-auth-primary w-full py-2 bg-indigo-700 hover:opacity-90 disabled:opacity-40 text-white text-xs font-bold rounded-lg transition-all"
+                        className="pg-auth-primary w-full py-2 bg-neutral-700 hover:opacity-90 disabled:opacity-40 text-white text-xs font-bold rounded-lg transition-all"
                       >
                         {loading ? 'Updating Password...' : 'Save Password & Log in'}
                       </button>
