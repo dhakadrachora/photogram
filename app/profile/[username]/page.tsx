@@ -213,7 +213,7 @@ export default function UserProfilePage() {
   }
 
   return (
-    <div className="pg-profile w-full max-w-4xl mx-auto">
+    <div className="pg-page-frame pg-profile">
       {!isOwner && <SafetyActions target={profileData.id} username={profileData.username} onBlocked={()=>window.location.reload()} />}
       {/* Profile Header */}
       <div className="pg-profile-head">

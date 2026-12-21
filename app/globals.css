@@ -350,11 +350,10 @@ html[data-pg-app-launch="1"] .pg-home-pending .pg-returning-loader,
   .pg-shell > .pg-studio-top, .pg-shell > .pg-studio-dock { display: flex !important; }
   .pg-shell > .pg-main { padding-left: 0 !important; padding-right: 0; padding-bottom: var(--pg-bottom); width: 100%; max-width: 100%; min-height: calc(100dvh - var(--pg-header)); }
   /* A wide Android layout viewport must not cap the mobile feed to 640px. */
-  .pg-studio-feed { grid-template-columns: minmax(0, 1fr); width: 100%; max-width: none; padding: 10px 0 16px; gap: 0; }
+  .pg-studio-feed { padding-block: 10px 16px; }
   .pg-studio-feed > section { max-width: 100%; width: 100%; }
   .pg-feed-suggestions { display: none !important; }
-  .pg-feed-heading { margin-inline: 12px; }
-  .pg-home-notices { max-width: 640px; width: 100%; }
+  .pg-feed-heading { margin-inline: 0; }
   .pg-push-prompt > div { flex-basis: 100%; }
   .pg-push-prompt > button { min-height: 44px; }
   .pg-chat { height: calc(100vh - var(--pg-header) - var(--pg-bottom)); height: calc(100dvh - var(--pg-header) - var(--pg-bottom)); margin-block: 0; }
@@ -477,3 +476,25 @@ html[data-pg-app-launch="1"] .pg-home-pending .pg-returning-loader,
 .pg-direct .pg-compose-dialog { background:#fff;color:#173d36;border-color:var(--pg-line); }
 .pg-compose-dialog button[aria-label="Close new message"] { min-width:44px;min-height:44px;display:grid;place-items:center; }
 .pg-thread-list > div { border-color:var(--pg-line); }
+
+
+/* One content measure across member pages, with extra room for desktop panels. */
+.pg-page-frame {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 72rem;
+  min-width: 0;
+  margin-inline: auto;
+  padding-inline: 12px;
+}
+.pg-with-rail { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 20px; }
+.pg-with-rail > * { min-width: 0; }
+.pg-with-rail .pg-feed-heading { margin-inline: 0; }
+.pg-side-rail { display: none; min-width: 0; }
+@media (min-width: 640px) {
+  .pg-page-frame { padding-inline: 24px; }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .pg-with-rail { grid-template-columns: minmax(0, 1fr) clamp(220px, 25%, 280px); gap: 24px; }
+  .pg-side-rail { display: block; position: sticky; top: 20px; max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior-y: contain; }
+}

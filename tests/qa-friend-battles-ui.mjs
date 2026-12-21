@@ -69,7 +69,14 @@ async function open(person, mobile = false) {
     if (target.pathname.endsWith('.png')) {
       return request.respond({ status: 200, headers: cors, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64') });
     }
-    if (target.pathname === '/rest/v1/profiles') return send(target.searchParams.has('id') && person ? [{ ...person, avatar_url: '/avatar-default.svg' }] : []);
+    if (target.pathname === '/rest/v1/profiles') {
+      if (target.searchParams.get('username')?.startsWith('imatch.')) {
+        assert.ok(target.searchParams.getAll('username').some(v => v.startsWith('not.imatch.^user_')));
+        assert.ok(target.searchParams.getAll('full_name').some(v => v.startsWith('match.')));
+        return send([{...people[2],avatar_url:'/avatar-default.svg'}, {id:'placeholder-id',username:'user_c80f1122334455667788',full_name:'Photogram User',avatar_url:'/avatar-default.svg'}]);
+      }
+      return send(target.searchParams.has('id') && person ? [{ ...person, avatar_url: '/avatar-default.svg' }] : []);
+    }
     if (target.pathname === '/auth/v1/user') return send(person);
     if (target.pathname === '/rest/v1/notifications' && request.method() === 'HEAD') {
       return request.respond({status:200,headers:{...cors,'content-range':'*/0'}});
@@ -243,6 +250,60 @@ try {
   const allMatchLinks = await alice.$$eval('article a[href^="/battle?match="]', links => links.map(link => link.href));
   assert.equal(new Set(allMatchLinks).size, 105);
   assert.ok(!(await alice.evaluate(() => [...document.querySelectorAll('button')].some(b=>b.innerText==='Load more battles'))), 'End of history hides Load more');
+  // Member layout regressions: the real, signed-in page components in local Chromium.
+  const desktop = bob;
+  await desktop.setViewport({width:1440,height:900,isMobile:false,hasTouch:false});
+  await desktop.bringToFront();
+  const frameWidths = [];
+  for (const path of ['/', '/battle', '/explore', '/direct', '/world', '/profile']) {
+    await desktop.goto(new URL(path,origin).href);
+    await desktop.waitForSelector('main .pg-page-frame', {visible:true});
+    frameWidths.push(await desktop.$eval('main .pg-page-frame', frame => Math.round(frame.getBoundingClientRect().width)));
+    assert.ok(await desktop.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), path + ' has no page overflow');
+    if (path === '/' || path === '/battle') {
+      assert.equal(await desktop.$eval('main .pg-side-rail', rail => getComputedStyle(rail).position === 'sticky' && rail.getBoundingClientRect().width > 200),true);
+      if (path === '/') {
+        await desktop.waitForSelector('.pg-feed-suggestions a[href="/profile/cara"]',{visible:true});
+        assert.equal(await desktop.$('.pg-feed-suggestions a[href*="user_c80f"]'),null);
+      }
+    }
+    if (path === '/explore') {
+      const edges = await desktop.evaluate(() => {
+        const input = document.querySelector('input[aria-label="Search Photogram by name, username or hashtag"]');
+        const details = [...document.querySelectorAll('details')].find(d => d.textContent.includes('Discover people & hashtags'));
+        return [input.getBoundingClientRect().left, details.getBoundingClientRect().left].map(Math.round);
+      });
+      assert.equal(edges[0],edges[1], 'Explore search and discover edges align');
+    }
+    if (path === '/direct') {
+      await seen(desktop,'New message');
+      assert.equal(await desktop.$$eval('main button', bs=>bs.filter(b=>b.getClientRects().length && (b.textContent.trim() === 'New message' || b.getAttribute('aria-label') === 'New message')).length),1);
+      await click(desktop,'New message');
+      await desktop.waitForSelector('[role="dialog"][aria-label="New message"]',{visible:true});
+    }
+    if (path === '/world') {
+      await desktop.waitForSelector('[role="log"] article',{visible:true});
+      const world = await desktop.evaluate(() => {
+        const header = document.querySelector('.pg-world header').getBoundingClientRect();
+        const log = document.querySelector('.pg-world [role="log"]');
+        return {pageY:window.scrollY,top:header.top,scroll:getComputedStyle(log).overflowY};
+      });
+      assert.ok(world.pageY === 0 && world.top >= 0 && world.scroll === 'auto');
+    }
+  }
+  assert.equal(new Set(frameWidths).size, 1, 'The member routes share one desktop frame width');
+  await desktop.setViewport({width:1024,height:540,isMobile:false,hasTouch:false});
+  await desktop.goto(new URL('/battle',origin).href);
+  await desktop.waitForSelector('button[aria-label="More"]',{visible:true});
+  await desktop.click('button[aria-label="More"]');
+  await desktop.waitForSelector('[aria-label="More options"]',{visible:true});
+  assert.ok(await desktop.evaluate(() => {
+    const r=document.querySelector('[aria-label="More options"]').getBoundingClientRect();
+    return r.left>=76 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight;
+  }), 'Short desktop More opens outside the sidebar and fits the viewport');
+  await desktop.keyboard.press('Escape');
+  await desktop.waitForSelector('[aria-label="More options"]',{hidden:true});
+  console.log('PASS common desktop width, sticky feed/Battle rails, Explore alignment, single Messages CTA and non-clipped More');
   const guest = await open(null);
   await guest.goto(publicUrl);
   await guest.waitForFunction(() => location.pathname === '/login');

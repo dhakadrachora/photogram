@@ -1,14 +1,15 @@
 'use client';
 
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
-import { QA_IDS } from '@/lib/discovery';
+import { isDiscoverableProfile } from '@/lib/discovery';
+import { suggestedProfiles } from '@/lib/suggestedProfiles';
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { usePosts } from '@/context/PostsContext';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { isSupabaseConfigured } from '@/lib/supabase';
 
 interface SuggestedUser {
   id: string;
@@ -59,29 +60,21 @@ export function SuggestionsSidebar({placement='desktop'}:{placement?:'desktop'|'
       }
 
       try {
-        let query = supabase
-          .from('profiles')
-          .select('id, username, full_name, avatar_url, is_verified').not('id', 'in', QA_IDS)
-          .order('created_at',{ascending:false})
-          .limit(placement==='explore'?40:15);
-
-        if (user?.id) {
-          query = query.neq('id', user.id);
-        }
-
-        const { data, error } = await query.abortSignal(abort.signal);
+        const { data, error } = await suggestedProfiles(user.id)
+          .limit(placement==='explore'?40:15).abortSignal(abort.signal);
         if(abort.signal.aborted)return;
         if (!error && data) {
-          setSuggestions(data as SuggestedUser[]);
+          setSuggestions(data.filter(isDiscoverableProfile) as SuggestedUser[]);
         } else {
           setFailed(true);
           setSuggestions([]);
         }
-      } catch (e) {
+      } catch {
+        if (abort.signal.aborted) return;
         setFailed(true);
         setSuggestions([]);
       } finally {
-        setIsLoading(false);
+        if (!abort.signal.aborted) setIsLoading(false);
       }
     };
 
@@ -90,7 +83,7 @@ export function SuggestionsSidebar({placement='desktop'}:{placement?:'desktop'|'
   }, [user?.id,visible,placement]);
 
   if(!visible)return null;
-  const people=suggestions.filter(p=>p.id!==user?.id && p.username)
+  const people=suggestions.filter(p=>p.id!==user?.id && isDiscoverableProfile(p))
     .sort((a,b)=>Number(isFollowing(a))-Number(isFollowing(b)))
     .slice(0,placement==='explore'?40:placement==='mobile'?8:5);
 
@@ -155,7 +148,7 @@ export function SuggestionsSidebar({placement='desktop'}:{placement?:'desktop'|'
           <div className="py-4 px-3 text-center bg-neutral-900/40 rounded-xl border border-neutral-800/80">
             <p className="text-xs text-neutral-300 font-medium">No other creators yet</p>
             <p className="text-[11px] text-neutral-500 mt-1">
-              New members will appear here when they join.
+              Members appear here once they set up their name and username.
             </p>
             <button type="button" className="mt-2 rounded-full bg-teal-400/10 px-4 py-2 text-xs font-semibold text-teal-800" onClick={invite}>{copied?'Invite link copied':'Invite friends'}</button>
           </div>

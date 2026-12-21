@@ -8,10 +8,11 @@ import { useAuth } from '@/context/AuthContext';
 
 interface SidebarMoreMenuProps {
   isOpen: boolean;
-  onClose: () => void;
+  panelRef: React.RefObject<HTMLDivElement | null>;
+  onClose: (restoreFocus?: boolean) => void;
 }
 
-export function SidebarMoreMenu({ isOpen, onClose }: SidebarMoreMenuProps) {
+export function SidebarMoreMenu({ isOpen, panelRef, onClose }: SidebarMoreMenuProps) {
   const { theme, toggleTheme } = useTheme();
   const { logout } = useAuth();
 
@@ -19,13 +20,19 @@ export function SidebarMoreMenu({ isOpen, onClose }: SidebarMoreMenuProps) {
 
   return (
     <div
-      className="absolute bottom-18 left-3 w-56 bg-[#1a1a1a] dark:bg-[#1a1a1a] light:bg-[#ffffff] border border-[#2e2e2e] dark:border-[#2e2e2e] light:border-[#dbdbdb] rounded-2xl p-2 shadow-2xl z-50 animate-in fade-in slide-in-from-bottom-2"
-      onClick={(e) => e.stopPropagation()}
+      ref={panelRef}
+      id="desktop-more-panel"
+      role="group"
+      aria-label="More options"
+      className="fixed bottom-4 left-20 xl:left-62 z-50 w-64 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-2 text-neutral-800 shadow-2xl animate-in fade-in"
+      onBlur={event => {
+        if (event.relatedTarget && !(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) && !(event.relatedTarget instanceof HTMLElement && event.relatedTarget.getAttribute('aria-controls') === 'desktop-more-panel')) onClose();
+      }}
     >
       <Link
         href="/profile"
-        onClick={onClose}
-        className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-white dark:text-white light:text-black hover:bg-white/10 dark:hover:bg-white/10 light:hover:bg-black/5 transition-colors"
+        onClick={() => onClose()}
+        className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-neutral-800 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-emerald-700 transition-colors"
       >
         <Bookmark className="w-4 h-4" />
         <span>Saved</span>
@@ -34,9 +41,9 @@ export function SidebarMoreMenu({ isOpen, onClose }: SidebarMoreMenuProps) {
       <button
         onClick={() => {
           toggleTheme();
-          onClose();
+          onClose(true);
         }}
-        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-white dark:text-white light:text-black hover:bg-white/10 dark:hover:bg-white/10 light:hover:bg-black/5 transition-colors text-left"
+        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-neutral-800 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-emerald-700 transition-colors text-left"
       >
         {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-blue-500" />}
         <span>Switch appearance ({theme === 'dark' ? 'Light' : 'Dark'})</span>
@@ -44,21 +51,21 @@ export function SidebarMoreMenu({ isOpen, onClose }: SidebarMoreMenuProps) {
 
       <Link
         href="/settings"
-        onClick={onClose}
-        className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-white dark:text-white light:text-black hover:bg-white/10 dark:hover:bg-white/10 light:hover:bg-black/5 transition-colors"
+        onClick={() => onClose()}
+        className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-neutral-800 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-emerald-700 transition-colors"
       >
         <Settings className="w-4 h-4" />
         <span>Settings</span>
       </Link>
 
-      <div className="h-[1px] bg-white/10 dark:bg-white/10 light:bg-black/10 my-1" />
+      <div className="h-[1px] bg-neutral-200 my-1" />
 
       <button
         onClick={() => {
           logout();
           onClose();
         }}
-        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-red-400 hover:bg-red-500/10 transition-colors text-left"
+        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-700 transition-colors text-left"
       >
         <LogOut className="w-4 h-4" />
         <span>Log out</span>

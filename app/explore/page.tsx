@@ -85,7 +85,7 @@ function ExploreContent() {
   });
 
   return (
-    <div className="pg-explore w-full max-w-5xl mx-auto px-3 sm:px-5 py-5 md:py-8 select-none">
+    <div className="pg-explore pg-page-frame py-5 md:py-8 select-none">
       <header className="pg-page-heading"><h1>Explore</h1><p>Find photos, people and hashtags.</p></header>
       {/* Search Bar */}
       <div className="relative mb-4">
@@ -110,14 +110,14 @@ function ExploreContent() {
         )}
       </div>
 
-      {!searchQuery.trim() && <details className="pg-community-panel mx-2 mb-3" onToggle={event=>setDiscoveryOpen(event.currentTarget.open)}><summary className="flex min-h-11 items-center justify-between gap-2 px-3 text-sm font-semibold">Discover people &amp; hashtags <ChevronDown size={16}/></summary>{discoveryOpen && <div className="space-y-3 p-3"><SuggestionsSidebar placement="explore" /><section className="space-y-3 rounded-lg bg-white p-3 text-neutral-900">
+      {!searchQuery.trim() && <details className="pg-community-panel mb-3" onToggle={event=>setDiscoveryOpen(event.currentTarget.open)}><summary className="flex min-h-11 items-center justify-between gap-2 px-3 text-sm font-semibold">Discover people &amp; hashtags <ChevronDown size={16}/></summary>{discoveryOpen && <div className="space-y-3 p-3"><SuggestionsSidebar placement="explore" /><section className="space-y-3 rounded-lg bg-white p-3 text-neutral-900">
         <div><h2 className="font-semibold">Community discovery</h2><p className="text-xs text-neutral-600">From loaded photos published in the last 7 days, not site-wide rankings.</p></div>
         <div><h3 className="text-sm font-semibold">Active hashtags</h3>{hashtags.length ? <div className="mt-2 flex flex-wrap gap-2">{hashtags.map(tag => <button key={tag.tag} type="button" onClick={() => {setActiveTag('For you');setExactTag(true);setSearchQuery('#' + tag.tag);}} className="rounded-full bg-sky-50 px-3 py-2 text-xs text-sky-800">#{tag.tag} · {tag.posts} {tag.posts === 1 ? 'post' : 'posts'}</button>)}</div> : <p className="text-xs text-neutral-600">No recent hashtags in the loaded photos yet.</p>}</div>
         {creators.length > 0 && <div><h3 className="text-sm font-semibold">Recently active creators</h3><div className="mt-2 flex flex-wrap gap-2">{creators.map(creator => <Link key={creator.id} href={'/profile/' + encodeURIComponent(creator.username)} className="rounded-lg border border-neutral-200 px-3 py-2 text-xs text-sky-800">@{creator.username} · {creator.posts} {creator.posts === 1 ? 'photo post' : 'photo posts'}</Link>)}</div></div>}
       </section></div>}</details>}
       {searchQuery.trim() && !exactTag && <p role="status" className="text-xs text-neutral-400 mb-2">{pending?'Searching people…':failed?'Search unavailable. Try again.':!matchedCreators.length?'No matching people.':''}</p>}
       {/* Filter Chips Horizontal Bar */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-4 px-2">
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-4">
         {EXPLORE_TAGS.map((tag) => (
           <button
             key={tag}
@@ -142,7 +142,7 @@ function ExploreContent() {
         ))}
       </div>
 
-      {activeTag === 'Popular' && <p className="mb-3 px-2 text-xs text-neutral-600">Recent photos with engagement, ranked within loaded posts (last 7 days).</p>}
+      {activeTag === 'Popular' && <p className="mb-3 text-xs text-neutral-600">Recent photos with engagement, ranked within loaded posts (last 7 days).</p>}
       {/* Real-time Matching Creators (Direct from Supabase Profiles) */}
       {searchQuery.trim() && !exactTag && matchedCreators.length > 0 && (
         <div className="mb-6 bg-neutral-900/60 border border-neutral-800 rounded-2xl p-4">
@@ -179,7 +179,7 @@ function ExploreContent() {
       )}
 
       {/* 3-Column Explore Grid */}
-      <div className="pg-explore-grid grid grid-cols-3 gap-2 px-2 md:gap-4">
+      <div className="pg-explore-grid grid grid-cols-3 gap-2 md:gap-4">
         {filteredPhotos.map((item, index) => {
           const isFeatured = index % 10 === 2;
 

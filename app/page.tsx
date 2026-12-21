@@ -48,14 +48,14 @@ export default function HomePage() {
   const EmptyIcon = isSaved ? Bookmark : ImageIcon;
 
   return (
-    <div className="pg-studio-feed mx-auto grid w-full max-w-5xl justify-center gap-8 px-0 pb-6 pt-3 sm:px-5 md:py-8 grid-cols-[minmax(0,540px)] lg:grid-cols-[minmax(0,540px)_280px]">
-      <section className="w-full min-w-0 max-w-[540px]" aria-label="Photo feed">
+    <div className="pg-page-frame pg-with-rail pg-studio-feed pb-6 pt-3 md:py-8">
+      <section className="w-full min-w-0" aria-label="Photo feed">
         <header className="pg-feed-heading flex items-center justify-between gap-3">
           <div><h1 className="text-[27px] font-bold tracking-tight text-neutral-900">Photo feed</h1><p className="text-xs text-neutral-500">Moments from your community</p></div>
           <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('pg-create-photo'))} className="pg-primary-action"><Camera size={16} /> Post</button>
         </header>
-        {friendBattlesEnabled && <Link href="/battle" className="pg-battle-shortcut mx-3 sm:mx-0"><span className="pg-battle-shortcut-icon"><Swords size={22} aria-hidden="true" /></span><span className="min-w-0 flex-1"><span className="block text-base font-bold">1v1 Friend Battles</span><span className="block text-xs leading-5 opacity-90">Challenge friends, vote and see winners</span></span><ArrowUpRight size={20} aria-hidden="true" /></Link>}
-        <details className="pg-community-panel mx-3 mt-2 sm:mx-0">
+        {friendBattlesEnabled && <Link href="/battle" className="pg-battle-shortcut"><span className="pg-battle-shortcut-icon"><Swords size={22} aria-hidden="true" /></span><span className="min-w-0 flex-1"><span className="block text-base font-bold">1v1 Friend Battles</span><span className="block text-xs leading-5 opacity-90">Challenge friends, vote and see winners</span></span><ArrowUpRight size={20} aria-hidden="true" /></Link>}
+        <details className="pg-community-panel mt-2">
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 text-sm font-semibold"><span className="flex items-center gap-2"><Camera size={17} /> Community</span><ChevronDown size={17} /></summary>
           <nav aria-label="Community shortcuts" className="flex flex-wrap gap-2 p-3">
             <Link href="/world" className="pg-studio-shortcut">World Chat</Link>
@@ -64,7 +64,7 @@ export default function HomePage() {
             <Link href="/explore" className="pg-studio-shortcut">Find people</Link>
           </nav>
         </details>
-        <div className="pg-feed-tabs pg-compact-tabs my-3 mx-3 flex gap-1 overflow-x-auto sm:mx-0" role="group" aria-label="Choose feed">
+        <div className="pg-feed-tabs pg-compact-tabs my-3 flex gap-1 overflow-x-auto" role="group" aria-label="Choose feed">
           {(['latest', 'following', 'popular', 'saved'] as const).map((option) => {
             return (
               <button
@@ -93,7 +93,7 @@ export default function HomePage() {
         )}
         {postsError && <div role="status" className="mx-3 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-700">Could not refresh photos. <button type="button" className="pg-secondary-action" onClick={refreshPosts}>Retry</button></div>}
         <FeatureErrorBoundary name="Photo Feed">
-          <div className="space-y-4 px-3 sm:space-y-5 sm:px-0">
+          <div className="space-y-4 sm:space-y-5">
             {isLoadingPosts && posts.length === 0 ? (
               <FeedSkeleton />
             ) : visiblePosts.length > 0 ? (
@@ -133,10 +133,15 @@ export default function HomePage() {
         <InstallApp />
       </section>
 
-      <aside className="pg-feed-suggestions hidden lg:block" aria-label="Suggestions">
+      <aside className="pg-feed-suggestions pg-side-rail space-y-3" aria-label="Suggestions">
         <FeatureErrorBoundary name="Suggestions">
           <SuggestionsSidebar />
         </FeatureErrorBoundary>
+        <div>
+          <p className="text-sm font-bold text-emerald-950">#KotaPhoto</p>
+          <p className="mt-1 text-sm text-neutral-600">See photos of Kota and share your own.</p>
+          <Link href="/kota-photo" className="pg-text-action">Explore #KotaPhoto <ArrowUpRight size={15} aria-hidden="true" /></Link>
+        </div>
       </aside>
     </div>
   );

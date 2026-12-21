@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import {
   LayoutGrid,
@@ -32,13 +32,42 @@ export function DesktopSidebar({
   const pathname = usePathname() || '';
   const { user } = useAuth();
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const morePanel = useRef<HTMLDivElement>(null);
+  const closeMore = useCallback((restoreFocus = false) => {
+    setShowMoreMenu(false);
+    if (restoreFocus) moreButton.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!showMoreMenu) return;
+    morePanel.current?.querySelector<HTMLElement>('a, button')?.focus();
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !morePanel.current?.contains(event.target) && !moreButton.current?.contains(event.target)) closeMore();
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      closeMore(true);
+    };
+    const resize = () => {
+      if (moreButton.current && !moreButton.current.getClientRects().length) closeMore();
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    window.addEventListener('resize', resize);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+      window.removeEventListener('resize', resize);
+    };
+  }, [closeMore, showMoreMenu]);
 
   return (
-    <aside className="pg-studio-sidebar hidden md:flex flex-col justify-between fixed top-0 left-0 h-dvh overflow-y-auto w-18 xl:w-60 border-r border-neutral-200 bg-white px-3 py-5 z-40 select-none">
-      <div className="space-y-6">
-        <SidebarBrand />
-
-        <nav aria-label="Main navigation" className="space-y-1">
+    <aside className="pg-studio-sidebar hidden md:flex flex-col fixed top-0 left-0 h-dvh w-18 xl:w-60 border-r border-neutral-200 bg-white px-3 py-3 z-40 select-none">
+      <div className="shrink-0 [&>a]:py-2"><SidebarBrand /></div>
+      <div className="mt-1.5 min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-width:thin]">
+        <nav aria-label="Main navigation" className="space-y-0 [&_.pg-nav-row]:min-h-11 [&_.pg-nav-row]:py-2">
           <SidebarItem label="Home" href="/" icon={LayoutGrid} isActive={pathname === '/'} />
           <SidebarItem label="Search" action={onOpenSearch} icon={Search} />
           {friendBattlesEnabled && <SidebarItem label="Friend Battles" href="/battle" icon={Swords} isActive={pathname === '/battle'} />}
@@ -56,16 +85,18 @@ export function DesktopSidebar({
         </nav>
       </div>
 
-      <div className="relative">
-        <SidebarMoreMenu isOpen={showMoreMenu} onClose={() => setShowMoreMenu(false)} />
-
+      <div className="mt-1.5 shrink-0">
         <button
+          type="button"
+          ref={moreButton}
           onClick={() => setShowMoreMenu((prev) => !prev)}
-          aria-label="More" aria-expanded={showMoreMenu} className="pg-nav-row pg-nav-idle w-full flex items-center gap-3 px-3 py-3 rounded-xl cursor-pointer"
+          aria-label="More" aria-expanded={showMoreMenu} aria-controls={showMoreMenu ? 'desktop-more-panel' : undefined}
+          className="pg-nav-row pg-nav-idle w-full flex items-center gap-3 px-3 py-2 rounded-xl cursor-pointer"
         >
           <Menu className="w-6 h-6 stroke-[1.8]" />
           <span className="hidden xl:inline text-sm font-normal tracking-tight">More</span>
         </button>
+        <SidebarMoreMenu isOpen={showMoreMenu} panelRef={morePanel} onClose={closeMore} />
       </div>
     </aside>
   );

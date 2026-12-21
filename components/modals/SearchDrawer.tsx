@@ -2,7 +2,8 @@
 
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import { usePeopleSearch } from '@/hooks/usePeopleSearch';
-import { QA_IDS } from '@/lib/discovery';
+import { isDiscoverableProfile } from '@/lib/discovery';
+import { suggestedProfiles } from '@/lib/suggestedProfiles';
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
@@ -10,7 +11,7 @@ import Link from 'next/link';
 import { Search, X, Check, User } from 'lucide-react';
 import { usePosts } from '@/context/PostsContext';
 import { useAuth } from '@/context/AuthContext';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { isSupabaseConfigured } from '@/lib/supabase';
 
 interface SearchDrawerProps {
   isOpen: boolean;
@@ -26,38 +27,29 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
   >([]);
   const {people:liveSearchResults,pending,failed}=usePeopleSearch(isOpen ? query : '');
 
-  // (b) Load all real registered profiles from Supabase on open
   useEffect(() => {
     if (!isOpen) return;
-
-    const fetchRealProfiles = async () => {
-      if (isSupabaseConfigured()) {
-        try {
-          const { data, error } = await supabase
-            .from('profiles')
-            .select('id, username, full_name, avatar_url, is_verified').not('id', 'in', QA_IDS)
-            .order('created_at', { ascending: false })
-            .limit(50);
-
-          if (!error && data) {
-            const unique = data.filter(
-              (v, idx, arr) =>
-                v.username &&
-                arr.findIndex((t) => t.username.toLowerCase() === v.username.toLowerCase()) === idx
-            );
-            setLiveDbAccounts(unique);
-            return;
-          }
-        } catch (e) {
-          console.warn('Live profiles fetch note:', e);
+    setLiveDbAccounts([]);
+    if (!isSupabaseConfigured()) return;
+    const abort = new AbortController();
+    const loadSuggestions = async () => {
+      try {
+        const { data, error } = await suggestedProfiles(user?.id).limit(15).abortSignal(abort.signal);
+        if (abort.signal.aborted || error || !data) return;
+        const unique = new Map<string, typeof data[number]>();
+        for (const account of data) {
+          if (!isDiscoverableProfile(account)) continue;
+          const name = account.username.toLowerCase();
+          if (!unique.has(name)) unique.set(name, account);
         }
+        setLiveDbAccounts([...unique.values()]);
+      } catch {
+        // The explicit search remains available independently of suggestions.
       }
-
-      setLiveDbAccounts([]);
     };
-
-    fetchRealProfiles();
-  }, [isOpen]);
+    void loadSuggestions();
+    return () => abort.abort();
+  }, [isOpen, user?.id]);
 
   if (!isOpen) return null;
 
@@ -73,7 +65,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
     : [];
 
   const suggestedAccounts = liveDbAccounts
-    .filter((a) => a.username.toLowerCase() !== user?.username?.toLowerCase())
+    .filter((a) => isDiscoverableProfile(a) && a.username.toLowerCase() !== user?.username?.toLowerCase())
     .slice(0, 10);
 
   return (
