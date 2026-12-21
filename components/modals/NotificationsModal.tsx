@@ -168,7 +168,7 @@ export function NotificationsModal({ isOpen, onClose, onUnread, onBattlePending 
           <h4 className="mb-1 px-2 text-xs font-bold uppercase tracking-wide text-emerald-200">Battle invitations</h4>
           {battleInvites.map(invite => <Link key={invite.id} href={`/battle?match=${encodeURIComponent(invite.id)}`} onClick={onClose} className="flex min-h-11 items-center gap-3 rounded-xl px-2 py-2 text-sm text-white hover:bg-white/10">
             <Swords size={18} aria-hidden="true" className="shrink-0 text-emerald-300" />
-            <span><span className="font-semibold">@{invite.challenger.username}</span> challenged you to a 1v1 Battle.</span>
+            <span><span className="font-semibold">@{invite.challenger.username}</span> challenged you to {invite.visibility === 'public' ? 'a public 1v1 Battle' : 'a private 1v1 Battle'}. Review the invitation.</span>
             <span aria-hidden="true" className="ml-auto text-emerald-300">→</span>
           </Link>)}
         </section>}

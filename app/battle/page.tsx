@@ -47,13 +47,16 @@ async function readBattlePage(cursor?: BattleCursor) {
 
 const matchIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function BattleHub({ preferred, matchId }: { preferred: string; matchId: string }) {
+function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId: string; userId: string }) {
   const [battles, setBattles] = useState<FriendBattle[] | null>(null);
   const [filter, setFilter] = useState<(typeof filters)[number]['value']>('all');
   const [focusFound, setFocusFound] = useState<boolean | null>(null);
   const [linkReady, setLinkReady] = useState<FriendBattle | null>(null);
   const [copiedMatch, setCopiedMatch] = useState('');
   const [friends, setFriends] = useState<BattleProfile[]>([]);
+  const [sendConsent, setSendConsent] = useState(false);
+  const [acceptConsent, setAcceptConsent] = useState<Record<string, boolean>>({});
+  const [now, setNow] = useState(() => Date.now());
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -80,11 +83,13 @@ function BattleHub({ preferred, matchId }: { preferred: string; matchId: string 
       ]);
       if (request !== requestId.current) return;
       if (targets.error || focus?.error) throw new Error('Read failed');
-      const rows = matches.items;
-      cursor.current = rows.at(-1);
+      // The RPC is the authority. Do not display a pending invite even if a malformed response leaks it.
+      const belongsToViewer = (match: FriendBattle) => match.status !== 'pending' || [match.challenger.id, match.opponent.id].includes(userId);
+      const rows = matches.items.filter(belongsToViewer);
+      cursor.current = matches.items.at(-1);
       hasOlderPages.current = false;
       setMoreAvailable(matches.has_more && !!cursor.current);
-      const focused: FriendBattle | null = focus?.data ?? null;
+      const focused: FriendBattle | null = focus?.data && belongsToViewer(focus.data) ? focus.data : null;
       setFocusFound(!!focused);
       setBattles(focused ? [focused, ...rows.filter(row => row.id !== focused.id)] : rows);
       setFriends(Array.isArray(targets.data) ? targets.data : []);
@@ -93,7 +98,7 @@ function BattleHub({ preferred, matchId }: { preferred: string; matchId: string 
     } finally {
       if (request === requestId.current) setLoading(false);
     }
-  }, [matchId]);
+  }, [matchId, userId]);
 
   useEffect(() => {
     void refresh();
@@ -104,6 +109,14 @@ function BattleHub({ preferred, matchId }: { preferred: string; matchId: string 
     document.addEventListener('visibilitychange', onVisible);
     return () => { cancelRefresh(); window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [refresh, cancelRefresh]);
+
+  useEffect(() => {
+    const next = Math.min(...(battles ?? []).filter(match => match.status === 'active')
+      .map(match => Date.parse(match.ends_at ?? '')).filter(deadline => Number.isFinite(deadline) && deadline > now));
+    if (!Number.isFinite(next)) return;
+    const deadlineTimer = window.setTimeout(() => setNow(Date.now()), Math.min(2147483647, Math.max(0, next - Date.now())));
+    return () => window.clearTimeout(deadlineTimer);
+  }, [battles, now]);
 
   const candidate = draft ?? preferred;
   const selected = friends.some(friend => friend.id === candidate) ? candidate : '';
@@ -125,7 +138,7 @@ function BattleHub({ preferred, matchId }: { preferred: string; matchId: string 
       setMoreAvailable(page.has_more && !!last);
       setBattles(current => {
         const seen = new Set(current?.map(row => row.id) ?? []);
-        return [...(current ?? []), ...page.items.filter(row => !seen.has(row.id))];
+        return [...(current ?? []), ...page.items.filter(row => !seen.has(row.id) && (row.status !== 'pending' || [row.challenger.id, row.opponent.id].includes(userId)))];
       });
     } catch {
       if (request === requestId.current) setPageError('Could not load older battles. Try again.');
@@ -135,23 +148,32 @@ function BattleHub({ preferred, matchId }: { preferred: string; matchId: string 
     }
   }
 
-  async function run(action: 'invite' | 'respond' | 'vote' | 'cancel', id: string, choice?: boolean | string) {
+  async function run(action: 'invite' | 'respond' | 'accept-public' | 'vote' | 'cancel', id: string, choice?: boolean | string) {
     if (working.current) return;
+    const match = battles?.find(row => row.id === id);
+    if (action === 'invite' && (!sendConsent || selected !== id)) return;
+    if (action === 'accept-public' && (!acceptConsent[id] || match?.status !== 'pending' || match.visibility !== 'public' || match.viewer_role !== 'opponent')) return;
+    if (action === 'respond' && choice === true && match?.visibility === 'public') return;
+    if (action === 'vote' && (!match?.can_vote || match.status !== 'active' || !match.ends_at ||
+      !(Date.parse(match.ends_at) > Date.now()) || match.my_vote)) return;
     working.current = true;
     setBusy(true);
     setError('');
     setNotice('');
     try {
       const reply = action === 'invite'
-        ? await supabase.rpc('photogram_battle_invite', { p_friend: id })
+        ? await supabase.rpc('photogram_battle_invite_with_visibility', { p_friend: id, p_visibility: 'public' })
+        : action === 'accept-public'
+          ? await supabase.rpc('photogram_battle_accept_public', { p_battle: id })
         : action === 'respond'
           ? await supabase.rpc('photogram_battle_respond', { p_battle: id, p_accept: choice })
           : action === 'cancel'
             ? await supabase.rpc('photogram_battle_cancel', { p_battle: id })
             : await supabase.rpc('photogram_battle_vote', { p_battle: id, p_player: choice });
       if (reply.error) throw new Error('Battle action failed');
-      if (action === 'invite') setDraft('');
-      setNotice(action === 'invite' ? 'Battle invite sent.' : action === 'cancel' ? 'Invite withdrawn.' : action === 'vote' ? 'Vote recorded.' : choice ? 'Battle accepted.' : 'Invite declined.');
+      if (action === 'invite') { setDraft(''); setSendConsent(false); }
+      if (action === 'accept-public') setAcceptConsent(current => ({ ...current, [id]: false }));
+      setNotice(action === 'invite' ? 'Public Battle invite sent.' : action === 'cancel' ? 'Invite withdrawn.' : action === 'vote' ? 'Vote recorded.' : action === 'accept-public' ? 'Public Battle accepted.' : choice ? 'Battle accepted.' : 'Invite declined.');
       if (action !== 'vote') window.dispatchEvent(new Event('photogram-battle-activity'));
 
       await refresh();
@@ -180,24 +202,30 @@ function BattleHub({ preferred, matchId }: { preferred: string; matchId: string 
     <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950 via-teal-950 to-slate-950 p-5 text-white shadow-md sm:p-7">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-emerald-200"><Swords size={17} aria-hidden="true" /> Photogram 1v1</p>
-        <span className="inline-flex items-center gap-1 rounded-full border border-white/20 px-2 py-1 text-xs text-emerald-100"><LockKeyhole size={12} aria-hidden="true" /> Private</span>
+        <span className="inline-flex items-center gap-1 rounded-full border border-white/20 px-2 py-1 text-xs text-emerald-100"><Globe2 size={12} aria-hidden="true" /> Photogram members</span>
       </div>
       <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Friend Battles</h1>
-      <p className="mt-2 max-w-prose text-sm leading-relaxed text-emerald-100">Invite a mutual friend. When they accept, both profile photos appear and shared mutual friends have 24 hours to vote.</p>
+      <p className="mt-2 max-w-prose text-sm leading-relaxed text-emerald-100">Invite a mutual friend or vote in a live public Battle. Once both players agree, signed-in Photogram members can see their names, profile photos and scores and cast one vote during the 24-hour Battle.</p>
       <a href="#world-chat" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm font-semibold text-white hover:bg-white/20"><Globe2 size={16} aria-hidden="true" /> Jump to World Chat <ArrowUpRight size={14} aria-hidden="true" /></a>
     </header>
 
     <section className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 text-neutral-900" aria-labelledby="challenge-friend">
       <h2 id="challenge-friend" className="text-lg font-bold">Challenge a friend</h2>
-      <form className="flex flex-col gap-2 sm:flex-row sm:items-end" onSubmit={e => { e.preventDefault(); if (selected) void run('invite', selected); }}>
-        <div className="min-w-0 flex-1">
-          <label htmlFor="battle-friend" className="block text-sm font-medium">Mutual friend</label>
-          <select id="battle-friend" className="mt-1 min-h-11 w-full rounded-xl border border-neutral-300 bg-white px-3 text-sm" value={selected} disabled={busy || !friends.length} onChange={e => setDraft(e.target.value)}>
-            <option value="">{battles === null ? 'Loading friends…' : friends.length ? 'Choose a friend' : 'No mutual friends yet'}</option>
-            {friends.map(friend => <option key={friend.id} value={friend.id}>@{friend.username}</option>)}
-          </select>
+      <form className="space-y-3" onSubmit={e => { e.preventDefault(); if (selected) void run('invite', selected); }}>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+          <div className="min-w-0 flex-1">
+            <label htmlFor="battle-friend" className="block text-sm font-medium">Mutual friend</label>
+            <select id="battle-friend" className="mt-1 min-h-11 w-full rounded-xl border border-neutral-300 bg-white px-3 text-sm" value={selected} disabled={busy || !friends.length} onChange={e => { setDraft(e.target.value); setSendConsent(false); }}>
+              <option value="">{battles === null ? 'Loading friends…' : friends.length ? 'Choose a friend' : 'No mutual friends yet'}</option>
+              {friends.map(friend => <option key={friend.id} value={friend.id}>@{friend.username}</option>)}
+            </select>
+          </div>
+          <button className={primary} disabled={!selected || !sendConsent || busy} type="submit">Send public Battle invite</button>
         </div>
-        <button className={primary} disabled={!selected || busy} type="submit">Send Battle invite</button>
+        <label className="flex min-h-11 items-start gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm">
+          <input id="battle-public-send-consent" type="checkbox" checked={sendConsent} disabled={!selected || busy} onChange={e => setSendConsent(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-emerald-800" />
+          <span>I agree that if my friend accepts, our names, profile photos and scores will be visible to any signed-in Photogram member, including after voting closes. Until then only we can see the invite.</span>
+        </label>
       </form>
       {battles !== null && !friends.length && <p className="text-sm text-neutral-600">Follow each other on Photogram to challenge one another.</p>}
       <div role="status" aria-live="polite">{notice && <p className="text-sm font-semibold text-emerald-800">{notice}</p>}</div>
@@ -222,35 +250,50 @@ function BattleHub({ preferred, matchId }: { preferred: string; matchId: string 
           const status = match.status === 'pending' ? match.viewer_role === 'opponent' ? 'Invite received' : 'Waiting for acceptance'
             : match.status === 'active' ? 'Voting open' : match.status === 'completed' ? 'Battle ended' : match.status === 'declined' ? 'Invite declined' : match.status === 'expired' ? 'Invite expired' : 'Battle cancelled';
           const deadline = match.ends_at ? new Date(match.ends_at) : null;
+          const publicBattle = match.visibility === 'public';
+          const votingOpen = match.status === 'active' && deadline && deadline.getTime() > now;
+          const publicMatch = publicBattle && scored;
+          const shareLabel = publicMatch ? 'Public Battle link' : 'Private match link';
           return <article className={`space-y-3 rounded-3xl border bg-white p-3 text-neutral-900 shadow-sm sm:p-4 ${match.id === matchId ? 'border-emerald-600 ring-2 ring-emerald-100' : 'border-neutral-200'}`} key={match.id}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${match.status === 'active' ? 'bg-emerald-100 text-emerald-900' : 'bg-neutral-100 text-neutral-800'}`}>
-                <span aria-hidden="true" className={`size-1.5 rounded-full ${match.status === 'active' ? 'bg-emerald-600' : 'bg-neutral-500'}`} />{status}
+                <span aria-hidden="true" className={`size-1.5 rounded-full ${match.status === 'active' ? 'bg-emerald-600' : 'bg-neutral-500'}`} />{match.status === 'active' && !votingOpen ? 'Voting closed' : status}
               </p>
-              {match.status === 'active' && deadline && Number.isFinite(deadline.getTime()) && <p className="inline-flex items-center gap-1 text-xs text-neutral-600"><Clock3 size={14} aria-hidden="true" /> Voting closes <time dateTime={deadline.toISOString()}>{deadline.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</time></p>}
+              <p className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-1 text-xs font-semibold text-neutral-800">
+                {publicBattle ? <Globe2 size={12} aria-hidden="true" /> : <LockKeyhole size={12} aria-hidden="true" />}
+                {publicMatch ? 'Public to members' : publicBattle ? 'Public on acceptance' : 'Private Battle'}
+              </p>
+              {votingOpen && deadline && Number.isFinite(deadline.getTime()) && <p className="inline-flex items-center gap-1 text-xs text-neutral-600"><Clock3 size={14} aria-hidden="true" /> Voting closes <time dateTime={deadline.toISOString()}>{deadline.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</time></p>}
             </div>
             <div className="flex items-center gap-2 sm:gap-3">
               <Player side="left" person={match.challenger} count={scored ? match.challenger_votes : undefined} />
               <span aria-label="versus" className="shrink-0 rounded-full bg-slate-950 px-2 py-2 text-xs font-black text-white">VS</span>
               <Player side="right" person={match.opponent} count={scored ? match.opponent_votes : undefined} />
             </div>
-            {match.status === 'pending' && match.viewer_role === 'opponent' && <div className="flex flex-wrap justify-center gap-2">
-              <button className={primary} disabled={busy} onClick={() => void run('respond', match.id, true)}>Accept Battle</button>
-              <button className={button} disabled={busy} onClick={() => void run('respond', match.id, false)}>Decline invite</button>
+            {match.status === 'pending' && match.viewer_role === 'opponent' && <div className="space-y-2">
+              {publicBattle && <label className="flex min-h-11 items-start gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm">
+                <input type="checkbox" checked={!!acceptConsent[match.id]} disabled={busy} onChange={e => { const checked = e.target.checked; setAcceptConsent(current => ({ ...current, [match.id]: checked })); }} className="mt-0.5 size-4 shrink-0 accent-emerald-800" />
+                <span>I agree that accepting lets any signed-in Photogram member see both players’ names, profile photos and scores, including after voting closes, and vote once while this Battle is live.</span>
+              </label>}
+              <div className="flex flex-wrap justify-center gap-2">
+                <button className={primary} disabled={busy || (publicBattle && !acceptConsent[match.id])} onClick={() => void run(publicBattle ? 'accept-public' : 'respond', match.id, true)}>{publicBattle ? 'Accept public Battle' : 'Accept private Battle'}</button>
+                <button className={button} disabled={busy} onClick={() => void run('respond', match.id, false)}>Decline invite</button>
+              </div>
             </div>}
             {match.status === 'pending' && match.viewer_role === 'challenger' && <div className="flex justify-center">
               <button className={button} disabled={busy} onClick={() => void run('cancel',match.id)}>Withdraw invite</button>
             </div>}
-            <div className="flex flex-wrap justify-center gap-2">
+            {publicMatch && <p className="text-center text-xs text-neutral-600">Signed-in Photogram members can view this Battle, subject to account blocks.</p>}
+            {match.status !== 'pending' && (!publicBattle || publicMatch) && <div className="flex flex-wrap justify-center gap-2">
               <Link href={`/battle?match=${encodeURIComponent(match.id)}`} className={`${button} inline-flex items-center`}>Match link</Link>
-              <button className={`${button} inline-flex items-center gap-1.5`} disabled={busy} type="button" onClick={() => void copyMatch(match)}><Link2 size={15} aria-hidden="true" /> Copy private link</button>
-            </div>
-            {copiedMatch === match.id && <p role="status" className="text-center text-xs font-semibold text-emerald-800">Private match link copied.</p>}
-            {linkReady?.id === match.id && <label className="block text-sm font-medium">Private match link
+              <button className={`${button} inline-flex items-center gap-1.5`} disabled={busy} type="button" onClick={() => void copyMatch(match)}><Link2 size={15} aria-hidden="true" /> {publicMatch ? 'Copy public Battle link' : 'Copy private link'}</button>
+            </div>}
+            {copiedMatch === match.id && <p role="status" className="text-center text-xs font-semibold text-emerald-800">{shareLabel} copied.</p>}
+            {linkReady?.id === match.id && <label className="block text-sm font-medium">{shareLabel}
               <input readOnly className="mt-1 w-full rounded-lg border border-neutral-200 p-2 text-xs" value={`${window.location.origin}/battle?match=${encodeURIComponent(match.id)}`} onFocus={e => e.currentTarget.select()} />
             </label>}
-            {match.status === 'active' && match.viewer_role !== 'spectator' && <p className="text-center text-xs text-neutral-600">Players cannot vote in their own battle.</p>}
-            {match.status === 'active' && match.can_vote && !match.my_vote && <div className="flex flex-wrap justify-center gap-2">
+            {votingOpen && !publicBattle && match.viewer_role !== 'spectator' && <p className="text-center text-xs text-neutral-600">Players cannot vote in their own battle.</p>}
+            {votingOpen && match.can_vote && !match.my_vote && <div className="flex flex-wrap justify-center gap-2">
               {[match.challenger, match.opponent].map(player => <button className={`${primary} max-w-full break-all`} disabled={busy} key={player.id} onClick={() => void run('vote', match.id, player.id)}>Vote for @{player.username}</button>)}
             </div>}
             {match.my_vote && <p className="text-center text-sm font-semibold text-emerald-800">You voted for @{match.my_vote === match.challenger.id ? match.challenger.username : match.opponent.username}.</p>}
@@ -271,7 +314,7 @@ function FriendBattlesRoute() {
   const requested = params.get('match') ?? '';
   const matchId = matchIdPattern.test(requested) ? requested : '';
   if (!user) return <p className="p-5 text-sm">{isLoading ? 'Loading…' : 'Sign in to open Friend Battles.'}</p>;
-  return <BattleHub key={user.id + ':' + matchId} preferred={preferred} matchId={matchId} />;
+  return <BattleHub key={user.id + ':' + matchId} preferred={preferred} matchId={matchId} userId={user.id} />;
 }
 
 export default function FriendBattlesPage() {

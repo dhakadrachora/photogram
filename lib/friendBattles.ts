@@ -10,6 +10,8 @@ export type BattleProfile = {
 
 export type FriendBattle = {
   id: string;
+  // Older private-only RPC payloads did not carry this field. Never infer public visibility.
+  visibility?: 'public' | 'private';
   status: 'pending' | 'active' | 'declined' | 'completed' | 'cancelled' | 'expired';
   challenger: BattleProfile;
   opponent: BattleProfile;
