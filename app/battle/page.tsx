@@ -205,7 +205,7 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
         <span className="inline-flex items-center gap-1 rounded-full border border-white/20 px-2 py-1 text-xs text-emerald-100"><Globe2 size={12} aria-hidden="true" /> Photogram members</span>
       </div>
       <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Friend Battles</h1>
-      <p className="mt-2 max-w-prose text-sm leading-relaxed text-emerald-100">Invite a mutual friend or vote in a live public Battle. Once both players agree, signed-in Photogram members can see their names, profile photos and scores and cast one vote during the 24-hour Battle.</p>
+      <p className="mt-2 max-w-prose text-sm leading-relaxed text-emerald-100">Invite a mutual friend or vote in a live public Battle. Once both players accept, the Battle is public to signed-in Photogram members. Everyone eligible, including both players, can cast one vote for either player (even themselves) during the 24-hour Battle.</p>
       <a href="#world-chat" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm font-semibold text-white hover:bg-white/20"><Globe2 size={16} aria-hidden="true" /> Jump to World Chat <ArrowUpRight size={14} aria-hidden="true" /></a>
     </header>
 
@@ -273,7 +273,7 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
             {match.status === 'pending' && match.viewer_role === 'opponent' && <div className="space-y-2">
               {publicBattle && <label className="flex min-h-11 items-start gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm">
                 <input type="checkbox" checked={!!acceptConsent[match.id]} disabled={busy} onChange={e => { const checked = e.target.checked; setAcceptConsent(current => ({ ...current, [match.id]: checked })); }} className="mt-0.5 size-4 shrink-0 accent-emerald-800" />
-                <span>I agree that accepting lets any signed-in Photogram member see both players’ names, profile photos and scores, including after voting closes, and vote once while this Battle is live.</span>
+                <span>I agree that accepting lets any signed-in Photogram member see both players’ names, profile photos and scores, including after voting closes, and vote once while this Battle is live. Both players may also vote for themselves or each other.</span>
               </label>}
               <div className="flex flex-wrap justify-center gap-2">
                 <button className={primary} disabled={busy || (publicBattle && !acceptConsent[match.id])} onClick={() => void run(publicBattle ? 'accept-public' : 'respond', match.id, true)}>{publicBattle ? 'Accept public Battle' : 'Accept private Battle'}</button>
@@ -292,7 +292,8 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
             {linkReady?.id === match.id && <label className="block text-sm font-medium">{shareLabel}
               <input readOnly className="mt-1 w-full rounded-lg border border-neutral-200 p-2 text-xs" value={`${window.location.origin}/battle?match=${encodeURIComponent(match.id)}`} onFocus={e => e.currentTarget.select()} />
             </label>}
-            {votingOpen && !publicBattle && match.viewer_role !== 'spectator' && <p className="text-center text-xs text-neutral-600">Players cannot vote in their own battle.</p>}
+            {votingOpen && publicBattle && match.can_vote && !match.my_vote && <p className="text-center text-xs text-neutral-600">One vote per account. Both players and other eligible members can vote, including for themselves.</p>}
+            {votingOpen && !publicBattle && match.viewer_role !== 'spectator' && <p className="text-center text-xs text-neutral-600">Players cannot vote in legacy private Battles.</p>}
             {votingOpen && match.can_vote && !match.my_vote && <div className="flex flex-wrap justify-center gap-2">
               {[match.challenger, match.opponent].map(player => <button className={`${primary} max-w-full break-all`} disabled={busy} key={player.id} onClick={() => void run('vote', match.id, player.id)}>Vote for @{player.username}</button>)}
             </div>}
