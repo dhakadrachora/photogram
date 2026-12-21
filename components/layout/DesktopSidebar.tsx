@@ -9,8 +9,9 @@ import {
   MessageCircle,
   Bell,
   Aperture,
-  Menu,
+  Menu, Swords,
 } from 'lucide-react';
+import { friendBattlesEnabled } from '@/lib/friendBattles';
 import { useAuth } from '@/context/AuthContext';
 import { SidebarBrand } from './SidebarBrand';
 import { SidebarItem } from './SidebarItem';
@@ -41,6 +42,7 @@ export function DesktopSidebar({
           <SidebarItem label="Home" href="/" icon={LayoutGrid} isActive={pathname === '/'} />
           <SidebarItem label="Search" action={onOpenSearch} icon={Search} />
           <SidebarItem label="World Chat" href="/world" icon={Globe2} isActive={pathname === '/world'} />
+          {friendBattlesEnabled && <SidebarItem label="Friend Battles" href="/battle" icon={Swords} isActive={pathname === '/battle'} />}
           <SidebarItem label="Explore" href="/explore" icon={Compass} isActive={pathname === '/explore'} />
           <SidebarItem
             label="Messages"
