@@ -170,6 +170,27 @@ try {
     const chat = document.getElementById('world-chat');
     return !!(battles.compareDocumentPosition(chat) & Node.DOCUMENT_POSITION_FOLLOWING);
   }), 'World Chat should sit below matches');
+  await click(alice,'Jump to World Chat');
+  await alice.waitForFunction(() => location.hash === '#world-chat');
+  await bob.goto(new URL('/battle', origin).href);
+  for (const [page, width, isMobile] of [[alice, 320, true], [alice, 360, true], [alice, 390, true], [bob, 768, false], [bob, 1280, false]]) {
+    await page.setViewport({ width, height: 844, isMobile, hasTouch: isMobile });
+    await page.waitForSelector('#world-chat button[aria-label="Share World Chat"]');
+    const layout = await page.evaluate(() => {
+      const chat = document.querySelector('#world-chat');
+      const title = chat.querySelector('h2');
+      const controls = [...chat.querySelectorAll('header a[href="/world"], header button[aria-label="Share World Chat"], header input[type=search]')];
+      const bounds = chat.getBoundingClientRect();
+      return { viewport: window.innerWidth, scrollWidth: document.documentElement.scrollWidth,
+        titleLines: Math.round(title.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight)),
+        visible: controls.length === 3 && controls.every(el => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.left >= bounds.left && r.right <= bounds.right;
+        }) };
+    });
+    assert.deepEqual(layout, { viewport: width, scrollWidth: width, titleLines: 1, visible: true });
+  }
+  await alice.bringToFront();
   await alice.type('#world-chat input[aria-label="World message"]','Local QA message, never sent to production');
   await alice.click('#world-chat button[aria-label="Send to World Chat"]');
   await seen(alice,'Local QA message, never sent to production');
