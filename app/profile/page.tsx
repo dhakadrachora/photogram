@@ -3,6 +3,7 @@ import { safeProfileWebsite } from '@/lib/safeProfileWebsite';
 
 import { ProfileCompletionCard } from '@/components/profile/ProfileCompletion';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
+import BattleVoterBadge from '@/components/battle/BattleVoterBadge';
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { ProfilePostDialog } from '@/components/profile/ProfilePostDialog';
@@ -121,6 +122,7 @@ export default function ProfilePage() {
             <div className="min-w-0">
               <h1 className="flex items-center gap-2 text-[24px] font-bold leading-tight tracking-tight"><span className="min-w-0 [overflow-wrap:anywhere]">{user.full_name || 'Your profile'}</span>{user.is_verified === true && <VerifiedBadge />}</h1>
               {/^user_[a-f0-9]{20}$/.test(user.username || '') ? <button type="button" onClick={() => setIsEditModalOpen(true)} className="pg-handle-action">Choose a username</button> : <p className="pg-handle">@{user.username}</p>}
+              <BattleVoterBadge profileId={user.id} viewerId={user.id} />
             </div>
           </div>
           {user.bio && <p className="mt-3 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{user.bio}</p>}
