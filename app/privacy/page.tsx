@@ -11,8 +11,8 @@ export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-5 py-10 pb-28">
       <PublicPageSchema path="/privacy" title={title} description={description} type="WebPage" />
-      <Link href="/" className="text-teal-400 hover:underline">Back to Photogram</Link>
-      <h1 className="text-3xl font-semibold">Photogram Privacy Policy</h1>
+      <Link href="/" className="text-sky-700 hover:underline">Back to Photogram</Link>
+      <h1 className="text-3xl font-semibold">Photogram Privacy Policy</h1><p className="text-sm text-neutral-600">Updated 21 December 2026</p>
       <p>This policy describes the Photogram photo-sharing service at photogramweb.online. The same policy applies when you install the Photogram web app.</p>
 
       <section className="space-y-2">
@@ -24,6 +24,7 @@ export default function PrivacyPage() {
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">What can other people see?</h2>
         <p>Your profile and media can be visible to other people, depending on the feature and your account settings. World Chat is visible to signed-in members; it is not a private conversation. World Chat messages are designed to expire from the chat after 24 hours. This does not remove direct messages or copies other people have saved.</p>
+        <p>Friend Battles: before an invitation is accepted, only participants can see it. After both players consent, their names, profile photos and scores are visible to signed-in members, including after the 24-hour voting period ends. Members can cast one vote during a live Battle.</p>
         <p>New direct-message text can be encrypted on your device. Messages in older formats and media attachments are handled differently. Anyone with a working link to an attachment may be able to open it, and clearing device storage can prevent you from reading some encrypted messages. Do not share sensitive files or credentials in messages.</p>
       </section>
 
@@ -46,11 +47,11 @@ export default function PrivacyPage() {
 
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">How can you manage your information?</h2>
-        <p>You can update your profile or password in <Link href="/settings" className="text-teal-400 underline">Settings</Link> and remove posts you own using their post controls. Removing a post from the feed does not necessarily remove copies others saved or guarantee that a previously shared media link stops working immediately.</p>
+        <p>You can update your profile or password in <Link href="/settings" className="text-sky-700 underline">Settings</Link> and remove posts you own using their post controls. Removing a post from the feed does not necessarily remove copies others saved or guarantee that a previously shared media link stops working immediately.</p>
         <p>Use <Link href="/report" className="text-sky-700 underline">Report a concern</Link> for a safety or privacy complaint.</p>
-        <p>See <Link href="/help" className="text-teal-400 underline">Photogram Help</Link> for available account controls, and the <Link href="/terms" className="text-teal-400 underline">Community Rules</Link> for what can be shared.</p>
+        <p>See <Link href="/help" className="text-sky-700 underline">Photogram Help</Link> for available account controls, and the <Link href="/terms" className="text-sky-700 underline">Community Rules</Link> for what can be shared.</p>
       </section>
-      <nav className="mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t border-neutral-200 pt-5 text-sm text-sky-700" aria-label="Photogram information"><Link href="/">Home</Link><Link href="/about">About</Link><Link href="/instagram-alternative">Instagram alternative</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy policy</Link><Link href="/terms">Community rules</Link></nav>
+      <nav className="mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t border-neutral-200 pt-5 text-sm text-sky-700" aria-label="Photogram information"><Link href="/">Home</Link><Link href="/about">About</Link><Link href="/instagram-alternative">Instagram alternative</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy policy</Link><Link href="/terms">Community rules</Link><Link href="/report">Contact &amp; report</Link></nav>
     </main>
   );
 }

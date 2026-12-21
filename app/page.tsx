@@ -103,9 +103,9 @@ export default function HomePage() {
                 ))}
               </>
             ) : postsError ? null : (
-              <div className="rounded-2xl border border-white/10 bg-neutral-950 px-5 py-10 text-center">
-                <EmptyIcon className="mx-auto mb-4 size-7 text-teal-300" aria-hidden="true" />
-                <h2 className="font-medium text-white">
+              <div className="rounded-2xl border border-neutral-200 bg-neutral-50 px-5 py-10 text-center">
+                <EmptyIcon className="mx-auto mb-4 size-7 text-teal-700" aria-hidden="true" />
+                <h2 className="font-medium text-neutral-900">
                   {isSaved ? 'No saved photos in these posts' : feed === 'following' ? 'No matching photos yet' : feed === 'popular' ? 'No popular photos yet' : 'No posts in your feed yet'}
                 </h2>
                 <p className="mx-auto mt-2 max-w-xs text-sm text-neutral-400">
@@ -113,7 +113,7 @@ export default function HomePage() {
                     ? 'Tap the bookmark on a post to find it here later.'
                     : feed === 'following'
                     ? 'Follow creators to see their posts here.'
-                    : feed === 'popular' ? 'Photos with real activity will appear here as the community grows.' : 'Share your first photo using the Create button.'}
+                    : feed === 'popular' ? 'Photos with real activity will appear here as the community grows.' : 'Share your first photo using the Post button.'}
                 </p>
               </div>
             )}

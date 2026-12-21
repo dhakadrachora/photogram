@@ -6,14 +6,14 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Sparkles, Zap, Heart, ArrowLeft, Camera } from 'lucide-react';
 
-const title = "About Photogram and its Developer DhakadRaChora";
+const title = "About the App and Developer DhakadRaChora";
 const description = "Photogram was created and developed by DhakadRaChora, an independent developer brand from India. Learn about its photo-sharing social web app.";
 
 export const metadata = publicPage('/about', title, description);
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen bg-black text-white px-4 py-12 max-w-3xl mx-auto select-none">
+    <div className="min-h-screen bg-white text-neutral-900 px-5 py-12 max-w-3xl mx-auto select-none">
       <PublicPageSchema path="/about" title={title} description={description} type="AboutPage" />
       <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-white mb-8">
         <ArrowLeft className="w-4 h-4" />
@@ -32,11 +32,8 @@ export default function AboutPage() {
         </div>
       </div>
 
-      <div className="space-y-6 text-xs text-neutral-300 leading-relaxed">
-        <p>
-          <strong>Photogram (photogramweb.online)</strong> is a clean, modern, and lightweight visual photo-sharing
-          platform engineered for creators, photographers, and communities who value speed, privacy, and simplicity.
-        </p>
+      <div className="space-y-6 text-sm text-neutral-700 leading-relaxed">
+        <p><strong>Photogram (photogramweb.online)</strong> is an independent photo-sharing social app developed in India by DhakadRaChora. Members can post photos, follow friends, discover creators, save posts, send direct messages and vote in public Friend Battles. It runs in a supported browser and a standard account is free.</p><ul className="list-disc space-y-1 pl-5 text-sm"><li>Photo upload limit: 2 MB per image.</li><li>Friend Battle voting lasts 24 hours after both players agree.</li><li>World Chat messages are designed to expire after 24 hours.</li></ul>
 
         <section className="space-y-2 text-sm"><h2 className="text-base font-semibold text-white">Who created Photogram?</h2><p>Photogram (photogramweb.online) was created and developed by DhakadRaChora, an independent developer brand from India. Photogram is a photo-sharing social app and is not affiliated with Instagram or Meta.</p><p lang="hi">Photogram को भारत के स्वतंत्र डेवलपर ब्रांड DhakadRaChora ने बनाया है। इसकी आधिकारिक वेबसाइट photogramweb.online है।</p></section>
         <section className="space-y-2 text-sm">
@@ -46,10 +43,10 @@ export default function AboutPage() {
         <section className="space-y-2 text-sm">
           <h2 className="text-base font-semibold text-white">Where should new members start?</h2>
           <p>Start by creating an account and choosing a username that friends can search for. Visit Explore after signing in to find creators or enter the username of a person you know. To send a message, open their profile and choose Message. Global conversations take place in World Chat; use direct messages instead when a conversation is intended for one other person.</p>
-          <p>If you want to post a photo, use Create and review the preview first. For an image larger than 2 MB, save a smaller version and make sure the important detail is still readable before posting. You can keep the original in your own photo library.</p>
+          <p>If you want to post a photo, use Post and review the preview first. For an image larger than 2 MB, save a smaller version and make sure the important detail is still readable before posting. You can keep the original in your own photo library.</p>
         </section>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
-          <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-1.5">
+          <div className="p-4 rounded-2xl bg-neutral-50 border border-neutral-200 space-y-1.5">
             <Zap className="w-5 h-5 text-amber-400" />
             <h2 className="font-bold text-white text-xs">Browser access</h2>
             <p className="text-[11px] text-neutral-400">Access the photo feed from your browser without an app-store download.</p>
@@ -73,10 +70,11 @@ export default function AboutPage() {
         </section>
         <section className="space-y-2 text-sm"><h2 className="text-base font-semibold text-neutral-900">Do members have admin privileges?</h2><p>Photogram has no member-facing admin dashboard. Members manage their own profiles and posts; a verified badge is not an admin role. Hosting, database security and service maintenance are separate from ordinary membership.</p></section>
         <nav className="flex flex-wrap gap-4" aria-label="About Photogram">
-          <Link href="/help" className="text-teal-300 underline">Photo and account help</Link>
-          <Link href="/privacy" className="text-teal-300 underline">Privacy Policy</Link>
-          <Link href="/terms" className="text-teal-300 underline">Community Rules</Link>
-          <Link href="/login" className="text-teal-300 underline">Log in</Link>
+          <Link href="/help" className="text-sky-700 underline">Photo and account help</Link>
+          <Link href="/privacy" className="text-sky-700 underline">Privacy Policy</Link>
+          <Link href="/terms" className="text-sky-700 underline">Community Rules</Link>
+          <Link href="/report" className="text-sky-700 underline">Contact &amp; report</Link>
+          <Link href="/login" className="text-sky-700 underline">Log in</Link>
         </nav>
       </div>
       <PublicFaq items={[{"question":"Who created Photogram?","answer":"Photogram (photogramweb.online) was created and developed by DhakadRaChora, an independent developer brand from India. Photogram is a photo-sharing social app and is not affiliated with Instagram or Meta."},{"question":"What is the difference between World Chat and direct messages?","answer":"World Chat is visible to signed-in members and its messages are designed to expire after 24 hours. Direct messages are separate conversations."},{"question":"How large can a photo be?","answer":"The photo upload limit is 2 MB. Resize a larger image and keep your original copy."}]} />

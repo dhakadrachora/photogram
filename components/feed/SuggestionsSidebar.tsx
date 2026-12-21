@@ -34,7 +34,7 @@ export function SuggestionsSidebar({placement='desktop'}:{placement?:'desktop'|'
   const [copied,setCopied]=useState(false);
   const [failed,setFailed]=useState(false);
   async function invite(){
-    const url=window.location.origin+'/login?mode=signup';
+    const url=window.location.origin+'/invite';
     try {
       if(navigator.share){await navigator.share({title:'Join me on Photogram',url});return;}
       await navigator.clipboard.writeText(url);
@@ -96,11 +96,11 @@ export function SuggestionsSidebar({placement='desktop'}:{placement?:'desktop'|'
 
   return (
     <aside aria-label="Suggested people" className={compact?'my-4 min-w-0 max-w-full':'hidden lg:block w-full pt-4 space-y-6 select-none'}>
-      {followError && <p role="status" className="text-xs text-amber-200">Could not update follow status.</p>}
+      {followError && <p role="status" className="text-xs text-amber-800">Could not update follow status.</p>}
       {/* Current User Summary */}
-      {!compact && <div className="flex items-center justify-between">
-        <Link href="/profile" className="flex items-center gap-3">
-          <div className="relative w-11 h-11 rounded-full overflow-hidden bg-neutral-800 ring-1 ring-neutral-700">
+      {!compact && <div className="flex items-center justify-between gap-2">
+        <Link href="/profile" className="flex min-w-0 items-center gap-3">
+          <div className="relative shrink-0 w-11 h-11 rounded-full overflow-hidden bg-neutral-800 ring-1 ring-neutral-700">
             <Image
               src={
                 user?.avatar_url ||
@@ -112,7 +112,7 @@ export function SuggestionsSidebar({placement='desktop'}:{placement?:'desktop'|'
               className="object-cover"
             />
           </div>
-          <div className="truncate max-w-[140px]">
+          <div className="min-w-0 truncate max-w-[140px]">
             <h4 className="font-semibold text-xs text-white hover:underline truncate">
               {user?.username} {user?.is_verified === true && <VerifiedBadge small />}
             </h4>
@@ -157,7 +157,7 @@ export function SuggestionsSidebar({placement='desktop'}:{placement?:'desktop'|'
             <p className="text-[11px] text-neutral-500 mt-1">
               New members will appear here when they join.
             </p>
-            <button type="button" className="mt-2 rounded-full bg-teal-400/10 px-4 py-2 text-xs font-semibold text-teal-300" onClick={invite}>{copied?'Invite link copied':'Invite friends'}</button>
+            <button type="button" className="mt-2 rounded-full bg-teal-400/10 px-4 py-2 text-xs font-semibold text-teal-800" onClick={invite}>{copied?'Invite link copied':'Invite friends'}</button>
           </div>
         ) : (
           <div className={placement==='mobile'?'flex max-w-full gap-3 overflow-x-auto pb-1 snap-x':placement==='explore'?'grid grid-cols-1 gap-3 lg:grid-cols-2':'space-y-3.5'}>
@@ -178,7 +178,7 @@ export function SuggestionsSidebar({placement='desktop'}:{placement?:'desktop'|'
                         className="object-cover"
                       />
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1">
                         <h5 className="truncate font-semibold text-xs text-white group-hover:underline cursor-pointer">
                           {item.username}
@@ -210,6 +210,7 @@ export function SuggestionsSidebar({placement='desktop'}:{placement?:'desktop'|'
         )}
       </div>
 
+      {!compact && <Link href="/invite" className="flex min-h-10 items-center justify-center rounded-xl border border-emerald-800/20 bg-emerald-50 px-3 text-sm font-semibold text-emerald-950">Invite friends</Link>}
       {/* Photogram Web Footer Links */}
       {!compact && <div className="text-[11px] text-neutral-500 space-y-2">
         <div className="flex flex-wrap gap-x-2 gap-y-1">
@@ -219,7 +220,7 @@ export function SuggestionsSidebar({placement='desktop'}:{placement?:'desktop'|'
           <span>•</span>
           <Link href="/privacy" className="hover:underline">Privacy</Link>
           <span>•</span>
-          <Link href="/terms" className="hover:underline">Terms</Link>
+          <Link href="/terms" className="hover:underline">Terms</Link><span>•</span><Link href="/report" className="hover:underline">Contact</Link>
         </div>
         <p className="text-[10px] uppercase tracking-wider text-neutral-600">
           © 2026 PHOTOGRAM • PURE VISUAL WEB

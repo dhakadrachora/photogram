@@ -11,7 +11,7 @@ export const metadata = publicPage('/terms', title, description);
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-black text-white px-4 py-12 max-w-3xl mx-auto select-none">
+    <div className="min-h-screen bg-white text-neutral-900 px-5 py-12 max-w-3xl mx-auto select-none">
       <PublicPageSchema path="/terms" title={title} description={description} type="WebPage" />
       <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-white mb-8">
         <ArrowLeft className="w-4 h-4" />
@@ -24,23 +24,23 @@ export default function TermsPage() {
         </div>
         <div>
           <h1 className="text-2xl font-bold">Terms of Service</h1>
-          <p className="text-xs text-neutral-400">Last updated: December 2026</p>
+          <p className="text-xs text-neutral-400">Last updated: 21 December 2026</p>
         </div>
       </div>
 
       <p className="mb-6 text-sm leading-relaxed text-neutral-700">These community rules explain what members may share, how to keep accounts secure and what happens when rules are broken. They apply to photos, captions, profiles and conversations. Use your own account, respect other members and share only content you have permission to publish.</p>
-      <div className="space-y-4 text-xs text-neutral-300 leading-relaxed">
-        <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-2">
+      <div className="space-y-4 text-sm text-neutral-700 leading-relaxed">
+        <div className="p-4 rounded-2xl bg-neutral-50 border border-neutral-200 space-y-2">
           <h2 className="font-bold text-white text-sm">1. Community Guidelines</h2>
           <p>
             Share photos you own or have permission to publish. These rules also apply to profiles, captions,
-            comments, World Chat and direct messages. Do not post harassment, hate speech, threats, sexual
+            comments, World Chat, direct messages and Friend Battles. Do not post harassment, hate speech, threats, sexual
             content involving minors, non-consensual intimate images or private information about others.
             Do not impersonate others, send unwanted sexual messages, share graphic violence or upload explicit images. Copyright infringement, scams, spam, fake engagement and automated abuse are prohibited. Never ask someone for a login code or password reset link.
           </p>
         </div>
 
-        <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-2">
+        <div className="p-4 rounded-2xl bg-neutral-50 border border-neutral-200 space-y-2">
           <h2 className="font-bold text-white text-sm">2. Account Responsibility</h2>
           <p>
             You are responsible for keeping your login credentials safe. Each user must have a unique
@@ -48,7 +48,7 @@ export default function TermsPage() {
           </p>
         </div>
 
-        <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-2">
+        <div className="p-4 rounded-2xl bg-neutral-50 border border-neutral-200 space-y-2">
           <h2 className="font-bold text-white text-sm">3. Content Ownership</h2>
           <p>
             You retain all rights and ownership to the photos and visual media you upload to Photogram.
@@ -62,12 +62,12 @@ export default function TermsPage() {
         <Link href="/report" className="mt-2 mr-4 inline-block text-sky-700 underline">Report a concern</Link>
         <Link href="/help#safety" className="mt-2 inline-block text-sky-700 underline">Read the safety guide</Link>
       </section>
-      <section className="mt-5 space-y-2 text-sm leading-relaxed"><h2 className="font-semibold">How should you handle a suspicious message?</h2><p>Do not send a password, verification code, payment or private information in response to an unexpected message. Stop interacting with the account and review the safety guide. World Chat messages are designed to expire after 24 hours, but others may have retained copies.</p></section>
+      <section className="mt-5 space-y-2 text-sm leading-relaxed"><h2 className="font-semibold">5. Friend Battles and voting</h2><p>Only send challenges to friends who are willing to participate. Both players must agree before their names, profile photos and scores become visible to signed-in members. Voting lasts 24 hours, and each eligible member may cast one vote. Vote manipulation, harassment, threats and fake engagement are prohibited.</p></section><section className="mt-5 space-y-2 text-sm leading-relaxed"><h2 className="font-semibold">How should you handle a suspicious message?</h2><p>Do not send a password, verification code, payment or private information in response to an unexpected message. Stop interacting with the account and review the safety guide. World Chat messages are designed to expire after 24 hours, but others may have retained copies.</p></section>
       <nav className="mt-6 flex gap-4 text-sm" aria-label="Photogram information">
-        <Link href="/privacy" className="text-sky-400 underline">Privacy Policy</Link>
-        <Link href="/help" className="text-sky-400 underline">Photogram Help</Link>
+        <Link href="/privacy" className="text-sky-700 underline">Privacy Policy</Link>
+        <Link href="/help" className="text-sky-700 underline">Photogram Help</Link>
       </nav>
-      <nav className="mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t border-neutral-200 pt-5 text-sm text-sky-700" aria-label="Photogram information"><Link href="/">Home</Link><Link href="/about">About</Link><Link href="/instagram-alternative">Instagram alternative</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy policy</Link><Link href="/terms">Community rules</Link></nav>
+      <nav className="mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t border-neutral-200 pt-5 text-sm text-sky-700" aria-label="Photogram information"><Link href="/">Home</Link><Link href="/about">About</Link><Link href="/instagram-alternative">Instagram alternative</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy policy</Link><Link href="/terms">Community rules</Link><Link href="/report">Contact &amp; report</Link></nav>
     </div>
   );
 }

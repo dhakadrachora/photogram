@@ -18,27 +18,10 @@ const homepage = {
 
 const developerBrand = { '@type': 'Brand', '@id': 'https://photogramweb.online/#developer-brand', name: 'DhakadRaChora' };
 
-const application = {
-  '@type': 'WebApplication',
-  '@id': 'https://photogramweb.online/#app',
-  name: 'Photogram',
-  url: 'https://photogramweb.online/',
-  description: 'Made in India, independent photo-sharing social web app with profiles, following and messaging.',
-  applicationCategory: 'SocialNetworkingApplication',
-  operatingSystem: 'Web browser',
-  browserRequirements: 'JavaScript and a supported modern browser',
-  isAccessibleForFree: true,
-  offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR', url: 'https://photogramweb.online/login?mode=signup' },
-  image: 'https://photogramweb.online/app-logo.png',
-  publisher: { '@id': organization['@id'] },
-  creator: { '@type': 'Organization', name: 'DhakadRaChora', brand: { '@id': developerBrand['@id'] } },
-  featureList: ['Photo posts and carousels', 'Following and saved photos', 'Creator discovery', 'Direct messages', 'World Chat']
-};
-
 export default function PublicHome() {
   return (
     <main className="mx-auto max-w-3xl px-5 py-12 text-neutral-700 sm:px-10 sm:py-20">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@graph': [organization, { '@type': 'WebSite', '@id': 'https://photogramweb.online/#website', name: 'Photogram', url: 'https://photogramweb.online/', publisher: { '@id': organization['@id'] } }, homepage, application, developerBrand] }) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@graph': [organization, { '@type': 'WebSite', '@id': 'https://photogramweb.online/#website', name: 'Photogram', url: 'https://photogramweb.online/', publisher: { '@id': organization['@id'] } }, homepage, developerBrand] }) }} />
       <div className="mb-4 flex flex-wrap items-center gap-3"><p className="text-sm font-semibold uppercase tracking-widest text-sky-700">Photogram</p><span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-semibold text-neutral-800"><span aria-hidden="true">🇮🇳</span> Made in India</span></div>
       <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-neutral-900 sm:text-5xl">Photogram: a photo-sharing social app</h1>
       <p className="mt-5 max-w-xl text-lg leading-relaxed">Photogram is a Made in India photo-sharing social app at photogramweb.online. Create a free web account to share photos, follow friends and send messages. Unlike Instagram, Photogram focuses on photos rather than Reels or Stories. Use it in a supported browser without an app-store download.</p>
@@ -50,7 +33,7 @@ export default function PublicHome() {
           <dt className="font-medium">Type</dt><dd>Independent photo-sharing social web app</dd>
           <dt className="font-medium">Cost</dt><dd>Free standard web account; internet charges may apply</dd>
           <dt className="font-medium">Key features</dt><dd>Photo feed, profiles, following, likes, comments, saved posts and messaging</dd>
-          <dt className="font-medium">Access</dt><dd>Supported mobile or desktop browser; account needed for member features</dd>
+          <dt className="font-medium">Photo limit</dt><dd>2 MB per photo</dd><dt className="font-medium">Battle duration</dt><dd>24 hours after both players agree</dd><dt className="font-medium">Access</dt><dd>Supported mobile or desktop browser; account needed for member features</dd>
         </dl>
         <p>Photogram is separate from Instagram and Meta. It does not import Instagram accounts, followers or posts.</p>
       </section>
@@ -65,10 +48,10 @@ export default function PublicHome() {
       </aside>
       <section className="mt-12 space-y-5 border-t border-neutral-200 pt-8 leading-relaxed">
         <h2 className="text-2xl font-semibold text-neutral-900">What can you do on Photogram?</h2>
-        <p><strong className="text-neutral-900">Share a photo or a carousel.</strong> Use Create to select an image and preview it before posting. Add a caption that explains what people are seeing. Use photos you took or have permission to share.</p>
+        <p><strong className="text-neutral-900">Share a photo or a carousel.</strong> Use Post to select an image and preview it before posting. Add a caption that explains what people are seeing. Use photos you took or have permission to share.</p>
         <p><strong className="text-neutral-900">Find the people you came for.</strong> Search for a username after signing in, or open Explore to discover accounts. Follow someone to bring their photos into the Following tab. Bookmark a post to find it again in Saved.</p>
-        <p><strong className="text-neutral-900">Send a private message.</strong> Search for a friend and open their profile to start a direct conversation. World Chat is different: it is shared with other signed-in members. Do not post private information in World Chat.</p>
-      </section>
+        <p><strong className="text-neutral-900">Send a direct message.</strong> Search for a friend and open their profile to start a direct conversation. World Chat is different: it is shared with other signed-in members. Do not post private information in World Chat.</p>
+      <h3 className="font-semibold text-neutral-900">How do Friend Battles work?</h3><p>Invite a mutual friend to a 1v1 Battle. Once both players agree, signed-in members can see the match and cast one vote during the 24-hour voting window. Read the <Link href="/help#battles" className="text-sky-700 underline">Battle guide</Link> before joining.</p></section>
       <section className="mt-10 space-y-4 border-t border-neutral-200 pt-8 leading-relaxed">
         <h2 className="text-2xl font-semibold text-neutral-900">Do you need to download anything?</h2>
         <p>No. Open Photogram in your browser and sign in to use the feed, profiles and messages. If your browser offers Install or Add to Home Screen, you can use it to make the web app easier to open. That is not a Play Store download.</p>
@@ -89,7 +72,7 @@ export default function PublicHome() {
         <Link className="text-sky-700 underline" href="/about">About Photogram</Link>
         <Link className="text-sky-700 underline" href="/help">Help</Link>
         <Link className="text-sky-700 underline" href="/privacy">Privacy Policy</Link>
-        <Link className="text-sky-700 underline" href="/terms">Community Rules</Link>
+        <Link className="text-sky-700 underline" href="/terms">Community Rules</Link><Link className="text-sky-700 underline" href="/report">Contact &amp; report</Link>
       </footer>
       <PublicFaq items={[{"question":"Do I need a separate account?","answer":"Yes. Create a Photogram account using your own email or available sign-in options. Instagram accounts and followers are not imported."},{"question":"What is the photo upload limit?","answer":"Photogram accepts photos up to 2 MB. Resize a larger photo before uploading."}]} />
       <nav className="mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t border-neutral-200 pt-5 text-sm text-sky-700" aria-label="Photogram information"><Link href="/">Home</Link><Link href="/about">About</Link><Link href="/instagram-alternative">Instagram alternative</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy policy</Link><Link href="/terms">Community rules</Link></nav>
