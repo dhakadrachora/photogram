@@ -87,6 +87,7 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     processFiles(e.target.files);
+    e.target.value = ""; // Allow retrying the same filename after validation.
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
@@ -178,12 +179,13 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
       onClick={() => { if (!submittingRef.current) onClose(); }}
     >
       <div
-        className="pg-mobile-sheet pg-create-sheet relative w-full max-w-lg bg-[#262626] border border-neutral-700 rounded-2xl overflow-hidden shadow-2xl flex flex-col"
+        role="dialog" aria-modal="true" aria-labelledby="pg-create-title"
+        className="pg-mobile-sheet pg-create-sheet relative w-full max-w-lg bg-white border border-neutral-200 rounded-2xl overflow-hidden shadow-2xl flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-700 bg-neutral-900">
-          <h2 className="text-sm font-semibold text-white">Create photo post</h2>
+        <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-200 bg-white">
+          <h2 id="pg-create-title" className="text-base font-semibold text-neutral-900">Create photo post</h2>
 
           <button
             onClick={() => { if (!submittingRef.current) onClose(); }}
@@ -198,7 +200,7 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
         {/* Content Area */}
         <div className="pg-create-body p-5 min-h-0 flex-1 overflow-y-auto no-scrollbar">
           {errorMessage && (
-            <div className="mb-4 p-3 rounded-xl bg-red-500/20 border border-red-500/30 text-red-300 text-xs font-semibold flex items-center gap-2">
+            <div role="alert" className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-semibold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
               <span>{errorMessage}</span>
             </div>
@@ -209,8 +211,8 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
               <div className="w-16 h-16 rounded-full bg-green-500/20 text-green-400 flex items-center justify-center mb-4">
                 <Check className="w-8 h-8 stroke-[2.5]" />
               </div>
-              <h3 className="text-lg font-bold text-white">Post Live on Photogram!</h3>
-              <p className="text-xs text-neutral-400 mt-1">Your content is now visible to all creators.</p>
+              <h3 className="text-lg font-bold text-white">Photo published</h3>
+              <p className="text-sm text-neutral-600 mt-1">Your photo post was published.</p>
             </div>
           ) : hasPost ? (
             <p role="status" className="rounded-xl bg-neutral-100 p-4 text-sm font-medium text-neutral-900">{postLimitMessage}</p>
@@ -219,28 +221,28 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
               onDragOver={(e) => e.preventDefault()}
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
-              className="flex flex-col items-center justify-center border-2 border-dashed border-neutral-600 hover:border-[#0095f6] rounded-xl p-8 py-12 text-center cursor-pointer transition-colors bg-neutral-900/50"
+              className="flex flex-col items-center justify-center border-2 border-dashed border-neutral-300 hover:border-emerald-700 rounded-xl p-6 py-10 text-center cursor-pointer transition-colors bg-neutral-50"
             >
-              <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center text-neutral-300 mb-4">
+              <div className="w-16 h-16 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-800 mb-4">
                 <ImageIcon className="w-8 h-8" />
               </div>
 
               <h4 className="text-sm font-semibold text-white mb-1">
                 Select photos
               </h4>
-              <p className="text-xs text-neutral-400 mb-2 max-w-xs leading-relaxed">
-                Choose one photo or several for a carousel.
+              <p className="text-sm text-neutral-600 mb-2 max-w-xs leading-relaxed">
+                Choose one photo or several for a carousel. Each account can keep one photo post.
               </p>
-              <span className="text-[10px] text-emerald-400 font-medium mb-4 flex items-center gap-1">
+              <span className="text-xs text-emerald-800 font-medium mb-4 flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>Up to 10 photos, 2 MB each · optimized for faster loading</span>
               </span>
 
               <button
                 type="button"
-                className="px-4 py-2 bg-[#0095f6] hover:bg-sky-500 text-xs font-semibold text-white rounded-lg transition-colors cursor-pointer"
+                className="px-5 min-h-11 bg-sky-700 hover:bg-sky-800 text-sm font-semibold text-white rounded-lg transition-colors cursor-pointer"
               >
-                Choose Files
+                Choose photos
               </button>
 
               <input
@@ -268,6 +270,7 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
                     {activePreviewIdx > 0 && (
                       <button
                         type="button"
+                        aria-label="Previous photo"
                         onClick={() => setActivePreviewIdx((p) => p - 1)}
                         className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/70 text-white hover:bg-black transition-colors"
                       >
@@ -277,6 +280,7 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
                     {activePreviewIdx < previewUrls.length - 1 && (
                       <button
                         type="button"
+                        aria-label="Next photo"
                         onClick={() => setActivePreviewIdx((p) => p + 1)}
                         className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/70 text-white hover:bg-black transition-colors"
                       >
@@ -291,6 +295,7 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
 
                 <button
                   type="button"
+                  aria-label="Remove selected photos"
                   onClick={handleReset}
                   disabled={isSubmitting}
                   className="absolute top-2 right-2 p-1.5 rounded-full bg-black/70 text-white hover:bg-black transition-colors"
@@ -318,9 +323,10 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
                 <textarea
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
+                  aria-label="Photo caption"
                   placeholder="Write a caption with #hashtags and @mentions..."
                   rows={2}
-                  className="w-full bg-neutral-900 border border-neutral-700 rounded-xl p-3 text-xs text-white placeholder-neutral-500 outline-none focus:border-[#0095f6] transition-colors resize-none"
+                  className="w-full bg-white border border-neutral-300 rounded-xl p-3 text-base text-neutral-900 placeholder-neutral-500 outline-none focus:border-[#0095f6] transition-colors resize-none"
                 />
                 <div className="flex flex-wrap gap-1 mt-1.5">
                   {POPULAR_TAGS.map((tag) => (
@@ -328,7 +334,7 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
                       type="button"
                       key={tag}
                       onClick={() => addHashtag(tag)}
-                      className="text-[10px] px-2 py-0.5 rounded-md bg-neutral-800 hover:bg-neutral-700 text-neutral-300 cursor-pointer"
+                      className="text-xs px-3 py-2 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-800 cursor-pointer"
                     >
                       #{tag}
                     </button>
@@ -336,14 +342,15 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 bg-neutral-900 border border-neutral-700 rounded-xl px-3 py-2">
+              <div className="flex items-center gap-2 bg-white border border-neutral-300 rounded-xl px-3 py-3">
                 <MapPin className="w-4 h-4 text-neutral-400 shrink-0" />
                 <input
                   type="text"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
+                  aria-label="Location (optional)"
                   placeholder="Add location"
-                  className="w-full bg-transparent text-xs text-white placeholder-neutral-500 outline-none"
+                  className="w-full bg-transparent text-base text-neutral-900 placeholder-neutral-500 outline-none"
                 />
               </div>
 
@@ -352,7 +359,7 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
                   type="button"
                   onClick={handleReset}
                   disabled={isSubmitting}
-                  className="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-xs font-semibold text-white rounded-lg transition-colors cursor-pointer"
+                  className="px-4 min-h-11 bg-neutral-100 hover:bg-neutral-200 text-sm font-semibold text-neutral-800 rounded-lg transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -360,7 +367,7 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex items-center gap-1.5 px-5 py-2 bg-[#0095f6] hover:bg-sky-500 disabled:opacity-50 text-xs font-semibold text-white rounded-lg transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 px-5 min-h-11 bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-sm font-semibold text-white rounded-lg transition-colors cursor-pointer"
                 >
                   {isSubmitting ? (
                     <>
@@ -368,7 +375,7 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
                       <span>Optimizing...</span>
                     </>
                   ) : (
-                    <span>Upload photos</span>
+                    <span>Publish post</span>
                   )}
                 </button>
               </div>

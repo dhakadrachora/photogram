@@ -18,7 +18,7 @@ import {
   XCircle,
   Loader2,
 } from 'lucide-react';
-import Image from 'next/image';
+import PhotogramMark from '@/components/layout/PhotogramMark';
 
 type AuthMode = 'login' | 'signup' | 'forgot';
 
@@ -118,7 +118,7 @@ function LoginFormContent() {
   const googleButton = <div className="my-3 w-full space-y-2">
     {googleStatus === 'enabled' ? <button type="button" disabled={loading || !acceptedRules} onClick={continueGoogle}
       className="flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm font-semibold text-neutral-900 hover:bg-neutral-50 disabled:opacity-60"><span aria-hidden="true" className="text-lg font-bold text-[#4285F4]">G</span>Continue with Google</button>
-      : <div className="text-center text-xs text-neutral-500" role="status">{googleStatus === 'checking' ? 'Checking Google sign-in…' : <>Google sign-in is {googleStatus === 'disabled' ? 'not enabled yet' : 'temporarily unavailable'}. You can sign in with email. <button type="button" onClick={()=>setGoogleCheck(value=>value+1)} className="font-semibold text-sky-700 underline">Check again</button></>}</div>}
+      : <div className="text-center text-sm text-neutral-600" role="status">{googleStatus === 'checking' ? 'Checking Google sign-in…' : <>Google sign-in is {googleStatus === 'disabled' ? 'not enabled yet' : 'temporarily unavailable'}. You can sign in with email. <button type="button" onClick={()=>setGoogleCheck(value=>value+1)} className="font-semibold text-sky-700 underline">Check again</button></>}</div>}
   </div>;
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -220,7 +220,7 @@ function LoginFormContent() {
     }
 
     const cleanUsername = username.trim().toLowerCase();
-    if (!identifier.trim() || !identifier.includes('@')) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier.trim())) {
       setError('Please provide a valid email address.');
       return;
     }
@@ -329,7 +329,7 @@ function LoginFormContent() {
     }
   };
 
-  const isIdentifierValid = identifier.trim().length >= 3;
+  const isIdentifierValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier.trim());
 
   return (
     <div className="pg-auth-screen min-h-dvh bg-neutral-50 text-neutral-900 flex flex-col justify-between items-center px-4 py-8">
@@ -345,16 +345,9 @@ function LoginFormContent() {
                   {/* App Icon + Title */}
                   <div className="flex flex-col items-center gap-2 mb-6">
                     <div className="w-14 h-14 rounded-2xl overflow-hidden shadow-lg ring-1 ring-white/20">
-                      <Image
-                        src="/app-logo.png"
-                        alt="Photogram"
-                        width={56}
-                        height={56}
-                        priority
-                        className="object-cover w-full h-full"
-                      />
+                      <PhotogramMark size={56} />
                     </div>
-                    <h1 className="text-3xl font-normal tracking-tight text-white font-serif italic select-none">
+                    <h1 className="text-3xl font-bold tracking-tight text-neutral-900 select-none">
                       Photogram
                     </h1>
                     <p className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-neutral-950 px-3 py-1 text-xs font-semibold text-white"><span aria-hidden="true">🇮🇳</span> Made in India <span aria-hidden="true" className="text-orange-400">•</span></p>
@@ -364,14 +357,14 @@ function LoginFormContent() {
                   {googleButton}
                   {/* Feedback Messages */}
                   {error && (
-                    <div className="w-full bg-red-950/40 border border-red-800 text-red-300 text-xs p-2.5 rounded-sm mb-3 flex items-center gap-2">
+                    <div className="w-full bg-red-50 border border-red-200 text-red-800 text-xs p-2.5 rounded-sm mb-3 flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
                       <span>{error}</span>
                     </div>
                   )}
 
                   {successMsg && (
-                    <div className="w-full bg-green-950/40 border border-green-800 text-green-300 text-xs p-2.5 rounded-sm mb-3 flex items-center gap-2">
+                    <div className="w-full bg-green-50 border border-green-200 text-green-800 text-xs p-2.5 rounded-sm mb-3 flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 shrink-0 text-green-400" />
                       <span>{successMsg}</span>
                     </div>
@@ -387,7 +380,7 @@ function LoginFormContent() {
                         autoComplete="username"
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
-                        className="w-full bg-[#121212] border border-[#262626] text-base text-white px-3 py-3 rounded-lg outline-none focus:border-neutral-500 placeholder:text-neutral-500 transition-colors"
+                        className="w-full bg-white border border-neutral-300 text-base text-neutral-900 px-3 py-3 rounded-lg outline-none focus:border-neutral-500 placeholder:text-neutral-500 transition-colors"
                       />
                     </div>
 
@@ -400,7 +393,7 @@ function LoginFormContent() {
                         autoComplete="current-password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full bg-[#121212] border border-[#262626] text-base text-white pl-3 pr-14 py-3 rounded-lg outline-none focus:border-neutral-500 placeholder:text-neutral-500 transition-colors"
+                        className="w-full bg-white border border-neutral-300 text-base text-neutral-900 pl-3 pr-14 py-3 rounded-lg outline-none focus:border-neutral-500 placeholder:text-neutral-500 transition-colors"
                       />
                       {password.length > 0 && (
                         <button
@@ -417,7 +410,7 @@ function LoginFormContent() {
                     <button
                       type="submit"
                       disabled={loading || !acceptedRules || !identifier.trim() || !password}
-                      className="w-full min-h-11 py-2 bg-sky-700 hover:bg-[#1877f2] disabled:opacity-40 disabled:hover:bg-[#0095f6] text-white text-xs font-semibold rounded-lg transition-colors mt-2"
+                      className="w-full min-h-11 py-2 bg-sky-700 hover:bg-sky-800 disabled:opacity-40 text-white text-sm font-semibold rounded-lg transition-colors mt-2"
                     >
                       {loading ? 'Logging in...' : 'Log in'}
                     </button>
@@ -427,7 +420,7 @@ function LoginFormContent() {
                   <button
                     type="button"
                     onClick={() => switchMode('forgot')}
-                    className="mt-6 text-[12px] text-neutral-400 hover:text-white transition-colors"
+                    className="mt-6 text-sm text-sky-700 hover:underline transition-colors"
                   >
                     Forgot password?
                   </button>
@@ -440,15 +433,9 @@ function LoginFormContent() {
                   {/* App Icon + Title */}
                   <div className="flex flex-col items-center gap-2 mb-3">
                     <div className="w-12 h-12 rounded-2xl overflow-hidden shadow-lg ring-1 ring-white/20">
-                      <Image
-                        src="/app-logo.png"
-                        alt="Photogram"
-                        width={48}
-                        height={48}
-                        className="object-cover w-full h-full"
-                      />
+                      <PhotogramMark size={48} />
                     </div>
-                    <h1 className="text-3xl font-normal tracking-tight text-white font-serif italic select-none">
+                    <h1 className="text-3xl font-bold tracking-tight text-neutral-900 select-none">
                       Photogram
                     </h1>
                     <p className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-neutral-950 px-3 py-1 text-xs font-semibold text-white"><span aria-hidden="true">🇮🇳</span> Made in India <span aria-hidden="true" className="text-orange-400">•</span></p>
@@ -461,14 +448,14 @@ function LoginFormContent() {
                   {googleButton}
 
                   {error && (
-                    <div className="w-full bg-red-950/40 border border-red-800 text-red-300 text-xs p-2.5 rounded-sm mb-3 flex items-center gap-2">
+                    <div className="w-full bg-red-50 border border-red-200 text-red-800 text-xs p-2.5 rounded-sm mb-3 flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
                       <span>{error}</span>
                     </div>
                   )}
 
                   {successMsg && (
-                    <div className="w-full bg-green-950/40 border border-green-800 text-green-300 text-xs p-2.5 rounded-sm mb-3 flex items-center gap-2">
+                    <div className="w-full bg-green-50 border border-green-200 text-green-800 text-xs p-2.5 rounded-sm mb-3 flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 shrink-0 text-green-400" />
                       <span>{successMsg}</span>
                     </div>
@@ -479,10 +466,12 @@ function LoginFormContent() {
                     <div className="relative">
                       <input
                         type="email"
-                        placeholder="Email Address"
+                        placeholder="Email address"
+                        aria-label="Email address"
+                        autoComplete="email"
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
-                        className="w-full bg-[#121212] border border-[#262626] text-base text-white px-3 py-3 rounded-lg outline-none focus:border-neutral-500 placeholder:text-neutral-500"
+                        className="w-full bg-white border border-neutral-300 text-base text-neutral-900 px-3 py-3 rounded-lg outline-none focus:border-neutral-500 placeholder:text-neutral-500"
                       />
                       {isIdentifierValid && (
                         <CheckCircle2 className="w-4 h-4 text-green-500 absolute right-2.5 top-1/2 -translate-y-1/2" />
@@ -493,10 +482,12 @@ function LoginFormContent() {
                     <div className="relative">
                       <input
                         type={showPassword ? 'text' : 'password'}
-                        placeholder="Password (min 6 chars)"
+                        placeholder="Password (at least 12 characters)"
+                        aria-label="Password (at least 12 characters)"
+                        autoComplete="new-password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full bg-[#121212] border border-[#262626] text-base text-white pl-3 pr-14 py-3 rounded-lg outline-none focus:border-neutral-500 placeholder:text-neutral-500"
+                        className="w-full bg-white border border-neutral-300 text-base text-neutral-900 pl-3 pr-14 py-3 rounded-lg outline-none focus:border-neutral-500 placeholder:text-neutral-500"
                       />
                       {password.length > 0 && (
                         <button
@@ -513,10 +504,12 @@ function LoginFormContent() {
                     <div className="relative">
                       <input
                         type="text"
-                        placeholder="Full Name"
+                        placeholder="Full name"
+                        aria-label="Full name"
+                        autoComplete="name"
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        className="w-full bg-[#121212] border border-[#262626] text-base text-white px-3 py-3 rounded-lg outline-none focus:border-neutral-500 placeholder:text-neutral-500"
+                        className="w-full bg-white border border-neutral-300 text-base text-neutral-900 px-3 py-3 rounded-lg outline-none focus:border-neutral-500 placeholder:text-neutral-500"
                       />
                     </div>
 
@@ -525,6 +518,7 @@ function LoginFormContent() {
                       <input
                         type="text"
                         placeholder="Username"
+                        aria-label="Username"
                         value={username}
                         onChange={(e) => {
                           setUsername(e.target.value.toLowerCase());
@@ -533,7 +527,7 @@ function LoginFormContent() {
                         autoCapitalize="none"
                         autoComplete="username"
                         spellCheck={false}
-                        className={`w-full bg-[#121212] border text-xs text-white pl-2.5 pr-8 py-2.5 rounded-sm outline-none placeholder:text-neutral-500 transition-colors ${
+                        className={`w-full bg-white border text-base text-neutral-900 pl-3 pr-8 py-3 rounded-lg outline-none placeholder:text-neutral-500 transition-colors ${
                           usernameStatus.available === true
                             ? 'border-green-600 focus:border-green-500'
                             : usernameStatus.available === false
@@ -556,7 +550,7 @@ function LoginFormContent() {
                     {usernameStatus.message && (
                       <p
                         className={`text-[11px] font-medium px-1 ${
-                          usernameStatus.available === true ? 'text-green-400' : 'text-red-400'
+                          usernameStatus.available === true ? 'text-green-800' : 'text-red-800'
                         }`}
                       >
                         {usernameStatus.message}
@@ -573,9 +567,10 @@ function LoginFormContent() {
                         !password ||
                         password.length < 12 ||
                         !username.trim() ||
+                        usernameStatus.checking ||
                         usernameStatus.available === false
                       }
-                      className="w-full py-2 bg-[#0095f6] hover:bg-[#1877f2] disabled:opacity-40 disabled:hover:bg-[#0095f6] text-white text-xs font-semibold rounded-lg transition-colors mt-2"
+                      className="w-full min-h-11 py-2 bg-sky-700 hover:bg-sky-800 disabled:opacity-40 text-white text-sm font-semibold rounded-lg transition-colors mt-2"
                     >
                       {loading ? 'Creating account...' : 'Sign up'}
                     </button>
@@ -599,21 +594,21 @@ function LoginFormContent() {
                   </p>
 
                   {error && (
-                    <div className="w-full bg-red-950/40 border border-red-800 text-red-300 text-xs p-2.5 rounded-sm mb-3 flex items-center gap-2">
+                    <div className="w-full bg-red-50 border border-red-200 text-red-800 text-xs p-2.5 rounded-sm mb-3 flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
                       <span>{error}</span>
                     </div>
                   )}
 
                   {successMsg && (
-                    <div className="w-full bg-green-950/40 border border-green-800 text-green-300 text-xs p-2.5 rounded-sm mb-3 flex items-center gap-2">
+                    <div className="w-full bg-green-50 border border-green-200 text-green-800 text-xs p-2.5 rounded-sm mb-3 flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 shrink-0 text-green-400" />
                       <span>{successMsg}</span>
                     </div>
                   )}
 
                   {!recoveryReady && invalidRecoveryLink && !resetSent && (
-                    <p role="alert" className="mb-3 text-xs text-amber-300">This reset link is invalid or expired. Request a new one below.</p>
+                    <p role="alert" className="mb-3 text-sm text-amber-800">This reset link is invalid or expired. Request a new one below.</p>
                   )}
                   {!recoveryReady ? (
                     <form onSubmit={handleResetRequest} className="w-full space-y-3">
@@ -625,13 +620,13 @@ function LoginFormContent() {
                         placeholder="Registered email address"
                         value={resetIdentifier}
                         onChange={(e) => { setResetIdentifier(e.target.value); setResetSent(false); setSuccessMsg(''); setError(''); }}
-                        className="w-full bg-[#121212] border border-[#262626] text-base text-white px-3 py-3 rounded-lg outline-none focus:border-neutral-500 placeholder:text-neutral-500"
+                        className="w-full bg-white border border-neutral-300 text-base text-neutral-900 px-3 py-3 rounded-lg outline-none focus:border-neutral-500 placeholder:text-neutral-500"
                       />
 
                       <button
                         type="submit"
                         disabled={loading || secondsUntilResend > 0 || !resetIdentifier.trim()}
-                        className="w-full py-2 bg-[#0095f6] hover:bg-[#1877f2] disabled:opacity-40 disabled:hover:bg-[#0095f6] text-white text-xs font-semibold rounded-lg transition-colors"
+                        className="w-full min-h-11 py-2 bg-sky-700 hover:bg-sky-800 disabled:opacity-40 text-white text-sm font-semibold rounded-lg transition-colors"
                       >
                         {loading ? 'Sending link...' : secondsUntilResend > 0 ? `Resend in ${secondsUntilResend}s` : resetSent ? 'Resend reset link' : 'Send reset link'}
                       </button>
@@ -647,15 +642,16 @@ function LoginFormContent() {
                       <div className="relative">
                         <input
                           type={showNewPassword ? 'text' : 'password'}
-                          placeholder="New Password (min 6 chars)"
+                          placeholder="New password (at least 12 characters)"
                           aria-label="New password"
                           autoComplete="new-password"
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
-                          className="w-full bg-[#121212] border border-[#262626] text-xs text-white px-2.5 py-2 rounded-sm outline-none focus:border-neutral-500"
+                          className="w-full bg-white border border-neutral-300 text-base text-neutral-900 px-3 py-3 rounded-lg outline-none focus:border-neutral-500"
                         />
                         <button
                           type="button"
+                          aria-label={showNewPassword ? "Hide new password" : "Show new password"}
                           onClick={() => setShowNewPassword(!showNewPassword)}
                           className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white"
                         >
@@ -670,7 +666,7 @@ function LoginFormContent() {
                         autoComplete="new-password"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="w-full bg-[#121212] border border-[#262626] text-xs text-white px-2.5 py-2 rounded-sm outline-none focus:border-neutral-500"
+                        className="w-full bg-white border border-neutral-300 text-base text-neutral-900 px-3 py-3 rounded-lg outline-none focus:border-neutral-500"
                       />
 
                       <button
@@ -703,14 +699,14 @@ function LoginFormContent() {
             </div>
 
             {/* Bottom Sub-Card (Toggles between modes) */}
-            <div className="bg-black border border-[#262626] rounded-sm py-5 text-center text-xs text-neutral-300">
+            <div className="bg-white border border-neutral-200 rounded-xl py-5 text-center text-sm text-neutral-700">
               {mode === 'login' && (
                 <p>
                   Don&apos;t have an account?{' '}
                   <button
                     type="button"
                     onClick={() => switchMode('signup')}
-                    className="font-semibold text-[#0095f6] hover:underline"
+                    className="font-semibold text-sky-700 hover:underline"
                   >
                     Sign up
                   </button>
