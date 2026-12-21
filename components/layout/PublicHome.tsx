@@ -37,7 +37,7 @@ export default function PublicHome() {
           <dt className="font-medium">Type</dt><dd>Independent photo-sharing social web app</dd>
           <dt className="font-medium">Cost</dt><dd>Free standard web account; internet charges may apply</dd>
           <dt className="font-medium">Key features</dt><dd>Photo feed, profiles, following, likes, comments, saved posts and messaging</dd>
-          <dt className="font-medium">Photo limit</dt><dd>2 MB per photo</dd><dt className="font-medium">Battle duration</dt><dd>24 hours after both players agree</dd><dt className="font-medium">Access</dt><dd>Supported mobile or desktop browser; account needed for member features</dd>
+          <dt className="font-medium">Photo limit</dt><dd>2 MB per photo</dd><dt className="font-medium">Battle duration</dt><dd>1, 6 or 24 hours after both players agree</dd><dt className="font-medium">Access</dt><dd>Supported mobile or desktop browser; account needed for member features</dd>
         </dl>
         <p>Photogram is separate from Instagram and Meta. It does not import Instagram accounts, followers or posts.</p>
       </section>
@@ -51,7 +51,7 @@ export default function PublicHome() {
         <p><strong className="text-neutral-900">Share a photo or a carousel.</strong> Use Post to select an image and preview it before posting. Add a caption that explains what people are seeing. Use photos you took or have permission to share.</p>
         <p><strong className="text-neutral-900">Find the people you came for.</strong> Search for a username after signing in, or open Explore to discover accounts. Follow someone to bring their photos into the Following tab. Bookmark a post to find it again in Saved.</p>
         <p><strong className="text-neutral-900">Send a direct message.</strong> Search for a friend and open their profile to start a direct conversation. World Chat is different: it is shared with other signed-in members. Do not post private information in World Chat.</p>
-      <h3 className="font-semibold text-neutral-900">How do Friend Battles work?</h3><p>Invite a mutual friend to a 1v1 Battle. Once both players agree, signed-in members can see the match and cast one vote during the 24-hour voting window. Read the <Link href="/help#battles" className="text-neutral-800 underline">Battle guide</Link> before joining.</p></section>
+      <h3 className="font-semibold text-neutral-900">How do Friend Battles work?</h3><p>Invite a mutual friend to a 1v1 Battle. Once both players agree, signed-in members can see the match. Eligible members have one vote and can change it before the round closes. Read the <Link href="/help#battles" className="text-neutral-800 underline">Battle guide</Link> before joining.</p></section>
       <section className="mt-10 space-y-4 border-t border-neutral-200 pt-8 leading-relaxed">
         <h2 className="text-2xl font-semibold text-neutral-900">Do you need to download anything?</h2>
         <p>No. Open Photogram in your browser and sign in to use the feed, profiles and messages. If your browser offers Install or Add to Home Screen, you can use it to make the web app easier to open. That is not a Play Store download.</p>

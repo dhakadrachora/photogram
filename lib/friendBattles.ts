@@ -17,8 +17,13 @@ export type FriendBattle = {
   opponent: BattleProfile;
   ends_at: string | null;
   created_at: string;
-  challenger_votes: number;
-  opponent_votes: number;
+  // Fair public battles intentionally omit totals until a viewer votes or voting ends.
+  challenger_votes: number | null;
+  opponent_votes: number | null;
+  rules_version?: number;
+  duration_minutes?: number;
+  results_visible?: boolean;
+  vote_block_reason?: string | null;
   my_vote: string | null;
   can_vote: boolean;
   viewer_role: 'challenger' | 'opponent' | 'spectator';
@@ -38,6 +43,7 @@ export function battleResult(match: FriendBattle) {
   if (match.status !== 'completed') return null;
   const left = match.challenger_votes;
   const right = match.opponent_votes;
+  if (typeof left !== 'number' || typeof right !== 'number' || !Number.isSafeInteger(left) || !Number.isSafeInteger(right) || left < 0 || right < 0) return null;
   if (left === right) return { kind: left === 0 ? 'no-votes' as const : 'tie' as const, winner: null, winnerVotes: left, otherVotes: right, margin: 0 };
   const challengerWon = left > right;
   return { kind: 'winner' as const, winner: challengerWon ? match.challenger : match.opponent,

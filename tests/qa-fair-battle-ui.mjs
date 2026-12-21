@@ -1,0 +1,201 @@
+// Run against a local build with NEXT_PUBLIC_FRIEND_BATTLES=true and
+// NEXT_PUBLIC_SUPABASE_URL=https://battle-fixture.invalid. No production requests.
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import puppeteer from 'puppeteer-core';
+
+const requireFixture = createRequire(process.env.PHOTOGRAM_DB_FIXTURE_MODULE || import.meta.url);
+const { PGlite } = requireFixture('@electric-sql/pglite');
+const origin = new URL(process.env.PHOTOGRAM_TEST_ORIGIN || 'http://127.0.0.1:3116');
+assert(['localhost', '127.0.0.1'].includes(origin.hostname), 'Test must not run against production');
+const db = new PGlite();
+const fixture = new URL('../supabase/migrations/', import.meta.url);
+const coreFiles = (await readdir(fixture)).filter(name => /_(?:friend_battles|battle_inbox|battle_pagination|battle_public|public_battle|public_battles|battle_public_voting|public_battle_voting|battle_leaderboard|battle_live_feed)\.sql$/.test(name)).sort();
+assert.equal(coreFiles.length, 6);
+const fairFiles = (await readdir(fixture)).filter(name => /_(?:fair_battle_core|battle_engagement)\.sql$/.test(name)).sort();
+assert.ok(fairFiles.length, 'Supply additive fair migrations in install order');
+const migrations = [...coreFiles, ...fairFiles];
+const worldMessages = [];
+const people = ['alice', 'bob', 'cara', 'outsider'].map((username, i) => ({
+  id: `00000000-0000-4000-8000-00000000000${i + 1}`, username,
+  full_name: username[0].toUpperCase() + username.slice(1),
+  avatar_url: `https://battle-fixture.invalid/${username}.png`,
+}));
+await db.exec(`create role authenticated; create role anon; create schema auth;
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+grant usage on schema auth to authenticated,anon;
+create table auth.users (id uuid primary key, created_at timestamptz not null, email text, phone text, email_confirmed_at timestamptz, phone_confirmed_at timestamptz);
+create table public.profiles (id uuid primary key, username text, full_name text, avatar_url text);
+create table public.follows (follower_id uuid, following_id uuid, primary key(follower_id,following_id));
+create table public.user_blocks (blocker_id uuid, blocked_id uuid, primary key(blocker_id,blocked_id));`);
+for (const p of people) {
+  await db.query('insert into profiles values ($1,$2,$3,$4)', Object.values(p));
+  await db.query("insert into auth.users (id,created_at,email,email_confirmed_at) values ($1,now()-interval '2 hours',$2,now())",[p.id,p.username+'@example.test']);
+}
+for (const a of people.slice(0, 3)) for (const b of people.slice(0, 3)) {
+  if (a.id !== b.id) await db.query('insert into follows values ($1,$2)', [a.id,b.id]);
+}
+for (const migration of migrations) await db.exec(await readFile(new URL(migration, fixture), 'utf8'));
+const rpcArgs = {
+  photogram_battle_invite_fair: ['p_friend','p_duration_minutes'],
+  photogram_battle_invite: ['p_friend'],
+  photogram_battle_invite_with_visibility: ['p_friend','p_visibility'],
+  photogram_battle_accept_public: ['p_battle'],
+  photogram_battle_respond: ['p_battle','p_accept'],
+  photogram_battle_vote: ['p_battle','p_player'],
+  photogram_battle_list: [],
+  photogram_battle_friends: [],
+  photogram_battle_leaderboard: ['p_limit'],
+  photogram_battle_live_feed: ['p_limit'],
+  photogram_battle_pending_invites: [],
+  photogram_battle_get: ['p_battle'],
+  photogram_battle_cancel: ['p_battle'],
+  photogram_battle_page: ['p_before','p_before_id','p_page_size'],
+  photogram_battle_comments_list: ['p_battle','p_limit'],
+  photogram_battle_comment_add: ['p_battle','p_body'],
+  photogram_battle_comment_delete: ['p_comment'],
+  photogram_battle_comment_report: ['p_comment','p_reason'],
+  photogram_battle_voter_badge: ['p_profile'],
+};
+const browser = await puppeteer.launch({
+  executablePath: process.env.CHROME_BIN || '/usr/bin/chromium', headless: true, args: ['--no-sandbox','--disable-dev-shm-usage','--disable-background-timer-throttling','--disable-renderer-backgrounding'],
+});
+
+async function open(person, mobile = false) {
+  const context = await browser.createBrowserContext();
+  const page = await context.newPage();
+  page.setDefaultTimeout(22000);
+  page.setDefaultNavigationTimeout(45000);
+  if (process.env.PHOTOGRAM_QA_DEBUG) {
+    page.on('console', msg => console.error(person?.username, msg.type(), msg.text()));
+    page.on('pageerror', err => console.error(person?.username, err.message));
+  }
+  if (mobile) await page.setViewport({ width: 390,height: 844,isMobile: true,hasTouch: true });
+  await page.setRequestInterception(true);
+  page.on('request', async request => {
+    const target = new URL(request.url());
+    if (target.origin === origin.origin || target.protocol === 'data:') return request.continue();
+    if (target.hostname !== 'battle-fixture.invalid') return request.abort();
+    const cors = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*'};
+    const send = (data, status = 200) => request.respond({status, headers:cors,contentType:'application/json',body:JSON.stringify(data)});
+    if (request.method() === 'OPTIONS') return send(null);
+    if (target.pathname.endsWith('.png')) {
+      return request.respond({ status: 200, headers: cors, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64') });
+    }
+    if (target.pathname === '/rest/v1/profiles') {
+      if (target.searchParams.get('username')?.startsWith('imatch.')) {
+        assert.ok(target.searchParams.getAll('username').some(v => v.startsWith('not.imatch.^user_')));
+        assert.ok(target.searchParams.getAll('full_name').some(v => v.startsWith('match.')));
+        return send([{...people[2],avatar_url:'/avatar-default.svg'}, {id:'placeholder-id',username:'user_c80f1122334455667788',full_name:'Photogram User',avatar_url:'/avatar-default.svg'}]);
+      }
+      return send(target.searchParams.has('id') && person ? [{ ...person, avatar_url: '/avatar-default.svg' }] : []);
+    }
+    if (target.pathname === '/auth/v1/user') return send(person);
+    if (target.pathname === '/rest/v1/notifications' && request.method() === 'HEAD') {
+      return request.respond({status:200,headers:{...cors,'content-range':'*/0'}});
+    }
+    if (target.pathname === '/rest/v1/world_messages') {
+      if (request.method() === 'POST') {
+        const { body } = JSON.parse(request.postData() || '{}');
+        const msg = { id:'local-world-message',user_id:person.id,body,created_at:new Date().toISOString(),profiles:{username:person.username} };
+        worldMessages.push(msg);
+        return send(msg,201);
+      }
+      return send(worldMessages);
+    }
+
+    const name = target.pathname.replace('/rest/v1/rpc/','');
+    if (!Object.hasOwn(rpcArgs,name)) return send([]);
+    const params = JSON.parse(request.postData() || '{}');
+    try {
+      const value = await db.transaction(async tx => {
+        await tx.exec('set local role authenticated');
+        await tx.query('select set_config(\'request.jwt.claim.sub\',$1,true)', [person.id]);
+        const { rows } = await tx.query(`select public.${name}(${rpcArgs[name].map((_,i)=>'$'+(i+1)).join(',')}) as value`, rpcArgs[name].map(key=>params[key]));
+        return rows[0].value;
+      });
+      return send(value);
+    } catch(error) { return send({ message:error.message },400); }
+  });
+  if (person) await page.evaluateOnNewDocument(user => {
+    const payload = btoa(JSON.stringify({ sub:user.id,exp:Math.floor(Date.now()/1000)+7200 })).replace(/=+$/,'');
+    const data = { access_token:'eyJhbGciOiJIUzI1NiJ9.'+payload+'.fixture', refresh_token:'fixture',
+      token_type:'bearer', expires_at:Math.floor(Date.now()/1000)+7200, user:{...user,aud:'authenticated',user_metadata:{}} };
+    localStorage.setItem('sb-battle-fixture-auth-token', JSON.stringify(data));
+  }, person);
+  return page;
+}
+
+const seen = async (page, value) => {
+  await page.bringToFront();
+  try { await page.waitForFunction(text => document.body.innerText.toLowerCase().includes(text.toLowerCase()), {}, value); }
+  catch (error) { throw new Error(`Expected ${value} at ${page.url()}: ${(await page.$eval('body', node => node.innerText)).slice(0,650)}`, { cause:error }); }
+};
+const click = async (page, text) => {
+  await page.bringToFront();
+  const el = await page.waitForFunction(label => [...document.querySelectorAll('button,a')].find(x => x.innerText.trim() === label && x.getClientRects().length && !x.disabled), {}, text);
+  await el.evaluate(node => node.scrollIntoView({block:'center', inline:'center'}));
+  await el.asElement().click();
+};
+
+
+try {
+  const [alice,bob,cara,viewer]=await Promise.all([open(people[0],true),open(people[1]),open(people[2],true),open(people[3])]);
+  await alice.goto(new URL('/battle',origin).href);
+  await alice.waitForSelector('#battle-friend');
+  await alice.select('#battle-friend', people[1].id);
+  await alice.click('label:has(input[name=battle-duration][value="60"])');
+  await alice.click('#battle-public-send-consent');
+  await click(alice,'Send public Battle invite');
+  await seen(alice,'Waiting for acceptance');
+  const [{id}] = (await db.query("select id from photogram_battle_private.battles where status='pending'")).rows;
+  const battleUrl=new URL('/battle?match='+id,origin).href;
+  await bob.goto(battleUrl);
+  await bob.waitForSelector('article input[type=checkbox]');
+  await bob.click('article input[type=checkbox]');
+  await click(bob,'Accept public Battle');
+  await seen(bob,'Voting open');
+  const [{duration}] = (await db.query("select extract(epoch from (ends_at-now()))::int as duration from photogram_battle_private.battles where id=$1",[id])).rows;
+  assert.ok(duration > 3540 && duration <= 3600,'chosen 1-hour round starts at acceptance');
+  await cara.goto(battleUrl);
+  await cara.waitForFunction(()=>[...document.querySelectorAll('article button')].some(b=>/vote/i.test(b.textContent)&&!b.disabled));
+  const getResultBar=page=>page.$(process.env.PHOTOGRAM_FAIR_RESULT_SELECTOR || 'section[aria-label="Fair voting"] [role=progressbar]');
+  assert.equal(await getResultBar(cara),null,'totals hidden until first vote');
+  const clickSide=async (page,side)=> {
+    await page.bringToFront();
+    const sel='article button';
+    await page.waitForFunction((sel,side)=>[...document.querySelectorAll(sel)].some(b=>!b.disabled && /vote|switch/i.test(b.textContent+' '+b.getAttribute('aria-label')) && (b.textContent+' '+b.getAttribute('aria-label')).toLowerCase().includes(side)),{},sel,side);
+    await page.$$eval(sel,(buttons,side)=>buttons.find(b=>!b.disabled && /vote|switch/i.test(b.textContent+' '+b.getAttribute('aria-label')) && (b.textContent+' '+b.getAttribute('aria-label')).toLowerCase().includes(side)).click(),side);
+  };
+  await clickSide(cara,'alice');
+  await seen(cara,'You voted for @alice');
+  await cara.waitForSelector(process.env.PHOTOGRAM_FAIR_RESULT_SELECTOR || 'section[aria-label="Fair voting"] [role=progressbar]');
+  await clickSide(cara,'bob');
+  await seen(cara,'You voted for @bob');
+  await viewer.goto(battleUrl);
+  await viewer.waitForSelector('article');
+  assert.equal(await getResultBar(viewer),null,'another voter cannot see the first vote yet');
+  const {rows: votes}=await db.query('select * from photogram_battle_private.votes where battle_id=$1',[id]);
+  assert.equal(votes.length,1,'switch changes one row, never adds a second vote');
+  const comments='section[aria-label="Battle comments"]';
+  assert.equal(await viewer.$(comments+' textarea'), null, 'comment form hidden without vote');
+  await cara.waitForSelector(comments+' textarea',{visible:true});
+  await cara.type(comments+' textarea','Local fixture: I like this photo.');
+  await click(cara,'Post comment');
+  await seen(cara,'Local fixture: I like this photo.');
+  const {rows:[record]}=await db.query('select count(*)::int n from photogram_battle_private.battle_comments where battle_id=$1',[id]);
+  assert.equal(record.n,1);
+  await bob.goto(battleUrl);
+  await bob.waitForFunction(()=>[...document.querySelectorAll('article button')].some(b=>b.disabled&&b.getAttribute('aria-label')?.includes('No self-vote: @bob')));
+  await clickSide(bob,'alice');
+  await seen(bob,'You voted for @alice');
+  await db.query("update photogram_battle_private.battles set ends_at=now()-interval '1 second' where id=$1",[id]);
+  await viewer.goto(battleUrl);
+  await seen(viewer,'Draw');
+  assert.equal(await viewer.$('section[aria-label="Fair voting"] button'),null);
+  console.log('PASS protected comments persist after vote; self-side disabled; equal final totals show Draw without vote controls.');
+  console.log('PASS integrated mobile/browser → actual local SQL: challenge, one-hour acceptance, hidden totals, vote result bar, vote switch, and selective cross-account visibility.');
+} finally {
+  await browser.close(); await db.close();
+}

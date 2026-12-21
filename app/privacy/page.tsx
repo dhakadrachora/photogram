@@ -24,7 +24,7 @@ export default function PrivacyPage() {
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">What can other people see?</h2>
         <p>Your profile and media can be visible to other people, depending on the feature and your account settings. World Chat is visible to signed-in members; it is not a private conversation. World Chat messages are designed to expire from the chat after 24 hours. This does not remove direct messages or copies other people have saved.</p>
-        <p>Friend Battles: before an invitation is accepted, only participants can see it. After both players consent, their names, profile photos and scores are visible to signed-in members, including after the 24-hour voting period ends. Members can cast one vote during a live Battle.</p>
+        <p>Friend Battles: before an invitation is accepted, only participants can see it. After both players consent, their names and profile photos can be visible to signed-in members. For new Battles, scores are shown after you vote or after voting closes. Battle comments and the usernames attached to them may be visible to other voters. Voting activity may also earn a badge shown on your profile. Contact verification is used for eligibility; email addresses and phone numbers are not shown on the Battle.</p>
         <p>New direct-message text can be encrypted on your device. Messages in older formats and media attachments are handled differently. Anyone with a working link to an attachment may be able to open it, and clearing device storage can prevent you from reading some encrypted messages. Do not share sensitive files or credentials in messages.</p>
       </section>
 
