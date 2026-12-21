@@ -110,6 +110,7 @@ const seen = async (page, value) => {
 const click = async (page, text) => {
   await page.bringToFront();
   const el = await page.waitForFunction(label => [...document.querySelectorAll('button,a')].find(x => x.innerText.trim() === label && x.getClientRects().length && !x.disabled), {}, text);
+  await el.evaluate(node => node.scrollIntoView({block:'center', inline:'center'}));
   await el.asElement().click();
 };
 
