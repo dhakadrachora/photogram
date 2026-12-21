@@ -23,8 +23,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import Image from 'next/image';
-import { uploadToCloudinary } from '@/lib/cloudinary';
-import { getUploadPermissions, checkUploadPermission } from '@/lib/uploadPermissions';
+import { DirectAttachment } from '@/components/common/DirectAttachment';
+import { uploadDirectAttachment } from '@/lib/direct-attachments';
 import { getOrCreateDeviceKeyPair, decryptTextMessage } from '@/lib/crypto';
 import { sendDirectMessage } from '@/lib/direct-messages';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
@@ -194,6 +194,7 @@ export default function DirectPage() {
             encrypted_text,
             iv,
             media_url,
+            media_path,
             is_read,
             created_at
           `)
@@ -221,7 +222,8 @@ export default function DirectPage() {
               sender_id: row.sender_id,
               receiver_id: row.receiver_id,
               text: plainText,
-              media_url: row.media_url,
+              media_path: row.media_path,
+              has_legacy_attachment: Boolean(row.media_url),
               created_at: row.created_at,
               is_read: !!row.is_read,
             };
@@ -319,7 +321,8 @@ export default function DirectPage() {
             sender_id: newRow.sender_id,
             receiver_id: newRow.receiver_id,
             text: plainText,
-            media_url: newRow.media_url,
+            media_path: newRow.media_path,
+            has_legacy_attachment: Boolean(newRow.media_url),
             created_at: newRow.created_at,
             is_read: false,
           };
@@ -410,10 +413,14 @@ export default function DirectPage() {
   const sendingMessage = useRef(false);
   const [messageError, setMessageError] = useState('');
 
-  const handleSendMessage = async (textToSend?: string, mediaUrl?: string) => {
+  const handleSendMessage = async (textToSend?: string, photo?: File) => {
     const text = (textToSend ?? messageText).trim();
     const receiverId = activeConv?.user.id;
-    if ((!text && !mediaUrl) || !activeConvId || sendingMessage.current) return;
+    if ((!text && !photo) || !activeConvId) return;
+    if (sendingMessage.current) {
+      if (photo) setMessageError('Wait for the previous message before sending a photo.');
+      return;
+    }
     if (!isSupabaseConfigured() || !user?.id || !receiverId) {
       setMessageError('Messaging is unavailable. Sign in again and retry.');
       return;
@@ -422,14 +429,15 @@ export default function DirectPage() {
     sendingMessage.current = true;
     setMessageError('');
     try {
-      const data = await sendDirectMessage(user.id, receiverId, text, mediaUrl);
+      const mediaPath = photo ? await uploadDirectAttachment(photo, user.id, receiverId) : undefined;
+      const data = await sendDirectMessage(user.id, receiverId, text, mediaPath);
 
       const newMessage: Message = {
         id: data.id,
         sender_id: user.id,
         receiver_id: receiverId,
         text,
-        media_url: mediaUrl,
+        media_path: mediaPath,
         created_at: data.created_at,
         is_read: false,
       };
@@ -456,30 +464,11 @@ export default function DirectPage() {
     handleSendMessage('❤️');
   };
 
-  const handleSendChatPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSendChatPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !activeConvId) return;
-
-    const cat = 'allow_chat_images';
-
-    const check = checkUploadPermission(cat, file);
-    if (!check.allowed) {
-      alert(check.reason || 'This upload is not allowed.');
-      if (chatMediaInputRef.current) chatMediaInputRef.current.value = '';
-      return;
-    }
-
-    try {
-      const res = await uploadToCloudinary(file, undefined, cat);
-      if (res?.secure_url) {
-        await handleSendMessage('📷 Photo', res.secure_url);
-      }
-    } catch (err: any) {
-      console.error('Chat media upload error:', err);
-      alert(err?.message || 'Chat media upload failed.');
-    } finally {
-      if (chatMediaInputRef.current) chatMediaInputRef.current.value = '';
-    }
+    e.target.value = '';
+    if (!file) return;
+    void handleSendMessage('📷 Photo', file);
   };
 
   const filteredConversations = conversations.filter(
@@ -741,16 +730,10 @@ export default function DirectPage() {
                           : 'bg-neutral-800 text-neutral-100 rounded-bl-xs'
                       }`}
                     >
-                      {msg.media_url && msg.text !== '📹 Video' && !/\.(?:mp4|m4v|webm|mov|ogv)(?:[?#]|$)|^data:video\//i.test(msg.media_url) && (
-                        <div className="relative w-52 max-w-full aspect-square overflow-hidden bg-neutral-900">
-                          <Image
-                            src={msg.media_url}
-                            alt="Chat photo"
-                            fill
-                            sizes="208px"
-                            className="object-cover"
-                          />
-                        </div>
+                      {user?.id && msg.media_path && (msg.sender_id === user.id || msg.receiver_id === user.id) ? (
+                        <DirectAttachment key={`${user.id}:${msg.media_path}`} path={msg.media_path} />
+                      ) : msg.has_legacy_attachment && (
+                        <p className="px-3.5 py-2">Older attachment unavailable. Ask the sender to share it again privately.</p>
                       )}
                       {msg.text && <p className="px-3.5 py-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{msg.text}</p>}
                     </div>

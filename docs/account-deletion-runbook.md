@@ -36,3 +36,17 @@ Before any actual deletion, reconcile foreign-key dependencies against the deplo
 ## No production deletion was tested by this change
 
 The bundled PGlite test simulates the Auth-side session table/claims in an isolated local database. It validates the request security and persistence logic, not Supabase production roles/configuration, operator processing, cloud erasure, legal compliance or store approval.
+
+## Rolled-back integration rehearsal
+
+Run `PHOTOGRAM_QA_DEPS=/path/to/pglite/package.json node tests/qa-deletion-lifecycle.mjs`
+from the repo. It loads the production-version repository schema, moderation,
+private chat photos, Battle and one-post migrations into a fresh disposable
+Postgres fixture. It verifies that intake starts no deletion; models a local
+Auth row removal inside a rolled-back transaction; and verifies that another
+profile and post survive. It also demonstrates two launch blockers:
+reports filed by the account and reports filed by others about its post
+both cascade, and removing a message row does not remove its private
+attachment object. A live operator must resolve report retention and remove
+approved provider objects before Auth removal. This test is not hosted Auth,
+actual object-byte deletion, email delivery, or a production sign-off.
