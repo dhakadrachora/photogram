@@ -5,7 +5,8 @@ import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { X, Heart } from 'lucide-react';
+import { X, Heart, Swords } from 'lucide-react';
+import { friendBattlesEnabled, type FriendBattle } from '@/lib/friendBattles';
 import { useAuth } from '@/context/AuthContext';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
@@ -22,14 +23,16 @@ interface NotificationItem {
 
 interface NotificationsModalProps {
   onUnread: (n:number)=>void;
+  onBattlePending: (n:number)=>void;
   isOpen: boolean;
   onClose: () => void;
 }
 
-export function NotificationsModal({ isOpen, onClose, onUnread }: NotificationsModalProps) {
+export function NotificationsModal({ isOpen, onClose, onUnread, onBattlePending }: NotificationsModalProps) {
   const { user } = useAuth();
   const [failed, setFailed] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [battleInvites, setBattleInvites] = useState<FriendBattle[]>([]);
 
   const [busy,setBusy] = useState(true);
   const viewer=user?.id;
@@ -105,6 +108,36 @@ export function NotificationsModal({ isOpen, onClose, onUnread }: NotificationsM
     };
   }, [viewer, isOpen, onUnread]);
 
+  useEffect(() => {
+    setBattleInvites([]);
+    onBattlePending(0);
+    if (!viewer || !friendBattlesEnabled || !isSupabaseConfigured()) return;
+    let active = true;
+    let pending = false;
+    const refresh = async () => {
+      if (!active || pending || document.hidden) return;
+      pending = true;
+      try {
+        const { data, error } = await supabase.rpc('photogram_battle_pending_invites');
+        if (error || !active) return;
+        const invites = Array.isArray(data) ? data : [];
+        setBattleInvites(invites);
+        onBattlePending(invites.length);
+      } catch { /* The regular notification list remains independent. */ }
+      finally { pending = false; }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 15_000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('photogram-battle-activity', refresh);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('photogram-battle-activity', refresh);
+    };
+  }, [viewer, isOpen, onBattlePending]);
+
   if (!isOpen) return null;
 
   return (
@@ -131,6 +164,14 @@ export function NotificationsModal({ isOpen, onClose, onUnread }: NotificationsM
         </div>
 
         <Link href="/announcements" onClick={onClose} className="block border-b border-white/10 px-5 py-3 text-sm font-semibold text-sky-400">Official announcements &amp; app updates →</Link>
+        {battleInvites.length > 0 && <section aria-label="Battle invitations" className="max-h-[40vh] shrink-0 overflow-y-auto border-b border-white/10 p-3">
+          <h4 className="mb-1 px-2 text-xs font-bold uppercase tracking-wide text-emerald-200">Battle invitations</h4>
+          {battleInvites.map(invite => <Link key={invite.id} href={`/battle?match=${encodeURIComponent(invite.id)}`} onClick={onClose} className="flex min-h-11 items-center gap-3 rounded-xl px-2 py-2 text-sm text-white hover:bg-white/10">
+            <Swords size={18} aria-hidden="true" className="shrink-0 text-emerald-300" />
+            <span><span className="font-semibold">@{invite.challenger.username}</span> challenged you to a 1v1 Battle.</span>
+            <span aria-hidden="true" className="ml-auto text-emerald-300">→</span>
+          </Link>)}
+        </section>}
         {failed && <p role="status" className="p-3 text-sm">Some activity could not load. Retrying…</p>}
         {busy ? <p role="status" className="p-5">Loading activity…</p> : notifications.length > 0 ? (
           <div className="flex-1 overflow-y-auto divide-y divide-white/5 p-2">

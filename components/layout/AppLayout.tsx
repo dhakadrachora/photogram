@@ -67,6 +67,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     return () => window.removeEventListener('pg-create-photo', open);
   }, [user]);
   const [unread,setUnread] = useState(0);
+  const [pendingBattles,setPendingBattles] = useState(0);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
@@ -136,12 +137,12 @@ export function AppLayout({ children }: AppLayoutProps) {
       {/* Desktop Left Sidebar */}
       <DesktopSidebar
         onOpenCreate={openCreate}
-        unread={unread} onOpenNotifications={() => setIsNotificationsOpen(true)}
+        unread={unread + pendingBattles} onOpenNotifications={() => setIsNotificationsOpen(true)}
         onOpenSearch={() => setIsSearchOpen(true)}
       />
 
       {/* Mobile Top Navigation */}
-      <MobileTopNav unread={unread} onOpenNotifications={() => setIsNotificationsOpen(true)} />
+      <MobileTopNav unread={unread + pendingBattles} onOpenNotifications={() => setIsNotificationsOpen(true)} />
 
       {/* Main Content Area */}
       <main className="pg-main md:pl-18 xl:pl-60">
@@ -164,7 +165,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       </FeatureErrorBoundary>
 
       <FeatureErrorBoundary name="Notifications">
-        <NotificationsModal onUnread={setUnread}
+        <NotificationsModal onUnread={setUnread} onBattlePending={setPendingBattles}
           isOpen={isNotificationsOpen}
           onClose={() => setIsNotificationsOpen(false)}
         />

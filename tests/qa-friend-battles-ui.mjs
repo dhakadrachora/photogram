@@ -11,8 +11,9 @@ const origin = new URL(process.env.PHOTOGRAM_TEST_ORIGIN || 'http://127.0.0.1:31
 assert(['localhost', '127.0.0.1'].includes(origin.hostname), 'Test must not run against production');
 const db = new PGlite();
 const fixture = new URL('../supabase/migrations/', import.meta.url);
-const migrations = (await readdir(fixture)).filter(name => name.endsWith('_friend_battles.sql'));
-assert.equal(migrations.length, 1);
+const migrations = (await readdir(fixture)).filter(name => /_(?:friend_battles|battle_inbox)\.sql$/.test(name)).sort();
+assert.equal(migrations.length, 2);
+const worldMessages = [];
 const people = ['alice', 'bob', 'cara', 'outsider'].map((username, i) => ({
   id: `00000000-0000-4000-8000-00000000000${i + 1}`, username,
   full_name: username[0].toUpperCase() + username.slice(1),
@@ -28,13 +29,16 @@ for (const p of people) await db.query('insert into profiles values ($1,$2,$3,$4
 for (const a of people.slice(0, 3)) for (const b of people.slice(0, 3)) {
   if (a.id !== b.id) await db.query('insert into follows values ($1,$2)', [a.id,b.id]);
 }
-await db.exec(await readFile(new URL(migrations[0], fixture), 'utf8'));
+for (const migration of migrations) await db.exec(await readFile(new URL(migration, fixture), 'utf8'));
 const rpcArgs = {
   photogram_battle_invite: ['p_friend'],
   photogram_battle_respond: ['p_battle','p_accept'],
   photogram_battle_vote: ['p_battle','p_player'],
   photogram_battle_list: [],
   photogram_battle_friends: [],
+  photogram_battle_pending_invites: [],
+  photogram_battle_get: ['p_battle'],
+  photogram_battle_cancel: ['p_battle'],
 };
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME_BIN || '/usr/bin/chromium', headless: true, args: ['--no-sandbox','--disable-background-timer-throttling','--disable-renderer-backgrounding'],
@@ -63,6 +67,19 @@ async function open(person, mobile = false) {
     }
     if (target.pathname === '/rest/v1/profiles') return send(target.searchParams.has('id') && person ? [{ ...person, avatar_url: '/avatar-default.svg' }] : []);
     if (target.pathname === '/auth/v1/user') return send(person);
+    if (target.pathname === '/rest/v1/notifications' && request.method() === 'HEAD') {
+      return request.respond({status:200,headers:{...cors,'content-range':'*/0'}});
+    }
+    if (target.pathname === '/rest/v1/world_messages') {
+      if (request.method() === 'POST') {
+        const { body } = JSON.parse(request.postData() || '{}');
+        const msg = { id:'local-world-message',user_id:person.id,body,created_at:new Date().toISOString(),profiles:{username:person.username} };
+        worldMessages.push(msg);
+        return send(msg,201);
+      }
+      return send(worldMessages);
+    }
+
     const name = target.pathname.replace('/rest/v1/rpc/','');
     if (!Object.hasOwn(rpcArgs,name)) return send([]);
     const params = JSON.parse(request.postData() || '{}');
@@ -93,6 +110,7 @@ const seen = async (page, value) => {
 const click = async (page, text) => {
   await page.bringToFront();
   const el = await page.waitForFunction(label => [...document.querySelectorAll('button,a')].find(x => x.innerText.trim() === label && x.getClientRects().length && !x.disabled), {}, text);
+  await el.evaluate(node => node.scrollIntoView({block:'center', inline:'center'}));
   await el.asElement().click();
 };
 
@@ -111,11 +129,16 @@ try {
     await page.goto(new URL('/battle',origin).href);
     await seen(page,status);
   }
+  await bob.click('button[aria-label="Notifications"]');
+  await bob.waitForSelector('section[aria-label="Battle invitations"] a[href^="/battle?match="]', {visible:true});
+  await bob.click('section[aria-label="Battle invitations"] a[href^="/battle?match="]');
+  await bob.waitForFunction(() => location.search.startsWith('?match='));
+  const privateMatch = bob.url();
   await click(bob,'Accept Battle');
   await seen(bob,'Voting open');
   await bob.waitForFunction(() => [...document.querySelectorAll('article img')].filter(img => img.complete && img.naturalWidth > 0).length === 2);
   assert.deepEqual(await bob.$$eval('article img', imgs => imgs.map(x => x.getAttribute('src'))), people.slice(0,2).map(p => p.avatar_url));
-  assert.equal(await bob.$$eval('article button', buttons => buttons.length), 0);
+  assert.equal(await bob.$$eval('article button', buttons => buttons.filter(x => /^Vote for/.test(x.innerText)).length), 0);
   await click(cara,'Refresh');
   await click(cara,'Vote for @alice');
   await seen(cara,'You voted for @alice');
@@ -125,15 +148,37 @@ try {
   await click(outsider,'Refresh');
   await seen(outsider,'No invites or matches yet.');
   assert.equal(await outsider.$$('article').then(x=>x.length),0);
+  await outsider.goto(privateMatch);
+  await seen(outsider,'This match is not available to your account.');
+  assert.equal(await outsider.$$('article img').then(x=>x.length),0);
   await click(alice,'Past');
   await seen(alice,'No battles in this view.');
   await click(alice,'Live');
   await seen(alice,'Voting open');
+  await click(alice,'All battles');
+  await alice.select('#battle-friend',people[2].id);
+  await click(alice,'Send Battle invite');
+  await seen(alice,'Waiting for acceptance');
+  await click(alice,'Withdraw invite');
+  await seen(alice,'Invite withdrawn');
+  await click(cara,'Refresh');
+  assert.equal(await cara.$$('button').then(async (buttons) => (await Promise.all(buttons.map(button => button.evaluate(x=>x.textContent)))).filter(label=>label==='Accept Battle').length),0);
+  await alice.waitForSelector('#world-chat input[aria-label="World message"]');
+  assert.ok(await alice.evaluate(() => {
+    const battles = document.getElementById('battle-list');
+    const chat = document.getElementById('world-chat');
+    return !!(battles.compareDocumentPosition(chat) & Node.DOCUMENT_POSITION_FOLLOWING);
+  }), 'World Chat should sit below matches');
+  await alice.type('#world-chat input[aria-label="World message"]','Local QA message, never sent to production');
+  await alice.click('#world-chat button[aria-label="Send to World Chat"]');
+  await seen(alice,'Local QA message, never sent to production');
+  await bob.goto(new URL('/world',origin).href);
+  await seen(bob,'Local QA message, never sent to production');
   assert.ok(await alice.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Battle must fit mobile viewport');
   const guest = await open(null);
   await guest.goto(new URL('/battle', origin).href);
   await guest.waitForFunction(() => location.pathname === '/login');
-  console.log('PASS mobile invite, private pending match, desktop acceptance, two profile photos, eligible friend voting, score refresh, outsider isolation and signed-out redirect');
+  console.log('PASS Battle invite, bell, private detail, acceptance, both DPs, votes, cancel, outsider isolation, mobile layout, shared World Chat under Battles, standalone World Chat and auth redirect');
 } finally {
   await browser.close();
   await db.close();
