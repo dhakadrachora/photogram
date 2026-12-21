@@ -31,17 +31,17 @@ export function SidebarItem({
 }: SidebarItemProps) {
   const content = (
     <div
-      className={`group flex items-center gap-4 px-3 py-3 rounded-xl transition-all ${
+      className={`pg-nav-row group flex items-center gap-3 px-3 py-3 rounded-xl transition-colors ${
         isActive
-          ? 'font-bold text-white dark:text-white light:text-black bg-white/10 dark:bg-white/10 light:bg-black/5'
-          : 'text-neutral-300 dark:text-neutral-300 light:text-neutral-700 hover:bg-white/10 dark:hover:bg-white/10 light:hover:bg-black/5 hover:text-white dark:hover:text-white light:hover:text-black'
+          ? 'pg-nav-selected'
+          : 'pg-nav-idle'
       }`}
     >
       <div className="relative flex items-center justify-center">
         {isProfile ? (
           <div
             className={`w-6 h-6 rounded-full overflow-hidden p-[1.5px] ${
-              isActive ? 'ring-2 ring-white dark:ring-white light:ring-black' : ''
+              isActive ? 'ring-2 ring-emerald-600' : ''
             }`}
           >
             <Image
@@ -64,8 +64,8 @@ export function SidebarItem({
 
         {/* Badge Notification */}
         {badge ? (
-          <span className="absolute -top-1 -right-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[#ff3040] text-white ring-2 ring-black">
-            {badge}
+          <span className="pg-nav-badge absolute -top-1 -right-1 rounded-full px-1.5 text-[10px] font-bold">
+            {badge > 99 ? '99+' : badge}
           </span>
         ) : null}
 
@@ -74,7 +74,7 @@ export function SidebarItem({
         ) : null}
       </div>
 
-      <span className="hidden xl:inline text-sm font-normal group-hover:font-medium tracking-tight transition-all">
+      <span className="hidden xl:inline text-sm font-medium tracking-tight">
         {label}
       </span>
     </div>
@@ -85,6 +85,7 @@ export function SidebarItem({
       <Link
         href={href}
         aria-label={label}
+        aria-current={isActive ? 'page' : undefined}
         data-testid={`nav-${label.toLowerCase()}`}
         className="block"
       >

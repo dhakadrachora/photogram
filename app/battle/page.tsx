@@ -16,8 +16,8 @@ const filters = [
   { value: 'ended', label: 'Past' },
 ] as const;
 
-const button = 'min-h-11 rounded-xl border border-emerald-900/15 px-4 py-2 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-50';
-const primary = 'min-h-11 rounded-xl bg-emerald-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-50';
+const button = 'pg-battle-button min-h-11 rounded-xl border border-emerald-900/15 px-4 py-2 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-50';
+const primary = 'pg-battle-primary min-h-11 rounded-xl bg-emerald-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-50';
 
 function Player({ person, count, side }: { person: BattleProfile; count?: number; side: 'left' | 'right' }) {
   return <div className={`flex min-w-0 flex-1 flex-col items-center gap-2 rounded-2xl px-2 py-4 text-center ${side === 'left' ? 'bg-emerald-50/90' : 'bg-indigo-50/90'}`}>
@@ -253,18 +253,18 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
     }
   }
 
-  return <div className="mx-auto max-w-2xl space-y-4 px-3 pb-28 pt-5 sm:px-5">
-    <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950 via-teal-950 to-slate-950 p-5 text-white shadow-md sm:p-7">
+  return <div className="pg-battle-page mx-auto max-w-3xl space-y-4 px-3 pb-8 pt-5 sm:px-5 md:pt-8">
+    <header className="pg-battle-hero overflow-hidden rounded-3xl p-5 sm:p-7">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-emerald-200"><Swords size={17} aria-hidden="true" /> Photogram 1v1</p>
         <span className="inline-flex items-center gap-1 rounded-full border border-white/20 px-2 py-1 text-xs text-emerald-100"><Globe2 size={12} aria-hidden="true" /> Photogram members</span>
       </div>
       <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Friend Battles</h1>
       <p className="mt-2 max-w-prose text-sm leading-relaxed text-emerald-100">Invite a mutual friend or vote in a live public Battle. Once both players accept, the Battle is public to signed-in Photogram members. Everyone eligible, including both players, can cast one vote for either player (even themselves) during the 24-hour Battle.</p>
-      <a href="#world-chat" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm font-semibold text-white hover:bg-white/20"><Globe2 size={16} aria-hidden="true" /> Jump to World Chat <ArrowUpRight size={14} aria-hidden="true" /></a>
+      <div className="mt-4 flex flex-wrap gap-2"><a href="#battle-leaderboard" className="pg-battle-hero-link"><Trophy size={17} aria-hidden="true"/> Leaderboard</a><a href="#world-chat" className="pg-battle-hero-link"><Globe2 size={17} aria-hidden="true" /> Jump to World Chat <ArrowUpRight size={14} aria-hidden="true" /></a></div>
     </header>
 
-    <section className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 text-neutral-900" aria-labelledby="challenge-friend">
+    <section className="pg-battle-panel space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 text-neutral-900" aria-labelledby="challenge-friend">
       <h2 id="challenge-friend" className="text-lg font-bold">Challenge a friend</h2>
       <form className="space-y-3" onSubmit={e => { e.preventDefault(); if (selected) void run('invite', selected); }}>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
@@ -287,7 +287,7 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
     </section>
 
-    <section aria-labelledby="battle-leaderboard" className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-4">
+    <section aria-labelledby="battle-leaderboard" className="pg-battle-panel space-y-3 rounded-2xl border border-neutral-200 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 id="battle-leaderboard" className="flex items-center gap-2 text-lg font-bold text-neutral-900"><Trophy size={22} className="text-amber-700" aria-hidden="true" /> Battle Leaderboard</h2>

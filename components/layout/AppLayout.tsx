@@ -11,6 +11,7 @@ const CreateModal = dynamic(() => import('@/components/modals/CreateModal').then
 import { NotificationsModal } from '@/components/modals/NotificationsModal';
 const SearchDrawer = dynamic(() => import('@/components/modals/SearchDrawer').then(m => m.SearchDrawer));
 import PublicHome from './PublicHome';
+import PhotogramMark from './PhotogramMark';
 import AnnouncementAlerts from './AnnouncementAlerts';
 import { FeatureErrorBoundary } from '@/components/common/FeatureErrorBoundary';
 
@@ -107,8 +108,8 @@ export function AppLayout({ children }: AppLayoutProps) {
         {!appLaunch && <div className="pg-public-preview"><PublicHome /></div>}
         <div className="pg-returning-loader" role="status" aria-label="Restoring your session">
           <div className="flex flex-col items-center gap-4">
-            <img src="/icon-192.png" alt="Photogram" width={72} height={72} className="rounded-2xl" />
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-neutral-200 border-t-sky-600" aria-hidden="true" />
+            <PhotogramMark size={64} />
+            <div className="pg-loading-spinner" aria-hidden="true" />
             <span className="text-sm text-neutral-600">Opening Photogram…</span>
           </div>
         </div>
@@ -118,16 +119,13 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   // Public & Auth pages render without the main app chrome when unauthenticated
   if (isAuthPage || (!user && isPublicPage)) {
-    return <div className="min-h-screen bg-black text-white">{children}</div>;
+    return <div className="pg-public-surface min-h-dvh bg-white text-neutral-900">{children}</div>;
   }
 
   // Splash loading screen while verifying persistent session
   if (isLoading || (!user && !isPublicPage)) {
     return (
-      <div className="min-h-screen bg-black flex flex-col items-center justify-center text-white select-none">
-        <h1 className="text-3xl font-serif italic mb-4">Photogram</h1>
-        <div className="w-5 h-5 border-2 border-neutral-700 border-t-white rounded-full animate-spin" />
-      </div>
+      <div className="pg-loading-screen" role="status" aria-label="Opening Photogram"><PhotogramMark size={60} /><span className="pg-loading-spinner" aria-hidden="true" /><span>Opening Photogram…</span></div>
     );
   }
 
@@ -144,7 +142,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       <MobileTopNav unread={unread + pendingBattles} onOpenNotifications={() => setIsNotificationsOpen(true)} />
 
       {/* Main Content Area */}
-      <main className="pg-main md:pl-18 xl:pl-60">
+      <main className="pg-main md:pl-18 xl:pl-60" id="pg-main">
         {user && pathname === '/' && <AnnouncementAlerts showPushPrompt />}
         <FeatureErrorBoundary name="Page Content">
           {children}

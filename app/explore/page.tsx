@@ -85,10 +85,11 @@ function ExploreContent() {
   });
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-1 sm:px-4 py-4 md:py-8 select-none">
+    <div className="pg-explore w-full max-w-5xl mx-auto px-3 sm:px-5 py-5 md:py-8 select-none">
+      <header className="pg-page-heading"><h1>Explore</h1><p>Find photos, people and hashtags.</p></header>
       {/* Search Bar */}
-      <div className="relative max-w-md mx-auto mb-4 px-2">
-        <Search aria-hidden="true" className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+      <div className="relative mb-4">
+        <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
         <input
           type="search"
           aria-label="Search Photogram by name, username or hashtag"
@@ -120,6 +121,7 @@ function ExploreContent() {
         {EXPLORE_TAGS.map((tag) => (
           <button
             key={tag}
+            aria-pressed={activeTag === tag}
             onClick={() => {
               setActiveTag(tag);
               setExactTag(tag === 'KotaPhoto');
@@ -129,10 +131,10 @@ function ExploreContent() {
                 setSearchQuery('');
               }
             }}
-            className={`text-xs px-4 py-1.5 rounded-lg whitespace-nowrap font-medium transition-all ${
+            className={`pg-filter-chip min-h-11 px-4 rounded-xl whitespace-nowrap text-sm font-medium transition-colors ${
               activeTag === tag
-                ? 'bg-white text-black font-semibold'
-                : 'bg-neutral-900 border border-neutral-800 text-neutral-300 hover:bg-neutral-800'
+                ? 'pg-filter-selected'
+                : 'pg-filter-idle'
             }`}
           >
             {tag}

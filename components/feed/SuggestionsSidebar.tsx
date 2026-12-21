@@ -121,7 +121,7 @@ export function SuggestionsSidebar({placement='desktop'}:{placement?:'desktop'|'
         </Link>
         <Link
           href="/login"
-          className="text-xs font-semibold text-[#0095f6] hover:text-sky-400 cursor-pointer"
+          className="text-xs font-semibold text-emerald-800 hover:text-emerald-950 cursor-pointer"
         >
           Switch
         </Link>
@@ -198,7 +198,7 @@ export function SuggestionsSidebar({placement='desktop'}:{placement?:'desktop'|'
                     className={`shrink-0 py-2 text-xs font-semibold transition-all cursor-pointer ${
                       isFollowed
                         ? 'text-neutral-400 hover:text-neutral-300'
-                        : 'text-[#0095f6] hover:text-sky-400'
+                        : 'text-emerald-800 hover:text-emerald-950'
                     }`}
                   >
                     {isFollowed ? 'Following' : 'Follow'}

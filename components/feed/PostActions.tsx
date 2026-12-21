@@ -33,7 +33,7 @@ export function PostActions({
           <button
             onClick={onToggleLike}
             className="group active:scale-75 transition-transform cursor-pointer"
-            aria-label="Like post"
+            aria-label={hasLiked ? "Unlike post" : "Like post"}
             aria-pressed={hasLiked}
           >
             <Heart
@@ -65,7 +65,7 @@ export function PostActions({
           {onShareWhatsApp && (
             <button
               onClick={onShareWhatsApp}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#25D366]/15 hover:bg-[#25D366]/25 text-[#25D366] transition-all cursor-pointer active:scale-90 border border-[#25D366]/30"
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#25D366]/15 hover:bg-[#25D366]/25 text-[#137a3b] transition-all cursor-pointer active:scale-90 border border-[#25D366]/30"
               title="Share on WhatsApp" aria-label="Share on WhatsApp"
             >
               <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -92,7 +92,7 @@ export function PostActions({
 
       {/* Likes Count */}
       <p className="text-sm font-semibold text-white dark:text-white light:text-black">
-        {likesCount.toLocaleString()} likes
+        {likesCount.toLocaleString()} {likesCount === 1 ? 'like' : 'likes'}
       </p>
     </div>
   );

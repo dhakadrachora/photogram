@@ -113,13 +113,13 @@ export default function SettingsPage() {
 
   return (
     <div className="pg-settings w-full max-w-4xl mx-auto my-4 md:my-8 px-4">
-      <div className="border border-neutral-800 rounded-2xl bg-black overflow-hidden flex flex-col md:flex-row min-h-[600px] shadow-2xl">
+      <div className="pg-settings-card overflow-hidden flex flex-col md:flex-row min-h-[600px]">
         {/* Left Settings Sidebar */}
         <div className="pg-settings-nav w-full md:w-64 border-b md:border-b-0 md:border-r border-neutral-800 p-4 space-y-1 shrink-0 bg-neutral-950">
           <h2 className="text-lg font-bold text-white px-3 py-2 mb-2">Settings</h2>
 
           <button
-            onClick={() => setActiveTab('profile')}
+            onClick={() => setActiveTab('profile')} aria-pressed={activeTab === 'profile'}
             className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'profile'
                 ? 'bg-neutral-800 text-white'
@@ -131,7 +131,7 @@ export default function SettingsPage() {
           </button>
 
           <button
-            onClick={() => setActiveTab('privacy')}
+            onClick={() => setActiveTab('privacy')} aria-pressed={activeTab === 'privacy'}
             className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'privacy'
                 ? 'bg-neutral-800 text-white'
@@ -143,7 +143,7 @@ export default function SettingsPage() {
           </button>
 
           <button
-            onClick={() => setActiveTab('appearance')}
+            onClick={() => setActiveTab('appearance')} aria-pressed={activeTab === 'appearance'}
             className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'appearance'
                 ? 'bg-neutral-800 text-white'
@@ -155,7 +155,7 @@ export default function SettingsPage() {
           </button>
 
           <button
-            onClick={() => setActiveTab('security')}
+            onClick={() => setActiveTab('security')} aria-pressed={activeTab === 'security'}
             className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'security'
                 ? 'bg-neutral-800 text-white'
@@ -167,7 +167,7 @@ export default function SettingsPage() {
           </button>
 
           <button
-            onClick={() => setActiveTab('help')}
+            onClick={() => setActiveTab('help')} aria-pressed={activeTab === 'help'}
             className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'help'
                 ? 'bg-neutral-800 text-white'

@@ -410,7 +410,7 @@ function LoginFormContent() {
                     <button
                       type="submit"
                       disabled={loading || !acceptedRules || !identifier.trim() || !password}
-                      className="w-full min-h-11 py-2 bg-sky-700 hover:bg-sky-800 disabled:opacity-40 text-white text-sm font-semibold rounded-lg transition-colors mt-2"
+                      className="w-full min-h-11 py-2 pg-auth-primary disabled:opacity-40 text-white text-sm font-semibold rounded-lg transition-colors mt-2"
                     >
                       {loading ? 'Logging in...' : 'Log in'}
                     </button>
@@ -570,7 +570,7 @@ function LoginFormContent() {
                         usernameStatus.checking ||
                         usernameStatus.available === false
                       }
-                      className="w-full min-h-11 py-2 bg-sky-700 hover:bg-sky-800 disabled:opacity-40 text-white text-sm font-semibold rounded-lg transition-colors mt-2"
+                      className="w-full min-h-11 py-2 pg-auth-primary disabled:opacity-40 text-white text-sm font-semibold rounded-lg transition-colors mt-2"
                     >
                       {loading ? 'Creating account...' : 'Sign up'}
                     </button>
@@ -626,7 +626,7 @@ function LoginFormContent() {
                       <button
                         type="submit"
                         disabled={loading || secondsUntilResend > 0 || !resetIdentifier.trim()}
-                        className="w-full min-h-11 py-2 bg-sky-700 hover:bg-sky-800 disabled:opacity-40 text-white text-sm font-semibold rounded-lg transition-colors"
+                        className="w-full min-h-11 py-2 pg-auth-primary disabled:opacity-40 text-white text-sm font-semibold rounded-lg transition-colors"
                       >
                         {loading ? 'Sending link...' : secondsUntilResend > 0 ? `Resend in ${secondsUntilResend}s` : resetSent ? 'Resend reset link' : 'Send reset link'}
                       </button>
@@ -763,7 +763,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-black flex flex-col items-center justify-center text-white select-none">
-          <h1 className="text-3xl font-serif italic mb-4">Photogram</h1>
+          <h1 className="text-3xl font-bold tracking-tight mb-4">Photogram</h1>
           <div className="w-5 h-5 border-2 border-neutral-700 border-t-white rounded-full animate-spin" />
         </div>
       }

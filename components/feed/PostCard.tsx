@@ -165,7 +165,7 @@ export function PostCard({ post, priority = false }: PostCardProps) {
           >
             {showAllComments
               ? 'Hide comments'
-              : `View all ${post.comments_count} comments`}
+              : `View all ${post.comments_count} ${post.comments_count === 1 ? 'comment' : 'comments'}`}
           </button>
         )}
 
@@ -187,7 +187,7 @@ export function PostCard({ post, priority = false }: PostCardProps) {
           <Smile className="w-4 h-4 text-neutral-500" />
           <input
             type="text"
-            placeholder="Add a comment..."
+            aria-label="Add a comment" placeholder="Add a comment..."
             value={commentText}
             maxLength={2200}
             onChange={(e) => setCommentText(e.target.value)}
@@ -211,7 +211,7 @@ export function PostCard({ post, priority = false }: PostCardProps) {
           }}
         >
           <div
-            className="w-full max-w-xs bg-[#262626] border border-neutral-800 rounded-2xl overflow-hidden shadow-2xl text-center divide-y divide-neutral-700/60"
+            role="dialog" aria-modal="true" aria-label="Post options" className="pg-post-options w-full max-w-xs bg-white border border-neutral-200 rounded-2xl overflow-hidden shadow-2xl text-center divide-y divide-neutral-200"
             onClick={(e) => e.stopPropagation()}
           >
             {showDeleteConfirm ? (
@@ -260,16 +260,6 @@ export function PostCard({ post, priority = false }: PostCardProps) {
                 ) : (
                   <>
                     {post.user_id && <SafetyActions target={post.user_id} username={post.user.username} post={post.id} onBlocked={()=>window.location.reload()} />}
-                    <button
-                      onClick={() => {
-                        setNotice('Post marked as Not Interested.');
-                        setIsMenuOpen(false);
-                        setTimeout(() => setNotice(null), 3000);
-                      }}
-                      className="w-full py-3.5 text-xs text-neutral-300 hover:bg-neutral-800 transition-colors cursor-pointer"
-                    >
-                      Not Interested
-                    </button>
                   </>
                 )}
 

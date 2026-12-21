@@ -142,7 +142,7 @@ export default function WorldChat({ embedded = false }: { embedded?: boolean }) 
   }
 
   return <section id={embedded ? "world-chat" : undefined} aria-labelledby="world-chat-heading" className={`pg-chat pg-world relative mx-auto flex w-full max-w-3xl flex-col border-x border-neutral-200 bg-white text-neutral-900 md:my-4 ${embedded ? 'pg-world-embedded scroll-mt-20 overflow-hidden rounded-3xl border shadow-sm' : ''}`}>
-    <header className="border-b border-neutral-200 p-4">
+    <header className="pg-chat-header border-b border-neutral-200 p-4">
       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         <Globe2 className="size-5 shrink-0 text-teal-800" aria-hidden/>
         <div className="min-w-max flex-1"><Heading id="world-chat-heading" className="text-xl font-semibold">World Chat</Heading><span className="text-xs text-teal-800">{status}</span></div>
@@ -168,7 +168,7 @@ export default function WorldChat({ embedded = false }: { embedded?: boolean }) 
     {feedback&&<p role="status" className="px-4 py-1 text-sm text-amber-800">{feedback}</p>}
     <form onSubmit={send} className="flex items-center gap-3 border-t border-neutral-200 p-3">
       <input className="min-w-0 flex-1 rounded-full bg-neutral-100 px-4 py-3 text-base" aria-label="World message" placeholder="Message everyone…" value={draft} disabled={busy} maxLength={500} onChange={e=>{setDraft(e.target.value);setFeedback('')}}/>
-      <button type="submit" disabled={busy||!draft.trim()} aria-label="Send to World Chat" className="rounded-full bg-teal-300 p-3 text-black disabled:opacity-40"><Send size={19}/></button>
+      <button type="submit" disabled={busy||!draft.trim()} aria-label="Send to World Chat" className="pg-chat-send rounded-full p-3 disabled:opacity-40"><Send size={19}/></button>
     </form>
   </section>
 }

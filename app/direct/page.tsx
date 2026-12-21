@@ -12,7 +12,6 @@ import {
   Image as ImageIcon,
   Heart,
   Info,
-  ChevronDown,
   SquarePen,
   Search,
   ArrowLeft,
@@ -493,16 +492,16 @@ export default function DirectPage() {
       >
         {/* Header */}
         <div className="p-4 border-b border-neutral-800 flex items-center justify-between">
-          <div className="flex items-center gap-1.5 cursor-pointer">
-            <span className="font-bold text-sm text-white">
+          <div className="min-w-0 flex flex-col gap-0.5">
+            <h1 className="text-xl font-bold text-neutral-900">Inbox</h1>
+            <span className="font-medium text-sm text-neutral-600">
               {user?.username || 'user'} {user?.is_verified === true && <VerifiedBadge small />}
             </span>
-            <ChevronDown className="w-4 h-4 text-neutral-400" />
           </div>
           <button
             onClick={() => setIsNewMessageModalOpen(true)}
             className="p-1.5 hover:bg-neutral-800 rounded-full text-white cursor-pointer"
-            title="New message"
+            aria-label="New message" title="New message"
           >
             <SquarePen className="w-5 h-5" />
           </button>
@@ -582,12 +581,7 @@ export default function DirectPage() {
         <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar divide-y divide-neutral-900 flex flex-col">
           <div className="px-4 py-1 text-xs font-semibold text-neutral-400 flex items-center justify-between">
             <span>Messages</span>
-            <span
-              onClick={() => setIsNewMessageModalOpen(true)}
-              className="text-[#0095f6] text-[11px] cursor-pointer hover:underline"
-            >
-              New message
-            </span>
+            <button type="button" onClick={() => setIsNewMessageModalOpen(true)} className="pg-text-action">New message</button>
           </div>
 
           {filteredConversations.length > 0 ? (
