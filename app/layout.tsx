@@ -102,7 +102,9 @@ export default function RootLayout({
               // The installed app opens the member experience, not the public website.
               // Keep server HTML identical for normal browsers and search engines.
               try {
-                var appLaunch = new URLSearchParams(location.search).get('launch') === 'app'
+                var socialBrowser = /(?:FBAN|FBAV|FB_IAB|Instagram)[\\/; ]/i.test(navigator.userAgent);
+                if (socialBrowser) document.documentElement.setAttribute('data-pg-social-browser', '1');
+                var appLaunch = socialBrowser || new URLSearchParams(location.search).get('launch') === 'app'
                   || (window.matchMedia && window.matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches)
                   || navigator.standalone === true
                   || document.referrer === 'android-app://online.photogramweb.twa'
