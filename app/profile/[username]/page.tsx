@@ -6,6 +6,7 @@ import { ProfileCompletionBadge } from '@/components/profile/ProfileCompletion';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import React, { useState, useRef, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { friendBattlesEnabled } from '@/lib/friendBattles';
 import { useAuth } from '@/context/AuthContext';
 import { ProfilePostDialog } from '@/components/profile/ProfilePostDialog';
 import { MorePhotos } from '@/components/MorePhotos';
@@ -279,6 +280,11 @@ export default function UserProfilePage() {
                   {isFollowing ? 'Following' : 'Follow'}
                 </button>
                 {followError && <span role="status" className="text-xs text-amber-200">Could not update follow status.</span>}
+
+                {friendBattlesEnabled && currentUser && isFollowing && <Link
+                  href={`/battle?friend=${encodeURIComponent(profileData.id)}`}
+                  className="flex min-h-9 items-center rounded-lg border border-emerald-400/40 bg-emerald-950 px-3 text-xs font-semibold text-emerald-50 hover:bg-emerald-900"
+                >1v1 Battle</Link>}
 
                 {/* Direct Message Button (Seamless Flow) */}
                 <Link
