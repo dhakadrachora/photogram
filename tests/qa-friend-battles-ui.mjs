@@ -138,6 +138,14 @@ async function checkMemberLayout(desktop) {
     assert.ok(await desktop.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), path + ' has no page overflow');
     if (path === '/' || path === '/battle') {
       assert.equal(await desktop.$eval('main .pg-side-rail', rail => getComputedStyle(rail).position === 'sticky' && rail.getBoundingClientRect().width > 200),true);
+      const palette = await desktop.evaluate(path => {
+        const query = selector => getComputedStyle(document.querySelector(selector));
+        const primary = query(path === '/' ? '.pg-feed-heading .pg-primary-action' : '.pg-battle-primary');
+        const hero = query(path === '/' ? '.pg-battle-shortcut' : '.pg-battle-hero');
+        return {surface:query('.pg-main').backgroundColor, primary:primary.backgroundColor, foreground:primary.color, hero:hero.backgroundColor};
+      }, path);
+      // Battle's invite button starts disabled; alpha dimming does not change its computed colors.
+      assert.deepEqual(palette, {surface:'rgb(248, 249, 252)',primary:'rgb(67, 56, 202)',foreground:'rgb(255, 255, 255)',hero:path === '/'?'rgb(238, 240, 255)':'rgb(255, 255, 255)'});
       if (path === '/') {
         await desktop.waitForSelector('.pg-feed-suggestions a[href="/profile/cara"]',{visible:true});
         assert.equal(await desktop.$('.pg-feed-suggestions a[href*="user_c80f"]'),null);
