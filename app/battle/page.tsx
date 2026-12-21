@@ -16,11 +16,11 @@ const filters = [
   { value: 'ended', label: 'Past' },
 ] as const;
 
-const button = 'pg-battle-button min-h-11 rounded-xl border border-emerald-900/15 px-4 py-2 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-50';
-const primary = 'pg-battle-primary min-h-11 rounded-xl bg-emerald-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-50';
+const button = 'pg-battle-button min-h-11 rounded-xl border border-indigo-900/15 px-4 py-2 text-sm font-semibold text-indigo-950 transition hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:opacity-50';
+const primary = 'pg-battle-primary min-h-11 rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:opacity-50';
 
 function Player({ person, count, side }: { person: BattleProfile; count?: number; side: 'left' | 'right' }) {
-  return <div className={`flex min-w-0 flex-1 flex-col items-center gap-2 rounded-2xl px-2 py-4 text-center ${side === 'left' ? 'bg-emerald-50/90' : 'bg-indigo-50/90'}`}>
+  return <div className={`flex min-w-0 flex-1 flex-col items-center gap-2 rounded-2xl px-2 py-4 text-center ${side === 'left' ? 'bg-slate-50' : 'bg-indigo-50/90'}`}>
     {/* The avatar URL comes from the participant's existing profile, not from an invite payload. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img width={64} height={64} className="size-16 rounded-full bg-white object-cover shadow-sm ring-2 ring-white" src={battleAvatar(person.avatar_url)} referrerPolicy="no-referrer" alt="" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
@@ -43,7 +43,7 @@ function BattleResultCard({ match }: { match: FriendBattle }) {
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-amber-900"><Trophy className="size-4" aria-hidden="true" /> Winner</p>
         <p className="mt-1 font-bold text-neutral-950">Congratulations, {winner.full_name?.trim() || winner.username}!</p>
-        <Link href={`/profile/${encodeURIComponent(winner.username)}`} className="break-all text-sm text-emerald-900 underline">@{winner.username}</Link>
+        <Link href={`/profile/${encodeURIComponent(winner.username)}`} className="break-all text-sm text-indigo-800 underline">@{winner.username}</Link>
         <p className="mt-1 text-sm font-semibold text-amber-950">Won by {result.margin} {result.margin === 1 ? 'vote' : 'votes'}</p>
       </div>
     </div> : <p className="font-bold text-neutral-900">{result.kind === 'tie' ? 'Battle tied' : 'No votes cast • No winner'}</p>}
@@ -288,16 +288,16 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
     <div className="min-w-0 space-y-4">
     <header className="pg-battle-hero overflow-hidden rounded-3xl p-5 sm:p-7">
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-emerald-200"><Swords size={17} aria-hidden="true" /> Photogram 1v1</p>
-        <span className="inline-flex items-center gap-1 rounded-full border border-white/20 px-2 py-1 text-xs text-emerald-100"><Globe2 size={12} aria-hidden="true" /> Photogram members</span>
+        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] pg-battle-kicker"><Swords size={17} aria-hidden="true" /> Photogram 1v1</p>
+        <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200 px-2 py-1 text-xs text-indigo-800"><Globe2 size={12} aria-hidden="true" /> Photogram members</span>
       </div>
       <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Friend Battles</h1>
-      <p className="mt-2 max-w-prose text-sm leading-relaxed text-emerald-100">Invite a mutual friend or vote in a live public Battle. Once both players accept, the Battle is public to signed-in Photogram members. Everyone eligible, including both players, can cast one vote for either player (even themselves) during the 24-hour Battle.</p>
+      <p className="mt-2 max-w-prose text-sm leading-relaxed">Invite a mutual friend or vote in a live public Battle. Once both players accept, the Battle is public to signed-in Photogram members. Everyone eligible, including both players, can cast one vote for either player (even themselves) during the 24-hour Battle.</p>
       <div className="mt-4 flex flex-wrap gap-2"><a href="#battle-leaderboard" className="pg-battle-hero-link"><Trophy size={17} aria-hidden="true"/> Leaderboard</a><a href="#world-chat" className="pg-battle-hero-link"><Globe2 size={17} aria-hidden="true" /> Jump to World Chat <ArrowUpRight size={14} aria-hidden="true" /></a></div>
     </header>
 
-    {incoming.length > 0 && !matchId && <aside className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-3" aria-label="Incoming Battle invites">
-      <p className="font-semibold text-emerald-950">{incoming.length === 1 ? `@${incoming[0].challenger.username} challenged you to a Battle` : `${incoming.length} friends challenged you to a Battle`}</p>
+    {incoming.length > 0 && !matchId && <aside className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-200 bg-indigo-50 p-3" aria-label="Incoming Battle invites">
+      <p className="font-semibold text-indigo-950">{incoming.length === 1 ? `@${incoming[0].challenger.username} challenged you to a Battle` : `${incoming.length} friends challenged you to a Battle`}</p>
       <Link href={`/battle?match=${encodeURIComponent(incoming[0].id)}`} className={`${primary} inline-flex items-center`}>Review invite</Link>
     </aside>}
 
@@ -314,8 +314,8 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
           </div>
           <button className={primary} disabled={!selected || !sendConsent || busy} type="submit">Send public Battle invite</button>
         </div>
-        <label className="flex min-h-11 items-start gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm">
-          <input id="battle-public-send-consent" type="checkbox" checked={sendConsent} disabled={!selected || busy} onChange={e => setSendConsent(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-emerald-800" />
+        <label className="flex min-h-11 items-start gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm">
+          <input id="battle-public-send-consent" type="checkbox" checked={sendConsent} disabled={!selected || busy} onChange={e => setSendConsent(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-indigo-700" />
           <span>I agree that if my friend accepts, our names, profile photos and scores will be visible to any signed-in Photogram member, including after voting closes. Until then only we can see the invite.</span>
         </label>
       </form>
@@ -339,7 +339,7 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
           <BattleResultCard match={match} />
           <div className="flex flex-wrap items-center justify-between gap-1 px-1 text-xs text-neutral-600">
             {match.ends_at && <time dateTime={match.ends_at}>Ended {new Date(match.ends_at).toLocaleString(undefined, {dateStyle:'medium',timeStyle:'short'})}</time>}
-            <Link href={`/battle?match=${encodeURIComponent(match.id)}`} className="font-semibold text-emerald-900 underline">View Battle</Link>
+            <Link href={`/battle?match=${encodeURIComponent(match.id)}`} className="font-semibold text-indigo-800 underline">View Battle</Link>
           </div>
         </div>)}</div>}
     </section>
@@ -350,7 +350,7 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
         <button type="button" onClick={() => void refresh()} disabled={loading || busy || loadingMore} className={button}><RefreshCw size={14} aria-hidden="true" className="mr-1 inline" /> Refresh</button>
       </div>
       <div className="mb-3 grid grid-cols-4 gap-1 rounded-2xl border border-neutral-200 bg-neutral-100 p-1" role="group" aria-label="Filter battles">
-        {filters.map(option => <button key={option.value} type="button" aria-pressed={filter === option.value} onClick={() => setFilter(option.value)} className={`min-h-11 rounded-xl px-1 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 sm:text-sm ${filter === option.value ? 'bg-emerald-900 text-white' : 'text-neutral-700 hover:bg-white'}`}>{option.label}</button>)}
+        {filters.map(option => <button key={option.value} type="button" aria-pressed={filter === option.value} onClick={() => setFilter(option.value)} className={`min-h-11 rounded-xl px-1 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 sm:text-sm ${filter === option.value ? 'bg-indigo-700 text-white' : 'text-neutral-700 hover:bg-white'}`}>{option.label}</button>)}
       </div>
       {matchId && focusFound === false && <p className="mb-2 text-sm text-neutral-600">This match is not available to your account.</p>}
       {visible === undefined ? <p className="text-sm text-neutral-600">{loading ? 'Loading battles…' : 'No battle information available.'}</p>
@@ -364,7 +364,7 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
           const votingOpen = match.status === 'active' && deadline && deadline.getTime() > now;
           const publicMatch = publicBattle && scored;
           const shareLabel = publicMatch ? 'Public Battle link' : 'Private match link';
-          return <article id={`battle-match-${match.id}`} tabIndex={-1} className={`scroll-mt-24 space-y-3 rounded-3xl border bg-white p-3 text-neutral-900 shadow-sm sm:p-4 ${match.id === matchId ? 'border-emerald-600 ring-2 ring-emerald-100' : 'border-neutral-200'}`} key={match.id}>
+          return <article id={`battle-match-${match.id}`} tabIndex={-1} className={`scroll-mt-24 space-y-3 rounded-3xl border bg-white p-3 text-neutral-900 shadow-sm sm:p-4 ${match.id === matchId ? 'border-indigo-600 ring-2 ring-indigo-100' : 'border-neutral-200'}`} key={match.id}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${match.status === 'active' ? 'bg-emerald-100 text-emerald-900' : 'bg-neutral-100 text-neutral-800'}`}>
                 <span aria-hidden="true" className={`size-1.5 rounded-full ${match.status === 'active' ? 'bg-emerald-600' : 'bg-neutral-500'}`} />{match.status === 'active' && !votingOpen ? 'Voting closed' : status}
@@ -377,12 +377,12 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
             </div>
             <div className="flex items-center gap-2 sm:gap-3">
               <Player side="left" person={match.challenger} count={scored ? match.challenger_votes : undefined} />
-              <span aria-label="versus" className="shrink-0 rounded-full bg-slate-950 px-2 py-2 text-xs font-black text-white">VS</span>
+              <span aria-label="versus" className="shrink-0 rounded-full bg-slate-100 px-2 py-2 text-xs font-black text-slate-700">VS</span>
               <Player side="right" person={match.opponent} count={scored ? match.opponent_votes : undefined} />
             </div>
             {match.status === 'pending' && match.viewer_role === 'opponent' && <div className="space-y-2">
-              {publicBattle && <label className="flex min-h-11 items-start gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm">
-                <input type="checkbox" checked={!!acceptConsent[match.id]} disabled={busy} onChange={e => { const checked = e.target.checked; setAcceptConsent(current => ({ ...current, [match.id]: checked })); }} className="mt-0.5 size-4 shrink-0 accent-emerald-800" />
+              {publicBattle && <label className="flex min-h-11 items-start gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm">
+                <input type="checkbox" checked={!!acceptConsent[match.id]} disabled={busy} onChange={e => { const checked = e.target.checked; setAcceptConsent(current => ({ ...current, [match.id]: checked })); }} className="mt-0.5 size-4 shrink-0 accent-indigo-700" />
                 <span>I agree that accepting lets any signed-in Photogram member see both players’ names, profile photos and scores, including after voting closes, and vote once while this Battle is live. Both players may also vote for themselves or each other.</span>
               </label>}
               <div className="flex flex-wrap justify-center gap-2">
@@ -417,12 +417,12 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
     <WorldChat embedded />
     </div>
     <aside className="pg-side-rail pg-battle-panel space-y-3 rounded-2xl border bg-white p-4" aria-labelledby="battle-rail-title">
-      <h2 id="battle-rail-title" className="flex items-center gap-2 text-base font-bold text-emerald-950"><Swords size={18} aria-hidden="true" /> Live Battles</h2>
+      <h2 id="battle-rail-title" className="flex items-center gap-2 text-base font-bold text-indigo-950"><Swords size={18} aria-hidden="true" /> Live Battles</h2>
       {battles === null ? <p className="text-sm text-neutral-600">Checking for live Battles…</p> : liveForRail.length ? <ul className="space-y-2">
-        {liveForRail.map(match => <li key={match.id}><Link className="block break-words rounded-xl border border-emerald-100 px-3 py-2 text-sm font-medium text-emerald-950 hover:bg-emerald-50" href={`/battle?match=${encodeURIComponent(match.id)}`}>@{match.challenger.username} vs @{match.opponent.username}<span className="mt-1 block text-xs text-neutral-600">Voting open</span></Link></li>)}
+        {liveForRail.map(match => <li key={match.id}><Link className="block break-words rounded-xl border border-indigo-100 px-3 py-2 text-sm font-medium text-indigo-950 hover:bg-indigo-50" href={`/battle?match=${encodeURIComponent(match.id)}`}>@{match.challenger.username} vs @{match.opponent.username}<span className="mt-1 block text-xs text-neutral-600">Voting open</span></Link></li>)}
       </ul> : <p className="text-sm text-neutral-600">No live public Battles to show.</p>}
       <a href="#battle-list" onClick={() => setFilter('active')} className="pg-text-action">See Live Battles <ArrowUpRight size={15} aria-hidden="true" /></a>
-      <Link href="/kota-photo" className="block rounded-lg py-2 text-sm font-semibold text-emerald-900 hover:underline">Explore #KotaPhoto</Link>
+      <Link href="/kota-photo" className="block rounded-lg py-2 text-sm font-semibold text-indigo-800 hover:underline">Explore #KotaPhoto</Link>
     </aside>
   </div>;
 }
