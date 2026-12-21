@@ -11,8 +11,8 @@ const origin = new URL(process.env.PHOTOGRAM_TEST_ORIGIN || 'http://127.0.0.1:31
 assert(['localhost', '127.0.0.1'].includes(origin.hostname), 'Test must not run against production');
 const db = new PGlite();
 const fixture = new URL('../supabase/migrations/', import.meta.url);
-const migrations = (await readdir(fixture)).filter(name => /_(?:friend_battles|battle_inbox|battle_pagination|battle_public|public_battle|public_battles|battle_public_voting|public_battle_voting)\.sql$/.test(name)).sort();
-assert.equal(migrations.length, 4);
+const migrations = (await readdir(fixture)).filter(name => /_(?:friend_battles|battle_inbox|battle_pagination|battle_public|public_battle|public_battles|battle_public_voting|public_battle_voting|battle_leaderboard)\.sql$/.test(name)).sort();
+assert.equal(migrations.length, 5);
 const worldMessages = [];
 const people = ['alice', 'bob', 'cara', 'outsider'].map((username, i) => ({
   id: `00000000-0000-4000-8000-00000000000${i + 1}`, username,
@@ -38,6 +38,7 @@ const rpcArgs = {
   photogram_battle_vote: ['p_battle','p_player'],
   photogram_battle_list: [],
   photogram_battle_friends: [],
+  photogram_battle_leaderboard: ['p_limit'],
   photogram_battle_pending_invites: [],
   photogram_battle_get: ['p_battle'],
   photogram_battle_cancel: ['p_battle'],
@@ -119,6 +120,8 @@ const click = async (page, text) => {
 
 try {
   const alice = await open(people[0], true), bob = await open(people[1]), cara = await open(people[2]), outsider = await open(people[3]);
+  await bob.goto(new URL('/battle',origin).href);
+  await seen(bob,'No invites or matches yet.');
   await alice.bringToFront();
   await alice.goto(origin.href);
   await alice.waitForSelector('section[aria-label="Photo feed"] a[href="/battle"]', { visible:true });
@@ -130,7 +133,9 @@ try {
   await alice.click('#battle-public-send-consent');
   await click(alice,'Send public Battle invite');
   await seen(alice,'Waiting for acceptance');
-  for (const [page, status] of [[bob,'Invite received'],[cara,'No invites or matches yet.'],[outsider,'No invites or matches yet.']]) {
+  await seen(bob,'Invite received');
+  await bob.waitForSelector('aside[aria-label="Incoming Battle invites"] a', {visible:true});
+  for (const [page, status] of [[cara,'No invites or matches yet.'],[outsider,'No invites or matches yet.']]) {
     await page.bringToFront();
     await page.goto(new URL('/battle',origin).href);
     await seen(page,status);
@@ -145,6 +150,7 @@ try {
   await seen(bob,'challenged you to a public 1v1 Battle');
   await bob.click('section[aria-label="Battle invitations"] a[href^="/battle?match="]');
   await bob.waitForFunction(() => location.search.startsWith('?match='));
+  await bob.waitForFunction(() => document.activeElement?.id.startsWith('battle-match-'));
   await seen(bob,'I agree that accepting lets any signed-in Photogram member see both players');
   assert.ok(await disabledButton(bob, 'Accept public Battle'), 'Recipient must first acknowledge public visibility');
   await bob.click('article input[type=checkbox]');
@@ -155,7 +161,6 @@ try {
   assert.deepEqual(await bob.$$eval('article img', imgs => imgs.map(x => x.getAttribute('src'))), people.slice(0,2).map(p => p.avatar_url));
   await click(bob,'Vote for @bob');
   await seen(bob,'You voted for @bob');
-  await click(outsider,'Refresh');
   await seen(outsider,'Public to members');
   await click(outsider,'Live');
   await click(outsider,'Vote for @alice');

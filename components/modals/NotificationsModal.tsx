@@ -33,6 +33,7 @@ export function NotificationsModal({ isOpen, onClose, onUnread, onBattlePending 
   const [failed, setFailed] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [battleInvites, setBattleInvites] = useState<FriendBattle[]>([]);
+  const [battleInboxFailed, setBattleInboxFailed] = useState(false);
 
   const [busy,setBusy] = useState(true);
   const viewer=user?.id;
@@ -110,6 +111,7 @@ export function NotificationsModal({ isOpen, onClose, onUnread, onBattlePending 
 
   useEffect(() => {
     setBattleInvites([]);
+    setBattleInboxFailed(false);
     onBattlePending(0);
     if (!viewer || !friendBattlesEnabled || !isSupabaseConfigured()) return;
     let active = true;
@@ -119,21 +121,25 @@ export function NotificationsModal({ isOpen, onClose, onUnread, onBattlePending 
       pending = true;
       try {
         const { data, error } = await supabase.rpc('photogram_battle_pending_invites');
-        if (error || !active) return;
-        const invites = Array.isArray(data) ? data : [];
+        if (!active) return;
+        if (error || !Array.isArray(data)) throw new Error('Battle inbox unavailable');
+        const invites = (data as FriendBattle[]).filter(invite => invite.status === 'pending' && invite.opponent.id === viewer);
+        setBattleInboxFailed(false);
         setBattleInvites(invites);
         onBattlePending(invites.length);
-      } catch { /* The regular notification list remains independent. */ }
+      } catch { if (active) setBattleInboxFailed(true); }
       finally { pending = false; }
     };
     void refresh();
-    const timer = window.setInterval(refresh, 15_000);
+    const timer = window.setInterval(refresh, 6_000);
     document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
     window.addEventListener('photogram-battle-activity', refresh);
     return () => {
       active = false;
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
       window.removeEventListener('photogram-battle-activity', refresh);
     };
   }, [viewer, isOpen, onBattlePending]);
@@ -164,6 +170,7 @@ export function NotificationsModal({ isOpen, onClose, onUnread, onBattlePending 
         </div>
 
         <Link href="/announcements" onClick={onClose} className="block border-b border-white/10 px-5 py-3 text-sm font-semibold text-sky-400">Official announcements &amp; app updates →</Link>
+        {battleInboxFailed && <p role="status" className="border-b border-white/10 px-5 py-3 text-sm">Battle invites could not load. <button type="button" className="underline" onClick={() => window.dispatchEvent(new Event('photogram-battle-activity'))}>Retry Battle invites</button></p>}
         {battleInvites.length > 0 && <section aria-label="Battle invitations" className="max-h-[40vh] shrink-0 overflow-y-auto border-b border-white/10 p-3">
           <h4 className="mb-1 px-2 text-xs font-bold uppercase tracking-wide text-emerald-200">Battle invitations</h4>
           {battleInvites.map(invite => <Link key={invite.id} href={`/battle?match=${encodeURIComponent(invite.id)}`} onClick={onClose} className="flex min-h-11 items-center gap-3 rounded-xl px-2 py-2 text-sm text-white hover:bg-white/10">
