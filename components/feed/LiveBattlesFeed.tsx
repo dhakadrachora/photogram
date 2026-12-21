@@ -1,0 +1,117 @@
+'use client';
+
+import Link from 'next/link';
+import { ArrowUpRight, Clock3, Swords } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { battleAvatar, friendBattlesEnabled, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+
+const validId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const cardLimit = 4;
+const pollMs = 12_000;
+const deadline = (battle: FriendBattle) => Date.parse(battle.ends_at ?? '');
+function showable(battle: FriendBattle, now: number) {
+  return battle?.status === 'active' && battle.visibility === 'public' && validId.test(battle.id)
+    && deadline(battle) > now
+    && typeof battle.challenger?.username === 'string' && !!battle.challenger.username
+    && typeof battle.opponent?.username === 'string' && !!battle.opponent.username;
+}
+
+function Player({ player }: { player: BattleProfile }) {
+  return <div className="flex min-w-0 items-center gap-2">
+    {/* The photo is public to members for this battle, not a private attachment. */}
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img src={battleAvatar(player.avatar_url)} width={36} height={36} loading="lazy" referrerPolicy="no-referrer"
+      className="size-9 shrink-0 rounded-full bg-neutral-100 object-cover" alt=""
+      onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
+    <span className="min-w-0 truncate text-sm font-semibold text-neutral-950">@{player.username}</span>
+  </div>;
+}
+
+function MemberLiveBattlesFeed({ viewerId }: { viewerId: string }) {
+  const [battles, setBattles] = useState<FriendBattle[]>([]);
+  useEffect(() => {
+    let stopped = false;
+    let inFlight: AbortController | undefined;
+    let expiryTimer: number | undefined;
+    const load = async () => {
+      if (stopped || document.hidden || inFlight) return;
+      const controller = new AbortController();
+      inFlight = controller;
+      const timeout = window.setTimeout(() => controller.abort(), 8_000);
+      try {
+        const { data, error } = await supabase.rpc('photogram_battle_live_feed', { p_limit: cardLimit }).abortSignal(controller.signal);
+        if (stopped) return;
+        window.clearTimeout(expiryTimer);
+        const now = Date.now();
+        const live = !error && Array.isArray(data) ? (data as FriendBattle[]).filter(row => showable(row, now)).slice(0, cardLimit) : [];
+        setBattles(live);
+        if (live.length) {
+          const next = Math.min(...live.map(deadline));
+          expiryTimer = window.setTimeout(() => {
+            setBattles(rows => rows.filter(row => showable(row, Date.now())));
+            void load();
+          }, Math.max(0, next - now + 15));
+        }
+      } catch {
+        if (!stopped) setBattles([]);
+      } finally {
+        window.clearTimeout(timeout);
+        if (inFlight === controller) inFlight = undefined;
+      }
+    };
+    void load();
+    const poll = window.setInterval(() => void load(), pollMs);
+    const refresh = () => {
+      if (document.hidden) return;
+      setBattles(rows => rows.filter(row => showable(row, Date.now())));
+      void load();
+    };
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    window.addEventListener('online', refresh);
+    window.addEventListener('photogram-battle-activity', refresh);
+    return () => {
+      stopped = true;
+      inFlight?.abort();
+      window.clearInterval(poll);
+      window.clearTimeout(expiryTimer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('online', refresh);
+      window.removeEventListener('photogram-battle-activity', refresh);
+    };
+  }, [viewerId]);
+
+  if (!battles.length) return null;
+  return <section aria-label="Live Battles in Latest" className="mb-4 space-y-2">
+    <div className="flex items-center justify-between gap-2">
+      <h2 className="flex items-center gap-2 text-base font-bold text-neutral-950"><Swords size={18} aria-hidden="true" /> Live Battles</h2>
+      <Link href="/battle?tab=live#battle-list" className="pg-text-action">See all <ArrowUpRight size={15} aria-hidden="true" /></Link>
+    </div>
+    {battles.map(battle => <article key={battle.id} data-live-battle-id={battle.id}
+      className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-3 shadow-sm sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="rounded-full bg-neutral-950 px-2.5 py-1 text-xs font-bold text-white pg-live-battle-label">Voting open</span>
+        <span className="inline-flex items-center gap-1 text-xs text-neutral-600"><Clock3 size={14} aria-hidden="true" /> Ends&nbsp;
+          <time dateTime={battle.ends_at!}>{new Intl.DateTimeFormat(undefined, {dateStyle:'medium',timeStyle:'short'}).format(deadline(battle))}</time>
+        </span>
+      </div>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+        <Player player={battle.challenger} />
+        <span className="text-xs font-bold text-neutral-500">VS</span>
+        <Player player={battle.opponent} />
+      </div>
+      <Link href={`/battle?match=${encodeURIComponent(battle.id)}`} className="pg-primary-action">
+        {battle.can_vote && !battle.my_vote ? 'View & vote' : 'View Battle'} <ArrowUpRight size={15} aria-hidden="true" />
+      </Link>
+    </article>)}
+  </section>;
+}
+
+export default function LiveBattlesFeed() {
+  const { user } = useAuth();
+  if (!friendBattlesEnabled || !isSupabaseConfigured() || !user?.id) return null;
+  return <MemberLiveBattlesFeed key={user.id} viewerId={user.id} />;
+}

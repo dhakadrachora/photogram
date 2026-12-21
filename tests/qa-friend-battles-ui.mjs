@@ -11,8 +11,8 @@ const origin = new URL(process.env.PHOTOGRAM_TEST_ORIGIN || 'http://127.0.0.1:31
 assert(['localhost', '127.0.0.1'].includes(origin.hostname), 'Test must not run against production');
 const db = new PGlite();
 const fixture = new URL('../supabase/migrations/', import.meta.url);
-const migrations = (await readdir(fixture)).filter(name => /_(?:friend_battles|battle_inbox|battle_pagination|battle_public|public_battle|public_battles|battle_public_voting|public_battle_voting|battle_leaderboard)\.sql$/.test(name)).sort();
-assert.equal(migrations.length, 5);
+const migrations = (await readdir(fixture)).filter(name => /_(?:friend_battles|battle_inbox|battle_pagination|battle_public|public_battle|public_battles|battle_public_voting|public_battle_voting|battle_leaderboard|battle_live_feed)\.sql$/.test(name)).sort();
+assert.equal(migrations.length, 6);
 const worldMessages = [];
 const people = ['alice', 'bob', 'cara', 'outsider'].map((username, i) => ({
   id: `00000000-0000-4000-8000-00000000000${i + 1}`, username,
@@ -39,6 +39,7 @@ const rpcArgs = {
   photogram_battle_list: [],
   photogram_battle_friends: [],
   photogram_battle_leaderboard: ['p_limit'],
+  photogram_battle_live_feed: ['p_limit'],
   photogram_battle_pending_invites: [],
   photogram_battle_get: ['p_battle'],
   photogram_battle_cancel: ['p_battle'],
@@ -192,8 +193,47 @@ async function checkMemberLayout(desktop) {
   console.log('PASS common desktop width, sticky feed/Battle rails, Explore alignment, single Messages CTA and non-clipped More');
 }
 
+async function checkHomeBattleLifecycle() {
+  const rpc = async (person, name, args) => db.transaction(async tx => {
+    await tx.exec('set local role authenticated');
+    await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[person.id]);
+    return (await tx.query(`select public.${name}(${args.map((_,i)=>'$'+(i+1)).join(',')}) value`,args)).rows[0].value;
+  });
+  const id = await rpc(people[0],'photogram_battle_invite_with_visibility',[people[1].id,'public']);
+  const spectator = await open(people[3], true);
+  await spectator.goto(origin.href);
+  await seen(spectator,'Photo feed');
+  const section = 'section[aria-label="Live Battles in Latest"]';
+  const card = `${section} article[data-live-battle-id="${id}"]`;
+  assert.equal(await spectator.$(card),null,'A pending invite must not appear in Latest');
+  await rpc(people[1],'photogram_battle_accept_public',[id]);
+  await spectator.waitForSelector(card,{visible:true});
+  assert.ok(await spectator.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await click(spectator,'Following');
+  await spectator.waitForSelector(section,{hidden:true});
+  await click(spectator,'Latest');
+  await spectator.waitForSelector(card,{visible:true});
+  await click(spectator,'See all');
+  await spectator.waitForFunction(()=>location.pathname==='/battle' && new URLSearchParams(location.search).get('tab')==='live');
+  await spectator.waitForFunction(()=>[...document.querySelectorAll('button[aria-pressed="true"]')].some(b=>b.textContent.trim()==='Live'));
+  await spectator.goto(origin.href);
+  await spectator.waitForSelector(card,{visible:true});
+  await click(spectator,'View & vote');
+  await spectator.waitForFunction(id=>location.pathname==='/battle' && new URLSearchParams(location.search).get('match')===id,{},id);
+  await click(spectator,'Vote for @alice');
+  await seen(spectator,'You voted for @alice');
+  await db.query("update photogram_battle_private.battles set ends_at=now()+interval '7 seconds' where id=$1",[id]);
+  await spectator.goto(origin.href);
+  await spectator.waitForSelector(card,{visible:true});
+  await spectator.waitForSelector(card,{hidden:true,timeout:13000});
+  assert.equal((await db.query("select count(*)::int n from photogram_battle_private.battles where id=$1",[id])).rows[0].n,1);
+  console.log('PASS mobile Latest: pending hidden → auto appears on acceptance → other tabs hidden → exact match vote → expires from feed, history retained');
+}
+
 try {
-  if (process.env.PHOTOGRAM_QA_LAYOUT_ONLY === '1') {
+  if (process.env.PHOTOGRAM_QA_HOME_BATTLES_ONLY === '1') {
+    await checkHomeBattleLifecycle();
+  } else if (process.env.PHOTOGRAM_QA_LAYOUT_ONLY === '1') {
     worldMessages.push({id:'local-layout-message',user_id:people[0].id,body:'Local layout check',created_at:new Date().toISOString(),profiles:{username:people[0].username}});
     await checkMemberLayout(await open(people[1]));
   } else {

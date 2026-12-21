@@ -508,3 +508,5 @@ html[data-pg-app-launch="1"] .pg-home-pending .pg-returning-loader,
   .pg-side-rail { display: none; }
   .pg-chat-frame { padding-block: 0; }
 }
+
+.pg-shell .pg-live-battle-label { background:var(--pg-action); color:#fff; }

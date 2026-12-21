@@ -9,6 +9,7 @@ import { friendBattlesEnabled } from '@/lib/friendBattles';
 import { usePosts } from '@/context/PostsContext';
 import { PostCard } from '@/components/feed/PostCard';
 import { FeedSkeleton } from '@/components/feed/FeedSkeleton';
+import LiveBattlesFeed from '@/components/feed/LiveBattlesFeed';
 import { SuggestionsSidebar } from '@/components/feed/SuggestionsSidebar';
 import { FeatureErrorBoundary } from '@/components/common/FeatureErrorBoundary';
 
@@ -87,6 +88,7 @@ export default function HomePage() {
           })}
         </div>
 
+        {feed === 'latest' && <FeatureErrorBoundary name="Live Battles"><LiveBattlesFeed /></FeatureErrorBoundary>}
         {feed === 'popular' && <p className="mb-3 flex items-center gap-2 px-3 text-xs text-neutral-600"><TrendingUp className="size-4 text-sky-700" /> Recent photos with likes or comments, ranked among loaded posts from the last 7 days.</p>}
         {sharedId && !postsError && !isLoadingPosts && !hasMorePosts && !posts.some(post => post.id === sharedId) && (
           <p role="status" className="mb-4 text-neutral-400">This shared photo is unavailable.</p>

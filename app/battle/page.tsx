@@ -82,7 +82,7 @@ const safeBattleErrors = new Set([
 ]);
 const matchIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId: string; userId: string }) {
+function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string; matchId: string; userId: string; liveTab: boolean }) {
   const [leaderboard, setLeaderboard] = useState<FriendBattle[] | null>(null);
   const [leaderboardError, setLeaderboardError] = useState(false);
   const leaderboardRequest = useRef(0);
@@ -109,7 +109,7 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
     return () => { ++leaderboardRequest.current; window.clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
   }, [refreshLeaderboard]);
   const [battles, setBattles] = useState<FriendBattle[] | null>(null);
-  const [filter, setFilter] = useState<(typeof filters)[number]['value']>('all');
+  const [filter, setFilter] = useState<(typeof filters)[number]['value']>(liveTab ? 'active' : 'all');
   const focusScrolled = useRef(false);
   const [focusFound, setFocusFound] = useState<boolean | null>(null);
   const [linkReady, setLinkReady] = useState<FriendBattle | null>(null);
@@ -433,8 +433,9 @@ function FriendBattlesRoute() {
   const preferred = params.get('friend') ?? '';
   const requested = params.get('match') ?? '';
   const matchId = matchIdPattern.test(requested) ? requested : '';
+  const liveTab = !matchId && params.get('tab') === 'live';
   if (!user) return <p className="p-5 text-sm">{isLoading ? 'Loading…' : 'Sign in to open Friend Battles.'}</p>;
-  return <BattleHub key={user.id + ':' + matchId} preferred={preferred} matchId={matchId} userId={user.id} />;
+  return <BattleHub key={user.id + ':' + matchId + ':' + liveTab} preferred={preferred} matchId={matchId} userId={user.id} liveTab={liveTab} />;
 }
 
 export default function FriendBattlesPage() {
