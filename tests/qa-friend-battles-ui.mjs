@@ -1,0 +1,221 @@
+// Run against a local build with NEXT_PUBLIC_FRIEND_BATTLES=true and
+// NEXT_PUBLIC_SUPABASE_URL=https://battle-fixture.invalid. No production requests.
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import puppeteer from 'puppeteer-core';
+
+const requireFixture = createRequire(process.env.PHOTOGRAM_DB_FIXTURE_MODULE || import.meta.url);
+const { PGlite } = requireFixture('@electric-sql/pglite');
+const origin = new URL(process.env.PHOTOGRAM_TEST_ORIGIN || 'http://127.0.0.1:3116');
+assert(['localhost', '127.0.0.1'].includes(origin.hostname), 'Test must not run against production');
+const db = new PGlite();
+const fixture = new URL('../supabase/migrations/', import.meta.url);
+const migrations = (await readdir(fixture)).filter(name => /_(?:friend_battles|battle_inbox|battle_pagination)\.sql$/.test(name)).sort();
+assert.equal(migrations.length, 3);
+const worldMessages = [];
+const people = ['alice', 'bob', 'cara', 'outsider'].map((username, i) => ({
+  id: `00000000-0000-4000-8000-00000000000${i + 1}`, username,
+  full_name: username[0].toUpperCase() + username.slice(1),
+  avatar_url: `https://battle-fixture.invalid/${username}.png`,
+}));
+await db.exec(`create role authenticated; create role anon; create schema auth;
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+grant usage on schema auth to authenticated,anon;
+create table public.profiles (id uuid primary key, username text, full_name text, avatar_url text);
+create table public.follows (follower_id uuid, following_id uuid, primary key(follower_id,following_id));
+create table public.user_blocks (blocker_id uuid, blocked_id uuid, primary key(blocker_id,blocked_id));`);
+for (const p of people) await db.query('insert into profiles values ($1,$2,$3,$4)', Object.values(p));
+for (const a of people.slice(0, 3)) for (const b of people.slice(0, 3)) {
+  if (a.id !== b.id) await db.query('insert into follows values ($1,$2)', [a.id,b.id]);
+}
+for (const migration of migrations) await db.exec(await readFile(new URL(migration, fixture), 'utf8'));
+const rpcArgs = {
+  photogram_battle_invite: ['p_friend'],
+  photogram_battle_respond: ['p_battle','p_accept'],
+  photogram_battle_vote: ['p_battle','p_player'],
+  photogram_battle_list: [],
+  photogram_battle_friends: [],
+  photogram_battle_pending_invites: [],
+  photogram_battle_get: ['p_battle'],
+  photogram_battle_cancel: ['p_battle'],
+  photogram_battle_page: ['p_before','p_before_id','p_page_size'],
+};
+const browser = await puppeteer.launch({
+  executablePath: process.env.CHROME_BIN || '/usr/bin/chromium', headless: true, args: ['--no-sandbox','--disable-background-timer-throttling','--disable-renderer-backgrounding'],
+});
+
+async function open(person, mobile = false) {
+  const context = await browser.createBrowserContext();
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  page.setDefaultNavigationTimeout(45000);
+  if (process.env.PHOTOGRAM_QA_DEBUG) {
+    page.on('console', msg => console.error(person?.username, msg.type(), msg.text()));
+    page.on('pageerror', err => console.error(person?.username, err.message));
+  }
+  if (mobile) await page.setViewport({ width: 390,height: 844,isMobile: true,hasTouch: true });
+  await page.setRequestInterception(true);
+  page.on('request', async request => {
+    const target = new URL(request.url());
+    if (target.origin === origin.origin || target.protocol === 'data:') return request.continue();
+    if (target.hostname !== 'battle-fixture.invalid') return request.abort();
+    const cors = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*'};
+    const send = (data, status = 200) => request.respond({status, headers:cors,contentType:'application/json',body:JSON.stringify(data)});
+    if (request.method() === 'OPTIONS') return send(null);
+    if (target.pathname.endsWith('.png')) {
+      return request.respond({ status: 200, headers: cors, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64') });
+    }
+    if (target.pathname === '/rest/v1/profiles') return send(target.searchParams.has('id') && person ? [{ ...person, avatar_url: '/avatar-default.svg' }] : []);
+    if (target.pathname === '/auth/v1/user') return send(person);
+    if (target.pathname === '/rest/v1/notifications' && request.method() === 'HEAD') {
+      return request.respond({status:200,headers:{...cors,'content-range':'*/0'}});
+    }
+    if (target.pathname === '/rest/v1/world_messages') {
+      if (request.method() === 'POST') {
+        const { body } = JSON.parse(request.postData() || '{}');
+        const msg = { id:'local-world-message',user_id:person.id,body,created_at:new Date().toISOString(),profiles:{username:person.username} };
+        worldMessages.push(msg);
+        return send(msg,201);
+      }
+      return send(worldMessages);
+    }
+
+    const name = target.pathname.replace('/rest/v1/rpc/','');
+    if (!Object.hasOwn(rpcArgs,name)) return send([]);
+    const params = JSON.parse(request.postData() || '{}');
+    try {
+      const value = await db.transaction(async tx => {
+        await tx.exec('set local role authenticated');
+        await tx.query('select set_config(\'request.jwt.claim.sub\',$1,true)', [person.id]);
+        const { rows } = await tx.query(`select public.${name}(${rpcArgs[name].map((_,i)=>'$'+(i+1)).join(',')}) as value`, rpcArgs[name].map(key=>params[key]));
+        return rows[0].value;
+      });
+      return send(value);
+    } catch(error) { return send({ message:error.message },400); }
+  });
+  if (person) await page.evaluateOnNewDocument(user => {
+    const payload = btoa(JSON.stringify({ sub:user.id,exp:Math.floor(Date.now()/1000)+7200 })).replace(/=+$/,'');
+    const data = { access_token:'eyJhbGciOiJIUzI1NiJ9.'+payload+'.fixture', refresh_token:'fixture',
+      token_type:'bearer', expires_at:Math.floor(Date.now()/1000)+7200, user:{...user,aud:'authenticated',user_metadata:{}} };
+    localStorage.setItem('sb-battle-fixture-auth-token', JSON.stringify(data));
+  }, person);
+  return page;
+}
+
+const seen = async (page, value) => {
+  await page.bringToFront();
+  try { await page.waitForFunction(text => document.body.innerText.toLowerCase().includes(text.toLowerCase()), {}, value); }
+  catch (error) { throw new Error(`Expected ${value} at ${page.url()}: ${(await page.$eval('body', node => node.innerText)).slice(0,650)}`, { cause:error }); }
+};
+const click = async (page, text) => {
+  await page.bringToFront();
+  const el = await page.waitForFunction(label => [...document.querySelectorAll('button,a')].find(x => x.innerText.trim() === label && x.getClientRects().length && !x.disabled), {}, text);
+  await el.evaluate(node => node.scrollIntoView({block:'center', inline:'center'}));
+  await el.asElement().click();
+};
+
+try {
+  const alice = await open(people[0], true), bob = await open(people[1]), cara = await open(people[2]), outsider = await open(people[3]);
+  await alice.bringToFront();
+  await alice.goto(origin.href);
+  await alice.waitForSelector('section[aria-label="Photo feed"] a[href="/battle"]', { visible:true });
+  await alice.click('section[aria-label="Photo feed"] a[href="/battle"]');
+  await seen(alice,'Choose a friend');
+  await alice.select('#battle-friend',people[1].id);
+  await click(alice,'Send Battle invite');
+  await seen(alice,'Waiting for acceptance');
+  for (const [page, status] of [[bob,'Invite received'],[cara,'No invites or matches yet.'],[outsider,'No invites or matches yet.']]) {
+    await page.bringToFront();
+    await page.goto(new URL('/battle',origin).href);
+    await seen(page,status);
+  }
+  await bob.click('button[aria-label="Notifications"]');
+  await bob.waitForSelector('section[aria-label="Battle invitations"] a[href^="/battle?match="]', {visible:true});
+  await bob.click('section[aria-label="Battle invitations"] a[href^="/battle?match="]');
+  await bob.waitForFunction(() => location.search.startsWith('?match='));
+  const privateMatch = bob.url();
+  await click(bob,'Accept Battle');
+  await seen(bob,'Voting open');
+  await bob.waitForFunction(() => [...document.querySelectorAll('article img')].filter(img => img.complete && img.naturalWidth > 0).length === 2);
+  assert.deepEqual(await bob.$$eval('article img', imgs => imgs.map(x => x.getAttribute('src'))), people.slice(0,2).map(p => p.avatar_url));
+  assert.equal(await bob.$$eval('article button', buttons => buttons.filter(x => /^Vote for/.test(x.innerText)).length), 0);
+  await click(cara,'Refresh');
+  await click(cara,'Vote for @alice');
+  await seen(cara,'You voted for @alice');
+  await seen(cara,'1 vote');
+  await click(alice,'Refresh');
+  await seen(alice,'1 vote');
+  await click(outsider,'Refresh');
+  await seen(outsider,'No invites or matches yet.');
+  assert.equal(await outsider.$$('article').then(x=>x.length),0);
+  await outsider.goto(privateMatch);
+  await seen(outsider,'This match is not available to your account.');
+  assert.equal(await outsider.$$('article img').then(x=>x.length),0);
+  await click(alice,'Past');
+  await seen(alice,'No battles in this view.');
+  await click(alice,'Live');
+  await seen(alice,'Voting open');
+  await click(alice,'All battles');
+  await alice.select('#battle-friend',people[2].id);
+  await click(alice,'Send Battle invite');
+  await seen(alice,'Waiting for acceptance');
+  await click(alice,'Withdraw invite');
+  await seen(alice,'Invite withdrawn');
+  await click(cara,'Refresh');
+  assert.equal(await cara.$$('button').then(async (buttons) => (await Promise.all(buttons.map(button => button.evaluate(x=>x.textContent)))).filter(label=>label==='Accept Battle').length),0);
+  await alice.waitForSelector('#world-chat input[aria-label="World message"]');
+  assert.ok(await alice.evaluate(() => {
+    const battles = document.getElementById('battle-list');
+    const chat = document.getElementById('world-chat');
+    return !!(battles.compareDocumentPosition(chat) & Node.DOCUMENT_POSITION_FOLLOWING);
+  }), 'World Chat should sit below matches');
+  await click(alice,'Jump to World Chat');
+  await alice.waitForFunction(() => location.hash === '#world-chat');
+  await bob.goto(new URL('/battle', origin).href);
+  for (const [page, width, isMobile] of [[alice, 320, true], [alice, 360, true], [alice, 390, true], [bob, 768, false], [bob, 1280, false]]) {
+    await page.setViewport({ width, height: 844, isMobile, hasTouch: isMobile });
+    await page.waitForSelector('#world-chat button[aria-label="Share World Chat"]');
+    const layout = await page.evaluate(() => {
+      const chat = document.querySelector('#world-chat');
+      const title = chat.querySelector('h2');
+      const controls = [...chat.querySelectorAll('header a[href="/world"], header button[aria-label="Share World Chat"], header input[type=search]')];
+      const bounds = chat.getBoundingClientRect();
+      return { viewport: window.innerWidth, scrollWidth: document.documentElement.scrollWidth,
+        titleLines: Math.round(title.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight)),
+        visible: controls.length === 3 && controls.every(el => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.left >= bounds.left && r.right <= bounds.right;
+        }) };
+    });
+    assert.deepEqual(layout, { viewport: width, scrollWidth: width, titleLines: 1, visible: true });
+  }
+  await alice.bringToFront();
+  await alice.type('#world-chat input[aria-label="World message"]','Local QA message, never sent to production');
+  await alice.click('#world-chat button[aria-label="Send to World Chat"]');
+  await seen(alice,'Local QA message, never sent to production');
+  await bob.goto(new URL('/world',origin).href);
+  await seen(bob,'Local QA message, never sent to production');
+  assert.ok(await alice.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Battle must fit mobile viewport');
+  await db.query(`insert into photogram_battle_private.battles(challenger_id,opponent_id,status,created_at,ends_at)
+    select $1,$2,'completed',now()-make_interval(days=>n+3),now()-make_interval(days=>n+2)
+    from generate_series(1,103) n`, [people[0].id,people[1].id]);
+  await alice.bringToFront();
+  await alice.goto(new URL('/battle',origin).href);
+  const countLinks = (page, expected) => page.waitForFunction(n => document.querySelectorAll('article a[href^="/battle?match="]').length === n, {}, expected);
+  await countLinks(alice,25);
+  for (const expected of [50,75,100,105]) {
+    await click(alice,'Load more battles');
+    await countLinks(alice,expected);
+  }
+  const allMatchLinks = await alice.$$eval('article a[href^="/battle?match="]', links => links.map(link => link.href));
+  assert.equal(new Set(allMatchLinks).size, 105);
+  assert.ok(!(await alice.evaluate(() => [...document.querySelectorAll('button')].some(b=>b.innerText==='Load more battles'))), 'End of history hides Load more');
+  const guest = await open(null);
+  await guest.goto(new URL('/battle', origin).href);
+  await guest.waitForFunction(() => location.pathname === '/login');
+  console.log('PASS Battle invite, bell, private detail, acceptance, both DPs, votes, cancel, outsider isolation, mobile layout, shared World Chat under Battles, standalone World Chat, 105 unique matches across pages and auth redirect');
+} finally {
+  await browser.close();
+  await db.close();
+}

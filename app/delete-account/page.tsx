@@ -13,9 +13,7 @@ export default function DeleteAccountPage() {
       <h1 className="text-3xl font-semibold">Request account deletion</h1>
       <p>Use this page to request removal of your Photogram account and the account data Photogram controls. The request is reviewed; submitting it does not immediately delete the account or sign you out.</p>
       <p>You can ask to remove your profile and associated posts, activity and stored media. Copies made by other people are outside Photogram’s control. Some records may need to be retained for legal, security or backup purposes.</p>
-      {process.env.PHOTOGRAM_ACCOUNT_DELETION_ENABLED === 'true'
-        ? <DeletionRequestForm />
-        : <p role="status">Online deletion requests aren’t open yet.</p>}
+      <DeletionRequestForm acceptingRequests={process.env.PHOTOGRAM_ACCOUNT_DELETION_ENABLED === 'true'} />
       <p className="text-sm">Can’t access the account? <Link href="/login?mode=forgot" className="text-teal-600 underline">Recover your account</Link> before submitting. Read the <Link href="/privacy" className="text-teal-600 underline">Privacy Policy</Link> for how data is handled.</p>
     </article>
   );

@@ -70,6 +70,10 @@ assert.deepEqual((await status()).rows, []);
 await assert.rejects(db.query('update photogram_account_private.deletion_requests set status = $1', ['processing']));
 await as('authenticated', a, reauth);
 assert.deepEqual((await request(a)).rows[0], first);
+await db.exec('reset role; update photogram_account_private.deletion_queue_config set accepting_requests = false');
+await as('authenticated', a, reauth);
+await assert.rejects(request(a), /request_queue_unavailable/);
+assert.deepEqual((await status()).rows[0], first, 'existing receipts remain readable with intake disabled');
 
 await db.exec(`reset role; delete from auth.sessions where id = '${fresh}'`);
 await as('authenticated', a, fresh);

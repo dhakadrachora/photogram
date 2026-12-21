@@ -17,7 +17,9 @@ import { uploadToCloudinary, validateFreeTierMedia } from '@/lib/cloudinary';
 import { usePosts } from '@/context/PostsContext';
 import { useAuth } from '@/context/AuthContext';
 import { PostMedia } from '@/lib/types';
-import { isSupabaseConfigured } from '@/lib/supabase';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+
+const postLimitMessage = 'One photo post per account. To share a new one, remove your existing post from My Profile.';
 
 interface CreateModalProps {
   isOpen: boolean;
@@ -28,8 +30,8 @@ interface CreateModalProps {
 export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const submittingRef = useRef(false);
-  const { createPost } = usePosts();
-  const { user, updateProfile } = useAuth();
+  const { createPost, posts } = usePosts();
+  const { user } = useAuth();
 
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
@@ -41,13 +43,26 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDone, setIsDone] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [limitReached, setLimitReached] = useState(false);
+  const userId = user?.id;
+
+  useEffect(() => {
+    if (!isOpen || !userId || !isSupabaseConfigured()) return;
+    const controller = new AbortController();
+    void supabase.from('posts').select('id').eq('user_id', userId).limit(1)
+      .abortSignal(controller.signal).then(({ data, error }) => {
+        if (!controller.signal.aborted && !error) setLimitReached(Boolean(data?.length));
+      });
+    return () => controller.abort();
+  }, [isOpen, userId]);
+  const hasPost = limitReached || (!isSupabaseConfigured() && posts.some(post => post.user_id === userId));
 
   useEffect(() => () => previewUrls.forEach((url) => URL.revokeObjectURL(url)), [previewUrls]);
 
   if (!isOpen) return null;
 
   const processFiles = (filesList: FileList | null) => {
-    if (submittingRef.current || !filesList || filesList.length === 0) return;
+    if (hasPost || submittingRef.current || !filesList || filesList.length === 0) return;
     setErrorMessage(null);
 
     const filesArray = Array.from(filesList);
@@ -85,7 +100,7 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submittingRef.current || isDone) return;
+    if (submittingRef.current || isDone || hasPost) return;
     submittingRef.current = true;
     setIsSubmitting(true);
     setUploadProgress(10);
@@ -93,6 +108,14 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
 
     try {
       if (!user) throw new Error('Sign in to publish a post.');
+      if (isSupabaseConfigured()) {
+        const { data, error } = await supabase.from('posts').select('id').eq('user_id', user.id).limit(1);
+        if (error) throw new Error('Could not check your post limit. Please try again.');
+        if (data?.length) {
+          setLimitReached(true);
+          return;
+        }
+      }
       const mediaList: PostMedia[] = [];
 
       if (!selectedFiles.length) throw new Error('Please select a photo to share.');
@@ -120,10 +143,6 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
         media: mediaList,
       });
 
-      if (user) {
-        updateProfile({ posts_count: (user.posts_count ?? 0) + 1 });
-      }
-
       setIsDone(true);
       setTimeout(() => {
         handleReset();
@@ -131,7 +150,8 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
       }, 1200);
     } catch (err: any) {
       console.error('Upload error:', err);
-      setErrorMessage(err.message || 'Creation failed. Please try again.');
+      if (err instanceof Error && err.message.includes('PHOTO_POST_LIMIT_REACHED')) setLimitReached(true);
+      else setErrorMessage(err.message || 'Creation failed. Please try again.');
     } finally {
       submittingRef.current = false;
       setIsSubmitting(false);
@@ -192,6 +212,8 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
               <h3 className="text-lg font-bold text-white">Post Live on Photogram!</h3>
               <p className="text-xs text-neutral-400 mt-1">Your content is now visible to all creators.</p>
             </div>
+          ) : hasPost ? (
+            <p role="status" className="rounded-xl bg-neutral-100 p-4 text-sm font-medium text-neutral-900">{postLimitMessage}</p>
           ) : previewUrls.length === 0 ? (
             <div
               onDragOver={(e) => e.preventDefault()}
