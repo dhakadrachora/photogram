@@ -281,7 +281,11 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
     }
   }
 
-  return <div className="pg-battle-page mx-auto max-w-3xl space-y-4 px-3 pb-8 pt-5 sm:px-5 md:pt-8">
+  const liveForRail = (battles ?? []).filter(match => match.visibility === 'public' && match.status === 'active'
+    && match.ends_at && Date.parse(match.ends_at) > now).slice(0, 4);
+
+  return <div className="pg-page-frame pg-with-rail pg-battle-page pb-8 pt-5 md:pt-8">
+    <div className="min-w-0 space-y-4">
     <header className="pg-battle-hero overflow-hidden rounded-3xl p-5 sm:p-7">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-emerald-200"><Swords size={17} aria-hidden="true" /> Photogram 1v1</p>
@@ -411,6 +415,15 @@ function BattleHub({ preferred, matchId, userId }: { preferred: string; matchId:
       {pageError && <p role="alert" className="mt-2 text-sm text-red-800">{pageError}</p>}
     </section>
     <WorldChat embedded />
+    </div>
+    <aside className="pg-side-rail pg-battle-panel space-y-3 rounded-2xl border bg-white p-4" aria-labelledby="battle-rail-title">
+      <h2 id="battle-rail-title" className="flex items-center gap-2 text-base font-bold text-emerald-950"><Swords size={18} aria-hidden="true" /> Live Battles</h2>
+      {battles === null ? <p className="text-sm text-neutral-600">Checking for live Battles…</p> : liveForRail.length ? <ul className="space-y-2">
+        {liveForRail.map(match => <li key={match.id}><Link className="block break-words rounded-xl border border-emerald-100 px-3 py-2 text-sm font-medium text-emerald-950 hover:bg-emerald-50" href={`/battle?match=${encodeURIComponent(match.id)}`}>@{match.challenger.username} vs @{match.opponent.username}<span className="mt-1 block text-xs text-neutral-600">Voting open</span></Link></li>)}
+      </ul> : <p className="text-sm text-neutral-600">No live public Battles to show.</p>}
+      <a href="#battle-list" onClick={() => setFilter('active')} className="pg-text-action">See Live Battles <ArrowUpRight size={15} aria-hidden="true" /></a>
+      <Link href="/kota-photo" className="block rounded-lg py-2 text-sm font-semibold text-emerald-900 hover:underline">Explore #KotaPhoto</Link>
+    </aside>
   </div>;
 }
 

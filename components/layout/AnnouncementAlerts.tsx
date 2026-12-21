@@ -45,7 +45,7 @@ export default function AnnouncementAlerts({ showPushPrompt = false }: { showPus
     return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
   }, []);
   function markRead() { if (latest) { write(SEEN, latest.id); setSeen(latest.id); } }
-  return <div className="pg-home-notices mx-auto max-w-xl space-y-2 px-3 pt-2 empty:hidden">
+  return <div className="pg-home-notices pg-page-frame space-y-2 pt-2 empty:hidden">
     {showPushPrompt && <BackgroundPushControls mode="prompt" />}
     {latest && latest.id !== seen && <section className="flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 p-3 text-neutral-900">
       <Megaphone className="size-5 shrink-0 text-sky-700" />

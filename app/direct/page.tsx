@@ -1,7 +1,9 @@
 'use client';
 
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
-import { QA_IDS } from '@/lib/discovery';
+import { isDiscoverableProfile } from '@/lib/discovery';
+import { suggestedProfiles } from '@/lib/suggestedProfiles';
+import { usePeopleSearch } from '@/hooks/usePeopleSearch';
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
@@ -47,6 +49,7 @@ export default function DirectPage() {
   const [isNewMessageModalOpen, setIsNewMessageModalOpen] = useState(false);
   const [contactSearch, setContactSearch] = useState('');
   const [realContacts, setRealContacts] = useState<DirectContact[]>([]);
+  const { people: searchedContacts, pending: contactsLoading, failed: contactsFailed } = usePeopleSearch(isNewMessageModalOpen ? contactSearch : '');
   const [userNote, setUserNote] = useState<string>('');
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
   const [noteInput, setNoteInput] = useState('');
@@ -59,7 +62,7 @@ export default function DirectPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatMediaInputRef = useRef<HTMLInputElement>(null);
 
-  // Fetch real registered profiles (Zero Fake Accounts)
+  // Suggest completed member profiles; explicit deep links remain independent.
   useEffect(() => {
     if (!isNewMessageModalOpen || !user?.id) return;
     const controller = new AbortController();
@@ -68,14 +71,10 @@ export default function DirectPage() {
 
       if (isSupabaseConfigured()) {
         try {
-          const { data } = await supabase
-            .from('profiles')
-            .select('id, username, full_name, avatar_url, is_verified').not('id', 'in', QA_IDS)
-            .order('created_at', { ascending: false })
-            .limit(50).abortSignal(controller.signal);
+          const { data } = await suggestedProfiles(user.id).limit(50).abortSignal(controller.signal);
           if (data) {
-            data.forEach((p: any) => {
-              if (p.username) {
+            data.forEach(p => {
+              if (isDiscoverableProfile(p)) {
                 list.push({
                   id: p.id,
                   username: p.username,
@@ -476,17 +475,17 @@ export default function DirectPage() {
       c.user.full_name?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const filteredContacts = realContacts.filter(
-    (c) =>
-      c.username.toLowerCase().includes(contactSearch.toLowerCase()) ||
-      c.full_name.toLowerCase().includes(contactSearch.toLowerCase())
-  );
+  const searchingContacts = !!contactSearch.trim();
+  const filteredContacts = (searchingContacts ? searchedContacts : realContacts).filter(contact => contact.id !== user?.id);
+
+  const inboxEmpty = conversations.length === 0;
 
   return (
-    <div data-thread-open={Boolean(activeConvId)} className="pg-chat pg-direct w-full max-w-5xl mx-auto my-0 md:my-4 border-0 md:border md:border-neutral-800 rounded-none md:rounded-xl overflow-hidden flex bg-black select-none">
+    <div className="pg-page-frame pg-chat-frame md:py-4">
+    <div data-thread-open={Boolean(activeConvId)} className="pg-chat pg-direct w-full border-0 md:border md:border-neutral-800 rounded-none md:rounded-xl overflow-hidden flex bg-black select-none">
       {/* Left Sidebar: Conversations List */}
       <div
-        className={`pg-thread-list w-full md:w-[350px] shrink-0 border-r border-neutral-800 flex flex-col ${
+        className={`pg-thread-list w-full shrink-0 flex flex-col ${inboxEmpty ? '' : 'md:w-[350px] border-r border-neutral-800'} ${
           activeConvId ? 'hidden md:flex' : 'flex'
         }`}
       >
@@ -498,13 +497,13 @@ export default function DirectPage() {
               {user?.username || 'user'} {user?.is_verified === true && <VerifiedBadge small />}
             </span>
           </div>
-          <button
-            onClick={() => setIsNewMessageModalOpen(true)}
+          {!inboxEmpty && <button
+            type="button" onClick={() => setIsNewMessageModalOpen(true)}
             className="p-1.5 hover:bg-neutral-800 rounded-full text-white cursor-pointer"
             aria-label="New message" title="New message"
           >
             <SquarePen className="w-5 h-5" />
-          </button>
+          </button>}
         </div>
 
         {/* Note bubble with 24h Interactive Note */}
@@ -581,7 +580,6 @@ export default function DirectPage() {
         <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar divide-y divide-neutral-900 flex flex-col">
           <div className="px-4 py-1 text-xs font-semibold text-neutral-400 flex items-center justify-between">
             <span>Messages</span>
-            <button type="button" onClick={() => setIsNewMessageModalOpen(true)} className="pg-text-action">New message</button>
           </div>
 
           {filteredConversations.length > 0 ? (
@@ -628,25 +626,26 @@ export default function DirectPage() {
                 </div>
               );
             })
-          ) : (
-            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-neutral-400">
-              <p className="text-xs font-semibold text-white">No messages yet</p>
-              <p className="text-[11px] text-neutral-500 mt-1 max-w-[200px]">
-                Send messages or photos to connect with creators and friends.
-              </p>
+          ) : inboxEmpty ? (
+            <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
+              <span className="mb-4 grid size-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-800"><Send className="size-6" aria-hidden="true" /></span>
+              <p className="text-lg font-semibold text-neutral-900">No messages yet</p>
+              <p className="mt-1 max-w-xs text-sm text-neutral-600">Start a private conversation and share messages or photos with a friend.</p>
               <button
-                onClick={() => setIsNewMessageModalOpen(true)}
-                className="mt-3 px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                type="button" onClick={() => setIsNewMessageModalOpen(true)}
+                className="pg-form-submit mt-4 min-h-11 rounded-xl bg-emerald-900 px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800"
               >
-                Send message
+                New message
               </button>
             </div>
+          ) : (
+            <p className="p-6 text-center text-sm text-neutral-600">No matching conversations.</p>
           )}
         </div>
       </div>
 
       {/* Right Chat Column */}
-      <div
+      {!inboxEmpty && <div
         className={`pg-thread-detail flex-1 min-w-0 min-h-0 flex flex-col bg-black ${
           !activeConvId ? 'hidden md:flex' : 'flex'
         }`}
@@ -796,15 +795,10 @@ export default function DirectPage() {
             <p className="text-xs text-neutral-400 max-w-xs mt-1.5 leading-relaxed">
               Send private photos and messages to a friend or creator.
             </p>
-            <button
-              onClick={() => setIsNewMessageModalOpen(true)}
-              className="pg-form-submit mt-4 px-4 py-2 bg-[#0095f6] hover:bg-[#1877f2] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
-            >
-              Send message
-            </button>
+
           </div>
         )}
-      </div>
+      </div>}
 
       {/* New Message / Select Contact Modal */}
       {isNewMessageModalOpen && (
@@ -843,12 +837,14 @@ export default function DirectPage() {
             {/* Suggested Contacts List */}
             <div className="max-h-80 overflow-y-auto divide-y divide-neutral-800 p-2">
               <div className="px-3 py-2 text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">
-                Real Creators
+                {searchingContacts ? 'Search results' : 'Suggested people'}
               </div>
-              {filteredContacts.length === 0 ? (
+              {searchingContacts && (contactsLoading || contactsFailed) ? (
+                <p className="p-4 text-xs text-neutral-600" role="status">{contactsLoading ? 'Searching people…' : 'Search could not load. Try again.'}</p>
+              ) : filteredContacts.length === 0 ? (
                 <div className="py-8 px-4 text-center">
-                  <p className="text-xs text-neutral-300 font-semibold">No registered creators found</p>
-                  <p className="text-[11px] text-neutral-500 mt-1">Real creators will appear here as they register on Photogram.</p>
+                  <p className="text-xs text-neutral-700 font-semibold">{searchingContacts ? 'No matching people' : 'No suggestions yet'}</p>
+                  <p className="text-[11px] text-neutral-500 mt-1">Try searching for a name or username.</p>
                 </div>
               ) : (
                 filteredContacts.map((contact) => (
@@ -980,6 +976,7 @@ export default function DirectPage() {
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 }

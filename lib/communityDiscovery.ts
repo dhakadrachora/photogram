@@ -1,4 +1,5 @@
 import type { Post } from '@/lib/types';
+import { isDiscoverableProfile } from '@/lib/discovery';
 function recent(posts: Post[], now: number) {
   return posts.filter(p => { const age = now - Date.parse(p.created_at); return age >= 0 && age <= 7 * 86400000; });
 }
@@ -16,7 +17,7 @@ export function discoverHashtags(posts: Post[], now = Date.now()) {
 export function discoverCreators(posts: Post[], now = Date.now()) {
   const counts = new Map<string, {id: string; username: string; posts: number}>();
   for (const p of recent(posts, now)) {
-    if (!p.user_id || p.user?.id !== p.user_id || !p.user.username) continue;
+    if (!p.user_id || p.user?.id !== p.user_id || !isDiscoverableProfile(p.user)) continue;
     const item = counts.get(p.user_id) || {id:p.user_id,username:p.user.username,posts:0};
     item.posts++; counts.set(p.user_id,item);
   }

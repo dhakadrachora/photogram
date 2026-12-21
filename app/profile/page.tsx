@@ -97,7 +97,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="pg-profile w-full max-w-4xl mx-auto">
+    <div className="pg-page-frame pg-profile">
       {/* Hidden file input for direct DP upload */}
       <input
         ref={fileInputRef}

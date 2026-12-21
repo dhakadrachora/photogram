@@ -3,7 +3,7 @@
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Globe2, Send, Share2, ArrowDown, Search } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
@@ -79,9 +79,10 @@ export default function WorldChat({ embedded = false }: { embedded?: boolean }) 
   },[user?.id,merge,embedded]);
 
   const newest=rows.at(-1)?.id;
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const box=scroll.current;
     if(!box||!newest)return;
+    // Never scroll the document or an ancestor while following new messages.
     if(follow.current)box.scrollTop=box.scrollHeight;
     else setJump(true);
   },[newest]);
@@ -141,8 +142,8 @@ export default function WorldChat({ embedded = false }: { embedded?: boolean }) 
     }catch(err){if((err as Error).name!=='AbortError')window.prompt('Copy World Chat link',url);}
   }
 
-  return <section id={embedded ? "world-chat" : undefined} aria-labelledby="world-chat-heading" className={`pg-chat pg-world relative mx-auto flex w-full max-w-3xl flex-col border-x border-neutral-200 bg-white text-neutral-900 md:my-4 ${embedded ? 'pg-world-embedded scroll-mt-20 overflow-hidden rounded-3xl border shadow-sm' : ''}`}>
-    <header className="pg-chat-header border-b border-neutral-200 p-4">
+  return <section id={embedded ? "world-chat" : undefined} aria-labelledby="world-chat-heading" className={`pg-chat pg-world relative flex w-full min-w-0 flex-col overflow-hidden border-x border-neutral-200 bg-white text-neutral-900 ${embedded ? 'pg-world-embedded scroll-mt-20 rounded-3xl border shadow-sm' : 'md:border'}`}>
+    <header className="pg-chat-header shrink-0 border-b border-neutral-200 p-4">
       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         <Globe2 className="size-5 shrink-0 text-teal-800" aria-hidden/>
         <div className="min-w-max flex-1"><Heading id="world-chat-heading" className="text-xl font-semibold">World Chat</Heading><span className="text-xs text-teal-800">{status}</span></div>
@@ -153,7 +154,7 @@ export default function WorldChat({ embedded = false }: { embedded?: boolean }) 
       <label className="flex items-center gap-2 rounded-xl bg-neutral-100 px-3"><Search size={16}/><input type="search" aria-label="Find by username" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Find @username" maxLength={31} className="w-full bg-transparent py-2 text-base outline-none"/></label>
       {search && <div className="max-h-32 overflow-y-auto">{matches.map(person=><Link className="block p-2 text-teal-800" key={person.username} href={'/profile/'+encodeURIComponent(person.username)}>@{person.username} {person.is_verified === true && <VerifiedBadge small />}</Link>)}</div>}
     </header>
-    <div ref={scroll} role="log" aria-label="World messages" className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4" onScroll={e=>{
+    <div ref={scroll} role="log" aria-label="World messages" tabIndex={0} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-y-contain p-4 [overflow-anchor:none] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-700" onScroll={e=>{
       const b=e.currentTarget;follow.current=b.scrollHeight-b.scrollTop-b.clientHeight<72;if(follow.current)setJump(false);
     }}>
       {more&&rows.length>0&&<button onClick={older} className="mx-auto block text-sm text-teal-800">Earlier messages</button>}
@@ -164,9 +165,9 @@ export default function WorldChat({ embedded = false }: { embedded?: boolean }) 
         <p dir="auto" className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{row.body}</p>
       </article>)}
     </div>
-    {jump&&<button className="mx-auto flex items-center rounded-full bg-teal-800 px-3 py-1 text-sm text-white" onClick={()=>{if(scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight;follow.current=true;setJump(false)}}><ArrowDown size={14}/>Latest</button>}
-    {feedback&&<p role="status" className="px-4 py-1 text-sm text-amber-800">{feedback}</p>}
-    <form onSubmit={send} className="flex items-center gap-3 border-t border-neutral-200 p-3">
+    {jump&&<button className="mx-auto flex shrink-0 items-center rounded-full bg-teal-800 px-3 py-1 text-sm text-white" onClick={()=>{if(scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight;follow.current=true;setJump(false)}}><ArrowDown size={14}/>Latest</button>}
+    {feedback&&<p role="status" className="shrink-0 px-4 py-1 text-sm text-amber-800">{feedback}</p>}
+    <form onSubmit={send} className="flex shrink-0 items-center gap-3 border-t border-neutral-200 p-3">
       <input className="min-w-0 flex-1 rounded-full bg-neutral-100 px-4 py-3 text-base" aria-label="World message" placeholder="Message everyone…" value={draft} disabled={busy} maxLength={500} onChange={e=>{setDraft(e.target.value);setFeedback('')}}/>
       <button type="submit" disabled={busy||!draft.trim()} aria-label="Send to World Chat" className="pg-chat-send rounded-full p-3 disabled:opacity-40"><Send size={19}/></button>
     </form>
