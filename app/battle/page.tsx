@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import WorldChat from '@/components/world/WorldChat';
-import { Globe2, RefreshCw, Swords } from 'lucide-react';
+import { ArrowUpRight, Clock3, Globe2, Link2, LockKeyhole, RefreshCw, Swords } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { battleAvatar, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
@@ -19,14 +19,14 @@ const filters = [
 const button = 'min-h-11 rounded-xl border border-emerald-900/15 px-4 py-2 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-50';
 const primary = 'min-h-11 rounded-xl bg-emerald-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-50';
 
-function Player({ person, count }: { person: BattleProfile; count?: number }) {
-  return <div className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
+function Player({ person, count, side }: { person: BattleProfile; count?: number; side: 'left' | 'right' }) {
+  return <div className={`flex min-w-0 flex-1 flex-col items-center gap-2 rounded-2xl px-2 py-4 text-center ${side === 'left' ? 'bg-emerald-50/90' : 'bg-indigo-50/90'}`}>
     {/* The avatar URL comes from the participant's existing profile, not from an invite payload. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img width={64} height={64} className="size-16 rounded-full border border-emerald-950/15 bg-emerald-50 object-cover" src={battleAvatar(person.avatar_url)} referrerPolicy="no-referrer" alt="" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
+    <img width={64} height={64} className="size-16 rounded-full bg-white object-cover shadow-sm ring-2 ring-white" src={battleAvatar(person.avatar_url)} referrerPolicy="no-referrer" alt="" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
     <span className="w-full truncate text-sm font-bold">{person.full_name?.trim() || person.username}</span>
     <span className="w-full truncate text-xs text-neutral-600">@{person.username}</span>
-    {count !== undefined && <span className="mt-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold">{count} {count === 1 ? 'vote' : 'votes'}</span>}
+    {count !== undefined && <span className="mt-1 rounded-full bg-white px-3 py-1 text-xs font-bold tabular-nums shadow-sm">{count} {count === 1 ? 'vote' : 'votes'}</span>}
   </div>;
 }
 
@@ -52,6 +52,7 @@ function BattleHub({ preferred, matchId }: { preferred: string; matchId: string 
   const [filter, setFilter] = useState<(typeof filters)[number]['value']>('all');
   const [focusFound, setFocusFound] = useState<boolean | null>(null);
   const [linkReady, setLinkReady] = useState<FriendBattle | null>(null);
+  const [copiedMatch, setCopiedMatch] = useState('');
   const [friends, setFriends] = useState<BattleProfile[]>([]);
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -167,19 +168,23 @@ function BattleHub({ preferred, matchId }: { preferred: string; matchId: string 
     url.searchParams.set('match', match.id);
     try {
       await navigator.clipboard.writeText(url.toString());
-      setNotice('Private match link copied.');
+      setCopiedMatch(match.id);
       setLinkReady(null);
     } catch {
+      setCopiedMatch('');
       setLinkReady(match);
     }
   }
 
   return <div className="mx-auto max-w-2xl space-y-4 px-3 pb-28 pt-5 sm:px-5">
-    <header className="rounded-3xl bg-emerald-950 p-5 text-white sm:p-7">
-      <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.15em] text-emerald-200"><Swords size={17} aria-hidden="true" /> Photogram 1v1</p>
-      <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Friend Battles</h1>
-      <a href="#world-chat" className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm font-semibold text-white hover:bg-white/20"><Globe2 size={15} aria-hidden="true" /> Jump to World Chat</a>
-      <p className="mt-2 max-w-prose text-sm text-emerald-100">Challenge someone you follow who follows you back. Once they accept, both profile photos appear automatically and mutual friends can vote for 24 hours.</p>
+    <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950 via-teal-950 to-slate-950 p-5 text-white shadow-md sm:p-7">
+      <div className="flex items-center justify-between gap-2">
+        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-emerald-200"><Swords size={17} aria-hidden="true" /> Photogram 1v1</p>
+        <span className="inline-flex items-center gap-1 rounded-full border border-white/20 px-2 py-1 text-xs text-emerald-100"><LockKeyhole size={12} aria-hidden="true" /> Private</span>
+      </div>
+      <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Friend Battles</h1>
+      <p className="mt-2 max-w-prose text-sm leading-relaxed text-emerald-100">Invite a mutual friend. When they accept, both profile photos appear and shared mutual friends have 24 hours to vote.</p>
+      <a href="#world-chat" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm font-semibold text-white hover:bg-white/20"><Globe2 size={16} aria-hidden="true" /> Jump to World Chat <ArrowUpRight size={14} aria-hidden="true" /></a>
     </header>
 
     <section className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 text-neutral-900" aria-labelledby="challenge-friend">
@@ -204,8 +209,8 @@ function BattleHub({ preferred, matchId }: { preferred: string; matchId: string 
         <h2 id="battle-list" className="text-lg font-bold text-neutral-900">Invites and matches</h2>
         <button type="button" onClick={() => void refresh()} disabled={loading || busy || loadingMore} className={button}><RefreshCw size={14} aria-hidden="true" className="mr-1 inline" /> Refresh</button>
       </div>
-      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Filter battles">
-        {filters.map(option => <button key={option.value} type="button" aria-pressed={filter === option.value} onClick={() => setFilter(option.value)} className={filter === option.value ? primary : button}>{option.label}</button>)}
+      <div className="mb-3 grid grid-cols-4 gap-1 rounded-2xl border border-neutral-200 bg-neutral-100 p-1" role="group" aria-label="Filter battles">
+        {filters.map(option => <button key={option.value} type="button" aria-pressed={filter === option.value} onClick={() => setFilter(option.value)} className={`min-h-11 rounded-xl px-1 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 sm:text-sm ${filter === option.value ? 'bg-emerald-900 text-white' : 'text-neutral-700 hover:bg-white'}`}>{option.label}</button>)}
       </div>
       {matchId && focusFound === false && <p className="mb-2 text-sm text-neutral-600">This match is not available to your account.</p>}
       {visible === undefined ? <p className="text-sm text-neutral-600">{loading ? 'Loading battles…' : 'No battle information available.'}</p>
@@ -217,12 +222,17 @@ function BattleHub({ preferred, matchId }: { preferred: string; matchId: string 
           const status = match.status === 'pending' ? match.viewer_role === 'opponent' ? 'Invite received' : 'Waiting for acceptance'
             : match.status === 'active' ? 'Voting open' : match.status === 'completed' ? 'Battle ended' : match.status === 'declined' ? 'Invite declined' : match.status === 'expired' ? 'Invite expired' : 'Battle cancelled';
           const deadline = match.ends_at ? new Date(match.ends_at) : null;
-          return <article className={`space-y-3 rounded-2xl border bg-white p-4 text-neutral-900 ${match.id === matchId ? 'border-emerald-600 ring-2 ring-emerald-100' : 'border-neutral-200'}`} key={match.id}>
-            <p className="text-center text-xs font-bold uppercase tracking-wide text-emerald-800">{status}</p>
-            <div className="flex items-center gap-2">
-              <Player person={match.challenger} count={scored ? match.challenger_votes : undefined} />
-              <span aria-label="versus" className="shrink-0 rounded-full bg-neutral-100 px-2 py-1 text-xs font-black text-neutral-700">VS</span>
-              <Player person={match.opponent} count={scored ? match.opponent_votes : undefined} />
+          return <article className={`space-y-3 rounded-3xl border bg-white p-3 text-neutral-900 shadow-sm sm:p-4 ${match.id === matchId ? 'border-emerald-600 ring-2 ring-emerald-100' : 'border-neutral-200'}`} key={match.id}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${match.status === 'active' ? 'bg-emerald-100 text-emerald-900' : 'bg-neutral-100 text-neutral-800'}`}>
+                <span aria-hidden="true" className={`size-1.5 rounded-full ${match.status === 'active' ? 'bg-emerald-600' : 'bg-neutral-500'}`} />{status}
+              </p>
+              {match.status === 'active' && deadline && Number.isFinite(deadline.getTime()) && <p className="inline-flex items-center gap-1 text-xs text-neutral-600"><Clock3 size={14} aria-hidden="true" /> Voting closes <time dateTime={deadline.toISOString()}>{deadline.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</time></p>}
+            </div>
+            <div className="flex items-center gap-2 sm:gap-3">
+              <Player side="left" person={match.challenger} count={scored ? match.challenger_votes : undefined} />
+              <span aria-label="versus" className="shrink-0 rounded-full bg-slate-950 px-2 py-2 text-xs font-black text-white">VS</span>
+              <Player side="right" person={match.opponent} count={scored ? match.opponent_votes : undefined} />
             </div>
             {match.status === 'pending' && match.viewer_role === 'opponent' && <div className="flex flex-wrap justify-center gap-2">
               <button className={primary} disabled={busy} onClick={() => void run('respond', match.id, true)}>Accept Battle</button>
@@ -233,14 +243,15 @@ function BattleHub({ preferred, matchId }: { preferred: string; matchId: string 
             </div>}
             <div className="flex flex-wrap justify-center gap-2">
               <Link href={`/battle?match=${encodeURIComponent(match.id)}`} className={`${button} inline-flex items-center`}>Match link</Link>
-              <button className={button} disabled={busy} type="button" onClick={() => void copyMatch(match)}>Copy private link</button>
+              <button className={`${button} inline-flex items-center gap-1.5`} disabled={busy} type="button" onClick={() => void copyMatch(match)}><Link2 size={15} aria-hidden="true" /> Copy private link</button>
             </div>
+            {copiedMatch === match.id && <p role="status" className="text-center text-xs font-semibold text-emerald-800">Private match link copied.</p>}
             {linkReady?.id === match.id && <label className="block text-sm font-medium">Private match link
               <input readOnly className="mt-1 w-full rounded-lg border border-neutral-200 p-2 text-xs" value={`${window.location.origin}/battle?match=${encodeURIComponent(match.id)}`} onFocus={e => e.currentTarget.select()} />
             </label>}
-            {match.status === 'active' && deadline && Number.isFinite(deadline.getTime()) && <p className="text-center text-xs text-neutral-600">Voting closes {deadline.toLocaleString()}</p>}
+            {match.status === 'active' && match.viewer_role !== 'spectator' && <p className="text-center text-xs text-neutral-600">Players cannot vote in their own battle.</p>}
             {match.status === 'active' && match.can_vote && !match.my_vote && <div className="flex flex-wrap justify-center gap-2">
-              {[match.challenger, match.opponent].map(player => <button className={button} disabled={busy} key={player.id} onClick={() => void run('vote', match.id, player.id)}>Vote for @{player.username}</button>)}
+              {[match.challenger, match.opponent].map(player => <button className={`${primary} max-w-full break-all`} disabled={busy} key={player.id} onClick={() => void run('vote', match.id, player.id)}>Vote for @{player.username}</button>)}
             </div>}
             {match.my_vote && <p className="text-center text-sm font-semibold text-emerald-800">You voted for @{match.my_vote === match.challenger.id ? match.challenger.username : match.opponent.username}.</p>}
             {match.status === 'completed' && <p className="text-center text-sm font-bold">{total === 0 ? 'No votes cast' : winner ? `Winner: @${winner.username}` : 'Tie'}</p>}
