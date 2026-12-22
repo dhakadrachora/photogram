@@ -15,7 +15,7 @@ export default function AboutPage() {
   return (
     <div className="min-h-screen bg-white text-neutral-900 px-5 py-12 max-w-3xl mx-auto select-none">
       <PublicPageSchema path="/about" title={title} description={description} type="AboutPage" />
-      <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-white mb-8">
+      <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-neutral-600 hover:text-neutral-900 mb-8">
         <ArrowLeft className="w-4 h-4" />
         <span>Back to Photogram</span>
       </Link>
@@ -35,21 +35,21 @@ export default function AboutPage() {
       <div className="space-y-6 text-sm text-neutral-700 leading-relaxed">
         <p><strong>Photogram (photogramweb.online)</strong> is an independent photo-sharing social app developed in India by DhakadRaChora. Members can post photos, follow friends, discover creators, save posts, send direct messages and vote in public Friend Battles. It runs in a supported browser and a standard account is free.</p><ul className="list-disc space-y-1 pl-5 text-sm"><li>Photo upload limit: 2 MB per image.</li><li>New Friend Battles run for 1, 6 or 24 hours after both players agree.</li><li>World Chat messages are designed to expire after 24 hours.</li></ul>
 
-        <section className="space-y-2 text-sm"><h2 className="text-base font-semibold text-white">Who created Photogram?</h2><p>Photogram (photogramweb.online) was created and developed by DhakadRaChora, an independent developer brand from India. Photogram is a photo-sharing social app and is not affiliated with Instagram or Meta.</p><p lang="hi">Photogram को भारत के स्वतंत्र डेवलपर ब्रांड DhakadRaChora ने बनाया है। इसकी आधिकारिक वेबसाइट photogramweb.online है।</p></section>
+        <section className="space-y-2 text-sm"><h2 className="text-base font-semibold text-neutral-900">Who created Photogram?</h2><p>Photogram (photogramweb.online) was created and developed by DhakadRaChora, an independent developer brand from India. Photogram is a photo-sharing social app and is not affiliated with Instagram or Meta.</p><p lang="hi">Photogram को भारत के स्वतंत्र डेवलपर ब्रांड DhakadRaChora ने बनाया है। इसकी आधिकारिक वेबसाइट photogramweb.online है।</p></section>
         <section className="space-y-2 text-sm">
-          <h2 className="text-base font-semibold text-white">How is Photogram different?</h2>
+          <h2 className="text-base font-semibold text-neutral-900">How is Photogram different?</h2>
           <p>Photogram is a browser-first photo-sharing app. You can post a single photo or a carousel, use captions to explain what you are sharing, and bookmark posts you want to return to. The app focuses on photos rather than short videos. If you just want to see updates from people you know, the Following feed puts those posts together.</p>
         </section>
         <section className="space-y-2 text-sm">
-          <h2 className="text-base font-semibold text-white">Where should new members start?</h2>
+          <h2 className="text-base font-semibold text-neutral-900">Where should new members start?</h2>
           <p>Start by creating an account and choosing a username that friends can search for. Visit Explore after signing in to find creators or enter the username of a person you know. To send a message, open their profile and choose Message. Global conversations take place in World Chat; use direct messages instead when a conversation is intended for one other person.</p>
           <p>If you want to post a photo, use Post and review the preview first. For an image larger than 2 MB, save a smaller version and make sure the important detail is still readable before posting. You can keep the original in your own photo library.</p>
         </section>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
           <div className="p-4 rounded-2xl bg-neutral-50 border border-neutral-200 space-y-1.5">
             <Zap className="w-5 h-5 text-amber-400" />
-            <h2 className="font-bold text-white text-xs">Browser access</h2>
-            <p className="text-[11px] text-neutral-400">Access the photo feed from your browser without an app-store download.</p>
+            <h2 className="font-bold text-neutral-900 text-xs">Browser access</h2>
+            <p className="text-[11px] text-neutral-700">Access the photo feed from your browser without an app-store download.</p>
           </div>
 
           <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-1.5">
@@ -65,7 +65,7 @@ export default function AboutPage() {
           </div>
         </div>
         <section className="space-y-2 text-sm">
-          <h2 className="text-base font-semibold text-white">Can I use Photogram instead of Instagram?</h2>
+          <h2 className="text-base font-semibold text-neutral-900">Can I use Photogram instead of Instagram?</h2>
           <p>Photogram is a separate photo-sharing community. It does not connect to an Instagram account or transfer its followers. If you are deciding whether a photo-focused browser app is right for you, read our <Link href="/instagram-alternative" className="text-sky-700 underline">Instagram alternative guide</Link> before creating your account.</p>
         </section>
         <section className="space-y-2 text-sm"><h2 className="text-base font-semibold text-neutral-900">Do members have admin privileges?</h2><p>Photogram has no member-facing admin dashboard. Members manage their own profiles and posts; a verified badge is not an admin role. Hosting, database security and service maintenance are separate from ordinary membership.</p></section>

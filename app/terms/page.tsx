@@ -13,7 +13,7 @@ export default function TermsPage() {
   return (
     <div className="min-h-screen bg-white text-neutral-900 px-5 py-12 max-w-3xl mx-auto select-none">
       <PublicPageSchema path="/terms" title={title} description={description} type="WebPage" />
-      <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-white mb-8">
+      <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-neutral-600 hover:text-neutral-900 mb-8">
         <ArrowLeft className="w-4 h-4" />
         <span>Back to Photogram</span>
       </Link>
@@ -31,7 +31,7 @@ export default function TermsPage() {
       <p className="mb-6 text-sm leading-relaxed text-neutral-700">These community rules explain what members may share, how to keep accounts secure and what happens when rules are broken. They apply to photos, captions, profiles and conversations. Use your own account, respect other members and share only content you have permission to publish.</p>
       <div className="space-y-4 text-sm text-neutral-700 leading-relaxed">
         <div className="p-4 rounded-2xl bg-neutral-50 border border-neutral-200 space-y-2">
-          <h2 className="font-bold text-white text-sm">1. Community Guidelines</h2>
+          <h2 className="font-bold text-neutral-900 text-sm">1. Community Guidelines</h2>
           <p>
             Share photos you own or have permission to publish. These rules also apply to profiles, captions,
             comments, World Chat, direct messages and Friend Battles. Do not post harassment, hate speech, threats, sexual
@@ -41,7 +41,7 @@ export default function TermsPage() {
         </div>
 
         <div className="p-4 rounded-2xl bg-neutral-50 border border-neutral-200 space-y-2">
-          <h2 className="font-bold text-white text-sm">2. Account Responsibility</h2>
+          <h2 className="font-bold text-neutral-900 text-sm">2. Account Responsibility</h2>
           <p>
             You are responsible for keeping your login credentials safe. Each user must have a unique
             username and provide valid authentication details. Access only your own account. Do not collect private account data or bypass access limits.
@@ -49,7 +49,7 @@ export default function TermsPage() {
         </div>
 
         <div className="p-4 rounded-2xl bg-neutral-50 border border-neutral-200 space-y-2">
-          <h2 className="font-bold text-white text-sm">3. Content Ownership</h2>
+          <h2 className="font-bold text-neutral-900 text-sm">3. Content Ownership</h2>
           <p>
             You retain all rights and ownership to the photos and visual media you upload to Photogram.
             You can remove posts you own with the post controls.
