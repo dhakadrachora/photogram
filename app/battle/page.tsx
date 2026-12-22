@@ -9,7 +9,7 @@ import { BattleCountdown, FairBattleVoting, ShareBattleResult, battleDurationLab
 import { ArrowUpRight, Clock3, Gift, Globe2, Link2, LockKeyhole, RefreshCw, Swords, Trophy } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
-import { battleAvatar, battleResult, mysteryBoxMargin, mysteryBoxWinner, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
+import { battleAvatar, battleResult, mysteryBoxVotes, mysteryBoxWinner, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
 
 const filters = [
   { value: 'all', label: 'All battles' },
@@ -54,7 +54,7 @@ function MysteryBoxReward({ match, viewerId }: { match: FriendBattle; viewerId: 
         <span className="min-w-0 flex-1">Mystery Box unlocked <span className="block text-xs font-medium text-violet-800">Tap to view your reward</span></span>
         <span aria-hidden="true" className="text-lg">›</span>
       </summary>
-      <p className="mt-2 text-sm">Congratulations! You earned one Mystery Box by winning this Battle by at least {mysteryBoxMargin} votes. The Photogram team provides the mystery gift manually.</p>
+      <p className="mt-2 text-sm">Congratulations! You earned one Mystery Box by winning this Battle with at least {mysteryBoxVotes} total votes. The Photogram team provides the mystery gift manually.</p>
       <label className="mt-2 block text-xs font-semibold">Battle reward claim link
         <input readOnly value={claimLink} onFocus={e => e.currentTarget.select()} className="mt-1 w-full rounded-lg border border-violet-200 bg-white p-2 text-xs" />
       </label>
@@ -63,7 +63,7 @@ function MysteryBoxReward({ match, viewerId }: { match: FriendBattle; viewerId: 
       <p role="status" className="mt-1 text-xs font-semibold">{copyStatus === 'copied' ? 'Claim link copied.' : copyStatus === 'manual' ? 'Select and copy the link above.' : ''}</p>
     </details> : <div className="flex items-center gap-3">
       <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-700 text-white"><Gift size={23} aria-hidden="true" /></span>
-      <span className="text-sm font-bold">Mystery Box earned <span className="block text-xs font-medium">Won by {mysteryBoxMargin}+ votes</span></span>
+      <span className="text-sm font-bold">Mystery Box earned <span className="block text-xs font-medium">Won with {mysteryBoxVotes}+ votes</span></span>
     </div>}
   </div>;
 }
@@ -338,7 +338,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
     </header>
     <aside className="flex items-center gap-3 rounded-2xl border border-violet-200 bg-violet-50 p-3 text-violet-950" aria-label="Mystery Box reward">
       <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-violet-700 text-white"><Gift size={25} aria-hidden="true" /></span>
-      <div className="min-w-0"><p className="font-bold">Win by {mysteryBoxMargin}+ votes. Unlock a Mystery Box.</p><p className="text-xs text-violet-800">One gift per eligible completed Fair Public Battle, delivered manually by the Photogram team.</p></div>
+      <div className="min-w-0"><p className="font-bold">Win with {mysteryBoxVotes}+ votes. Unlock a Mystery Box.</p><p className="text-xs text-violet-800">One gift per eligible completed Fair Public Battle, delivered manually by the Photogram team.</p></div>
     </aside>
 
     {incoming.length > 0 && !matchId && <aside className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 bg-neutral-50 p-3" aria-label="Incoming Battle invites">
