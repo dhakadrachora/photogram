@@ -110,10 +110,11 @@ export function FollowingListModal({
   const [retry, setRetry] = useState(0);
   const [pending, setPending] = useState<string | null>(null);
   const [followingList, setFollowingList] = useState<Array<{ id: string; username: string; full_name: string; avatar_url: string; is_verified?: boolean }>>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!isOpen || !userId || !isSupabaseConfigured()) return;
+    if (!isOpen) return;
+    if (!userId || !isSupabaseConfigured()) { setFailed(true); setLoading(false); return; }
     let active = true;
     const controller = new AbortController();
     setFollowingList([]);
@@ -170,7 +171,7 @@ export function FollowingListModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between pb-3 border-b border-white/10">
-          <h3 className="font-semibold text-sm">{mode === 'followers' ? 'Followers' : 'Following'} ({followingList.length})</h3>
+          <h3 className="font-semibold text-sm">{mode === 'followers' ? 'Followers' : 'Following'}{!loading && !failed ? ` (${followingList.length})` : ''}</h3>
           <button
             onClick={onClose}
             aria-label="Close people list"

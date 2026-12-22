@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 export function useProfileStats(id?: string) {
-  const [stats, set] = useState({id:'', followers:0, following:0, photos:0});
+  const [stats, set] = useState<{id:string; followers:number | undefined; following:number | undefined; photos:number | undefined}>({id:'', followers:undefined, following:undefined, photos:undefined});
   const [revision, bump] = useState(0);
   const refreshStats = useCallback(() => bump(n => n + 1), []);
   useEffect(() => {
@@ -17,9 +17,9 @@ export function useProfileStats(id?: string) {
       supabase.from('posts').select('id,post_media!inner(media_type)',{head:true,count:'exact'}).eq('user_id',id).eq('post_media.media_type','image').abortSignal(controller.signal)
     ]).then(([a,b,c]) => {
       if (!active) return;
-      set(prev => ({id, followers:a.count ?? (prev.id===id ? prev.followers : 0),
-        following:b.count ?? (prev.id===id ? prev.following : 0),
-        photos:c.count ?? (prev.id===id ? prev.photos : 0)}));
+      set(prev => ({id, followers:a.count ?? (prev.id===id ? prev.followers : undefined),
+        following:b.count ?? (prev.id===id ? prev.following : undefined),
+        photos:c.count ?? (prev.id===id ? prev.photos : undefined)}));
     }).catch(() => {}).finally(() => window.clearTimeout(timeout));
     return () => {active=false;window.clearTimeout(timeout);controller.abort();};
   },[id,revision]);
@@ -49,6 +49,7 @@ export function useProfileStats(id?: string) {
       void supabase.removeChannel(channel);
     };
   },[id,refreshStats]);
-  return {liveFollowersCount:stats.id===id?stats.followers:0,liveFollowingCount:stats.id===id?stats.following:0,
+  return {liveFollowersCount:stats.id===id?stats.followers ?? 0:0,liveFollowingCount:stats.id===id?stats.following ?? 0:0,
+    followersKnown:stats.id===id && stats.followers !== undefined, followingKnown:stats.id===id && stats.following !== undefined,
     photoCount:stats.id===id?stats.photos:undefined,refreshStats};
 }
