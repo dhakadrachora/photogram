@@ -510,3 +510,19 @@ html[data-pg-app-launch="1"] .pg-home-pending .pg-returning-loader,
 }
 
 .pg-shell .pg-live-battle-label { background:var(--pg-action); color:#fff; }
+
+/* Battle arena: light surfaces with a distinct, high-contrast arena header. */
+.pg-battle-hero { background: radial-gradient(ellipse at 95% 0%, #4c3786 0%, transparent 49%), linear-gradient(125deg,#17223d,#27204c); color:white; box-shadow:0 12px 26px #27204c25; }
+.pg-battle-hero h1 { color:#fff; }
+.pg-battle-hero p { color:#e2e4f5; }
+.pg-battle-hero-link { color:#fff; border-color:#ffffff50; background:#ffffff18; }
+.pg-battle-hero-link:hover { background:#ffffff30; }
+.pg-battle-reward { background:linear-gradient(115deg,#f6f0ff,#fff4ed); border-color:#e5d7fa; }
+.pg-battle-match { box-shadow:0 6px 22px #17223d0c!important; }
+.pg-battle-page .pg-battle-primary,.pg-battle-page [aria-label="Filter battles"] button[aria-pressed="true"] { background:#49318b!important; color:#fff!important; }
+.pg-battle-page .pg-battle-primary:not(:disabled):hover { background:#38236f!important; }
+.pg-battle-countdown { background:#eaf0ff; color:#26396c; white-space:nowrap; }
+.pg-battle-countdown-urgent { background:#fff0d9; color:#8a3d0b; }
+.pg-battle-side { box-shadow:inset 0 1px 0 #ffffffb0; }
+.pg-battle-versus { position:relative; }
+.pg-battle-versus::after { content:'VS'; position:absolute; left:50%; top:clamp(44px,10vw,90px); transform:translate(-50%,-50%); width:34px; height:34px; display:grid; place-items:center; border:2px solid white; background:#27314c; color:white; border-radius:50%; font-size:11px; font-weight:800; pointer-events:none; }

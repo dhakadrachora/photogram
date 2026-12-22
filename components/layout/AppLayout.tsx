@@ -33,6 +33,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     pathname === '/kota-photo' ||
     pathname === '/instagram-alternative' ||
     pathname === '/invite' ||
+    pathname === '/battle' ||
     pathname.startsWith('/about') ||
     pathname.startsWith('/privacy') ||
     pathname.startsWith('/terms');
