@@ -46,7 +46,7 @@ export default function ProfilePage() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [isUploadingDp, setIsUploadingDp] = useState(false);
   const [dpFeedback, setDpFeedback] = useState<{ error: boolean; message: string } | null>(null);
-  const { liveFollowersCount, liveFollowingCount, photoCount, refreshStats } = useProfileStats(user?.id);
+  const { liveFollowersCount, liveFollowingCount, followersKnown, followingKnown, photoCount, refreshStats } = useProfileStats(user?.id);
 
   // Filter ONLY posts that belong to the current logged-in user
   const userPosts = posts.filter(
@@ -129,8 +129,8 @@ export default function ProfilePage() {
           {user.website && safeProfileWebsite(user.website) && <a href={safeProfileWebsite(user.website) || undefined} target="_blank" rel="noopener noreferrer" className="pg-handle-action mt-1 flex w-fit max-w-full items-center gap-2 [overflow-wrap:anywhere]"><LinkIcon className="shrink-0" size={14} /><span className="min-w-0">{user.website.replace(/^https?:\/\//,'')}</span></a>}
           <div className="pg-owner-stats">
             <div><strong>{(photoCount ?? userPosts.length).toLocaleString()}</strong><span>Posts</span></div>
-            <button type="button" onClick={() => setPeopleMode('followers')}><strong>{liveFollowersCount.toLocaleString()}</strong><span>Followers</span></button>
-            <button type="button" onClick={() => setPeopleMode('following')}><strong>{liveFollowingCount.toLocaleString()}</strong><span>Following</span></button>
+            <button type="button" onClick={() => setPeopleMode('followers')}><strong>{followersKnown ? liveFollowersCount.toLocaleString() : '—'}</strong><span>Followers</span></button>
+            <button type="button" onClick={() => setPeopleMode('following')}><strong>{followingKnown ? liveFollowingCount.toLocaleString() : '—'}</strong><span>Following</span></button>
           </div>
           <div className="pg-owner-actions">
             <button type="button" className="pg-primary-action col-span-full justify-center" onClick={() => setIsCreateModalOpen(true)}><Camera size={16} /> New photo post</button>
@@ -267,6 +267,7 @@ export default function ProfilePage() {
       {/* Following Modal */}
       <FeatureErrorBoundary name="Following List">
         <FollowingListModal
+          key={`${user?.id ?? ''}:${peopleMode ?? 'closed'}`}
           isOpen={peopleMode !== null}
           mode={peopleMode ?? 'following'}
           onClose={() => setPeopleMode(null)}

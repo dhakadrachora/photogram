@@ -62,7 +62,7 @@ export default function UserProfilePage() {
   useEffect(() => { latestPosts.current = posts; }, [posts]);
   const [activeTab, setActiveTab] = useState<'posts' | 'saved'>('posts');
 
-  const { liveFollowersCount, liveFollowingCount, photoCount, refreshStats } = useProfileStats(profileData?.id);
+  const { liveFollowersCount, liveFollowingCount, followersKnown, followingKnown, photoCount, refreshStats } = useProfileStats(profileData?.id);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
@@ -318,11 +318,11 @@ export default function UserProfilePage() {
               <span className="text-neutral-400">posts</span>
             </span>
             <button type="button" onClick={() => setPeopleMode('followers')} className="hover:opacity-80 cursor-pointer">
-              <strong className="font-semibold text-white">{liveFollowersCount}</strong>{' '}
+              <strong className="font-semibold text-white">{followersKnown ? liveFollowersCount.toLocaleString() : '—'}</strong>{' '}
               <span className="text-neutral-400">followers</span>
             </button>
             <button type="button" onClick={() => setPeopleMode('following')} className="hover:opacity-80 cursor-pointer">
-              <strong className="font-semibold text-white">{liveFollowingCount}</strong>{' '}
+              <strong className="font-semibold text-white">{followingKnown ? liveFollowingCount.toLocaleString() : '—'}</strong>{' '}
               <span className="text-neutral-400">following</span>
             </button>
           </div>
@@ -437,7 +437,7 @@ export default function UserProfilePage() {
 
       {selectedPost && <ProfilePostDialog post={selectedPost} onClose={() => setSelectedPostId(null)} />}
 
-      {peopleMode && <FollowingListModal isOpen mode={peopleMode} userId={profileData.id} onClose={() => setPeopleMode(null)} onUnfollowed={refreshStats} />}
+      {peopleMode && <FollowingListModal key={`${profileData.id}:${peopleMode}`} isOpen mode={peopleMode} userId={profileData.id} onClose={() => setPeopleMode(null)} onUnfollowed={refreshStats} />}
 
       {/* Edit Profile Modal for Owner */}
       {isOwner && isEditModalOpen && (
