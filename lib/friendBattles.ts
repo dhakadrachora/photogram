@@ -51,9 +51,9 @@ export function battleResult(match: FriendBattle) {
 }
 
 /** Rewards are only unlocked by final, visible Fair Public Battle results. */
-export const mysteryBoxMargin = 100;
+export const mysteryBoxVotes = 100;
 export function mysteryBoxWinner(match: FriendBattle) {
   if (match.visibility !== 'public' || match.rules_version !== 2 || match.results_visible !== true) return null;
   const result = battleResult(match);
-  return result?.kind === 'winner' && result.margin >= mysteryBoxMargin ? result.winner : null;
+  return result?.kind === 'winner' && result.winnerVotes >= mysteryBoxVotes ? result.winner : null;
 }
