@@ -23,7 +23,7 @@ export function BattleCountdown({ endsAt }: { endsAt: string }) {
   const left = Math.max(0, Math.ceil((Date.parse(endsAt) - now) / 1000));
   if (!Number.isFinite(left)) return null;
   const time = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60].map(value => String(value).padStart(2, '0')).join(':');
-  return <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 font-mono text-xs font-semibold tabular-nums text-slate-800">
+  return <span className={`pg-battle-countdown inline-flex items-center gap-1.5 rounded-full px-3 py-2 font-mono text-sm font-bold tabular-nums ${left <= 60 ? "pg-battle-countdown-urgent" : ""}`}>
     <Clock3 size={13} aria-hidden="true" />
     <time dateTime={endsAt} aria-label={left ? `Time left: ${Math.floor(left / 3600)} hours, ${Math.floor(left / 60) % 60} minutes, ${left % 60} seconds` : 'Voting closed'} title={new Date(endsAt).toLocaleString()}>{left ? time : 'Voting closed'}</time>
   </span>;
@@ -41,10 +41,10 @@ function Side({ player, own, chosen, mayVote, busy, count, percent, tone, onVote
     ? { fill: 'bg-cyan-700', foreground: 'bg-cyan-800 hover:bg-cyan-900 text-white border-cyan-800', light: 'bg-cyan-50 border-cyan-100' }
     : { fill: 'bg-violet-700', foreground: 'bg-violet-800 hover:bg-violet-900 text-white border-violet-800', light: 'bg-violet-50 border-violet-100' };
   const active = mayVote && !own && !chosen;
-  return <div className={`min-w-0 space-y-2 rounded-2xl border p-2 text-center sm:p-3 ${colors.light}`}>
+  return <div className={`pg-battle-side min-w-0 space-y-3 rounded-2xl border p-3 text-center sm:p-4 ${colors.light}`}>
     {/* Existing participant avatar; not included in shared result images. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={battleAvatar(player.avatar_url)} className="mx-auto aspect-square w-20 rounded-2xl bg-white object-cover ring-2 ring-white sm:w-28" width={112} height={112} referrerPolicy="no-referrer" alt="" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
+    <img src={battleAvatar(player.avatar_url)} className="mx-auto aspect-square w-full max-w-40 rounded-2xl bg-white object-cover ring-2 ring-white sm:max-w-48" width={112} height={112} referrerPolicy="no-referrer" alt="" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
     <div className="min-w-0">
       <p className="truncate text-sm font-bold text-neutral-950 sm:text-base" title={player.full_name?.trim() || player.username}>{player.full_name?.trim() || player.username}</p>
       <p className="truncate text-xs text-neutral-600" title={`@${player.username}`}>@{player.username}</p>
@@ -52,7 +52,7 @@ function Side({ player, own, chosen, mayVote, busy, count, percent, tone, onVote
     {count !== null && percent !== null && <div className="space-y-1 text-sm font-bold tabular-nums">
       <div className="flex flex-wrap justify-between gap-x-2 gap-y-1"><span>{percent}%</span><span>{count} {count === 1 ? 'vote' : 'votes'}</span></div>
       <div role="progressbar" aria-label={`@${player.username} vote share`} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-white">
-        <div className={`h-full rounded-full ${colors.fill}`} style={{width: `${percent}%`}} />
+        <div className={`h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none ${colors.fill}`} style={{width: `${percent}%`}} />
       </div>
     </div>}
     <button type="button" onClick={onVote} disabled={busy || !active}
@@ -74,7 +74,7 @@ export function FairBattleVoting({ match, userId, busy, onVote }: { match: Frien
   const ineligible = match.vote_block_reason === 'account_age_or_verification';
   const reason = ineligible ? 'Voting is available to verified accounts or accounts at least 1 hour old.' : 'Your account isn’t eligible to vote in this Battle.';
   return <section className="space-y-2" aria-label="Fair voting">
-    <div className="grid grid-cols-2 gap-2 sm:gap-3">
+    <div className="pg-battle-versus grid grid-cols-2 gap-2 sm:gap-4">
       <Side player={match.challenger} count={left} percent={leftPercent} own={userId === match.challenger.id} chosen={match.my_vote === match.challenger.id} mayVote={match.can_vote} busy={busy} tone="cyan" onVote={() => onVote(match.challenger.id)} switching={!!match.my_vote} />
       <Side player={match.opponent} count={right} percent={rightPercent} own={userId === match.opponent.id} chosen={match.my_vote === match.opponent.id} mayVote={match.can_vote} busy={busy} tone="violet" onVote={() => onVote(match.opponent.id)} switching={!!match.my_vote} />
     </div>
