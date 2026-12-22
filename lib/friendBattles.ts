@@ -49,3 +49,11 @@ export function battleResult(match: FriendBattle) {
   return { kind: 'winner' as const, winner: challengerWon ? match.challenger : match.opponent,
     winnerVotes: Math.max(left, right), otherVotes: Math.min(left, right), margin: Math.abs(left - right) };
 }
+
+/** Rewards are only unlocked by final, visible Fair Public Battle results. */
+export const mysteryBoxMargin = 100;
+export function mysteryBoxWinner(match: FriendBattle) {
+  if (match.visibility !== 'public' || match.rules_version !== 2 || match.results_visible !== true) return null;
+  const result = battleResult(match);
+  return result?.kind === 'winner' && result.margin >= mysteryBoxMargin ? result.winner : null;
+}
