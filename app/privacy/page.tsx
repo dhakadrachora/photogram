@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <main className="mx-auto max-w-2xl space-y-6 px-5 py-10 pb-28">
       <PublicPageSchema path="/privacy" title={title} description={description} type="WebPage" />
       <Link href="/" className="text-sky-700 hover:underline">Back to Photogram</Link>
-      <h1 className="text-3xl font-semibold">Photogram Privacy Policy</h1><p className="text-sm text-neutral-600">Updated 21 December 2026</p>
+      <h1 className="text-3xl font-semibold">Photogram Privacy Policy</h1><p className="text-sm text-neutral-600">Updated 22 December 2026</p>
       <p>This policy describes the Photogram photo-sharing service at photogramweb.online. The same policy applies when you install the Photogram web app.</p>
 
       <section className="space-y-2">
@@ -32,6 +32,13 @@ export default function PrivacyPage() {
         <h2 className="text-xl font-semibold">Service providers and device storage</h2>
         <p>For new email sign-ups, Photogram records the policy version and the time of agreement supplied by the app. This record is account metadata, not a security permission.</p>
         <p>Photogram uses service providers to deliver the website, authenticate accounts, store data and deliver images. This includes Supabase for authentication and application data, Vercel for web hosting, and Cloudinary or Supabase Storage for image delivery. Your browser may store session data, device messaging keys, preferences and cached app files.</p>
+      </section>
+
+      <section id="advertising" className="space-y-2">
+        <h2 className="text-xl font-semibold">Advertising and cookies</h2>
+        <p>Photogram may display advertising on eligible content pages after an advertising provider approves the site. We plan to use Google AdSense on the web. When Google ads are enabled, Google and participating third-party advertising vendors may use cookies, web beacons, IP addresses and other identifiers to deliver and measure ads, prevent fraud and, where permitted, personalize ads based on visits to this site and other websites.</p>
+        <p>Learn how Google handles information from sites that use its services in <a className="text-sky-700 underline" href="https://policies.google.com/technologies/partner-sites">Google’s partner-site privacy information</a>. You can manage personalized Google advertising in <a className="text-sky-700 underline" href="https://myadcenter.google.com/">My Ad Center</a> and learn about participating advertising companies’ choices at <a className="text-sky-700 underline" href="https://optout.aboutads.info/">YourAdChoices</a>. Browser settings can also limit cookies and storage; blocking essential storage may affect sign-in and messaging.</p>
+        <p>Where applicable, advertising consent choices must be offered before advertising uses data that requires consent. Essential account and security storage is separate from advertising preferences. For a privacy question or concern, use our <Link href="/report" className="text-sky-700 underline">contact and reporting page</Link>.</p>
       </section>
 
       <section className="space-y-2">

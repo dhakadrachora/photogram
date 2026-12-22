@@ -18,6 +18,16 @@ export default function HelpPage() {
       <section><h2 className="font-semibold">Share a photo</h2>
         <p>Choose Post, select a photo and check the preview before sharing. Use your own images or photos you have permission to share. If a caption explains who or what is in the photo, check that it does not reveal someone’s address, phone number or account details. Once the image is posted, use the post menu to manage it.</p>
       </section>
+      <section id="photo-checklist" className="space-y-2">
+        <h2 className="font-semibold">A practical checklist before posting a photo</h2>
+        <ol className="list-decimal space-y-2 pl-5">
+          <li>Keep the original image on your device. If the upload exceeds 2 MB, export a separate smaller JPEG, then check its file size and details such as faces or signs before uploading.</li>
+          <li>Review the background for house numbers, school badges, identity cards or other details that could expose private information. Crop or cover those details before sharing.</li>
+          <li>Use a caption that adds context: describe the place, subject, technique or story, without disclosing someone’s location without permission. A clear description is more useful than unrelated hashtags.</li>
+          <li>Choose a photo that you own or are licensed to publish. Giving the photographer credit alone does not necessarily grant permission. If you are unsure, share your own image instead.</li>
+        </ol>
+        <p>Review your profile after publishing. If you make a mistake, use the post menu to remove the photo and prepare a corrected version. Read our <Link href="/terms" className="text-sky-700 underline">community rules</Link> for more on safe sharing.</p>
+      </section>
       <section><h2 className="font-semibold">Find a saved post</h2>
         <p>Tap the bookmark below a photo. Open Saved in your feed and choose Check older posts if you saved it a while ago. If you cannot find it, first check that you are signed in to the same account. If the original poster removed the photo, saving it does not make a separate copy in your account.</p>
       </section>
