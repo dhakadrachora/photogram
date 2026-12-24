@@ -41,10 +41,12 @@ try {
       });
       await page.goto(new URL('/login?next=%2F%3Flaunch%3Dapp',origin).href, {waitUntil:'domcontentloaded'});
       async function login() {
-        await page.waitForSelector('input[type=email]');
-        await page.click('input[type=checkbox]');
-        await page.type('input[type=email]', user.email);
-        await page.type('input[type=password]', 'local-fixture-password');
+        await page.waitForSelector('input[type=email]',{visible:true});
+        await page.locator('input[type=email]').fill(user.email);
+        await page.locator('input[type=password]').fill('local-fixture-password');
+        const agreement=await page.$('input[type=checkbox]');
+        if(!(await agreement.evaluate(e=>e.checked)))await agreement.click();
+        await page.waitForFunction(()=>document.querySelector('input[type=checkbox]')?.checked && !document.querySelector('button[type=submit]')?.disabled, {timeout:15_000});
         await page.locator('button[type=submit]').click();
         await page.waitForSelector('.pg-studio-feed article', {timeout:17000});
       }

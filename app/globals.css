@@ -499,11 +499,14 @@ html[data-pg-app-launch="1"] .pg-home-pending .pg-returning-loader,
 }
 @media (min-width: 1024px) {
   .pg-with-rail { grid-template-columns: minmax(0, 1fr) clamp(220px, 25%, 280px); gap: 24px; }
+  .pg-studio-feed { max-width: 56rem; grid-template-columns: minmax(0, 540px) clamp(220px, 25%, 280px); justify-content: center; }
   .pg-side-rail { display: block; position: sticky; top: 20px; max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior-y: contain; }
 }
 
 /* Follow the same coarse-portrait fallback as the mobile navigation shell. */
 @media (max-width: 767px), (orientation: portrait) and (max-device-width: 600px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
+  .pg-page-frame { padding-inline:12px; }
+  .pg-studio-feed { max-width:100%; }
   .pg-with-rail { grid-template-columns: minmax(0, 1fr); }
   .pg-side-rail { display: none; }
   .pg-chat-frame { padding-block: 0; }
