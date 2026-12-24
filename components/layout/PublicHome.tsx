@@ -7,9 +7,9 @@ const homepage = {
   '@id': 'https://photogramweb.online/#page',
   isPartOf: { '@id': 'https://photogramweb.online/#website' },
   publisher: { '@id': 'https://photogramweb.online/#organization' },
-  name: 'Photogram',
+  name: 'Photogram Web Online | Photo Sharing & Photo Battles',
   url: 'https://photogramweb.online/',
-  description: 'A browser-based photo sharing app with feeds, profiles and direct messaging.',
+  description: 'A browser-based photo sharing app with profiles, messaging and 1v1 photo battles.',
   author: { '@type': 'Organization', '@id': 'https://photogramweb.online/#organization',
     name: 'Photogram', url: 'https://photogramweb.online/',
     logo: { '@type': 'ImageObject', url: 'https://photogramweb.online/icon-512.png', width: 512, height: 512 } },
@@ -21,14 +21,14 @@ const developerBrand = { '@type': 'Brand', '@id': 'https://photogramweb.online/#
 export default function PublicHome() {
   return (
     <main className="pg-public-home mx-auto max-w-3xl px-5 py-12 text-neutral-700 sm:px-10 sm:py-20">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@graph': [organization, { '@type': 'WebSite', '@id': 'https://photogramweb.online/#website', name: 'Photogram', url: 'https://photogramweb.online/', publisher: { '@id': organization['@id'] } }, homepage, developerBrand] }) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@graph': [organization, { '@type': 'WebSite', '@id': 'https://photogramweb.online/#website', name: 'Photogram', alternateName: ['Photogram Web Online', 'photogramweb.online'], url: 'https://photogramweb.online/', publisher: { '@id': organization['@id'] } }, homepage, developerBrand] }) }} />
       <div className="mb-4 flex flex-wrap items-center gap-3"><p className="text-sm font-semibold uppercase tracking-widest text-neutral-800">Photogram</p><span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-semibold text-neutral-800"><span aria-hidden="true">🇮🇳</span> Made in India</span></div>
       <nav aria-label="Get started" className="my-5 flex flex-wrap gap-3">
         <Link href="/login?mode=signup" className="pg-public-primary rounded-full bg-neutral-900 px-5 py-3 font-semibold text-white">Sign up</Link>
         <Link href="/login" className="rounded-full border border-neutral-500 px-5 py-3 font-medium text-neutral-900">Log in</Link>
       </nav>
-      <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-neutral-900 sm:text-5xl">Photogram: a photo-sharing social app</h1>
-      <p className="mt-5 max-w-xl text-lg leading-relaxed">Photogram is a Made in India photo-sharing social app at photogramweb.online. Create a free web account to share photos, follow friends and send messages. Unlike Instagram, Photogram focuses on photos rather than Reels or Stories. Use it in a supported browser without an app-store download.</p>
+      <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-neutral-900 sm:text-5xl">Photogram Web Online: photo sharing &amp; photo battles</h1>
+      <p className="mt-5 max-w-xl text-lg leading-relaxed">Photogram Web Online is the official website of Photogram, a Made in India photo-sharing social app. Create a free web account to share photos, follow friends, send messages and challenge friends in 1v1 photo battles. Unlike Instagram, Photogram focuses on photos rather than Reels or Stories. Use it in a supported browser without an app-store download.</p>
       <section className="mt-5 space-y-2 rounded-xl border border-neutral-200 p-4 text-sm">
         <h2 className="font-semibold text-neutral-900">Photogram at a glance</h2>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
@@ -41,7 +41,7 @@ export default function PublicHome() {
         </dl>
         <p>Photogram is separate from Instagram and Meta. It does not import Instagram accounts, followers or posts.</p>
       </section>
-      <p className="mt-4 text-sm"><Link href="/invite" className="font-semibold text-neutral-800 underline">Invite a friend to Photogram</Link></p>
+      <p className="mt-4 text-sm"><Link href="/invite" className="font-semibold text-neutral-800 underline">Invite a friend to Photogram</Link> · <Link href="/battle" className="font-semibold text-neutral-800 underline">Play photo battles with friends</Link></p>
       <aside lang="hi" className="mt-8 rounded-2xl border border-neutral-200 bg-neutral-50 px-5 py-4">
         <p className="font-semibold text-neutral-900">कोटा–हाड़ौती की एक फोटो, उसकी कहानी तुम्हारी।</p>
         <Link href="/kota-photo" className="mt-2 inline-block font-semibold text-neutral-800 underline underline-offset-4">कोटा फोटो चैलेंज में शामिल हो →</Link>
