@@ -68,26 +68,38 @@ async function route(p,path,selector){
   await p.waitForSelector(selector,{visible:true,timeout:25_000});
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),path+' has horizontal overflow');
 }
+async function click(p,selector) {
+  const el=await p.waitForSelector(selector,{visible:true,timeout:15_000});
+  await el.evaluate(e=>e.scrollIntoView({block:'center',inline:'center'}));
+  await p.waitForFunction(sel=>{
+    const e=document.querySelector(sel);if(!e)return false;
+    const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+    return e===hit||e.contains(hit);
+  },{timeout:10_000},selector);
+  await el.click();
+}
 async function text(p,value){
   await p.waitForFunction(s=>document.body.innerText.includes(s),{timeout:15_000},value);
 }
 try {
+  if(process.env.PHOTOGRAM_SMOKE_MEMBER_ONLY!=='1'){
   const {context:guest,p:g}=await open(false);
   const publicRoutes=[['/','h1'],['/login','input[type=email]'],['/login?mode=signup','input[type=email]'],['/login?mode=forgot','input[type=email]'],['/about','h1'],['/terms','h1'],['/privacy','h1'],['/help','h1'],['/report','h1'],['/announcements','h1'],['/invite','h1'],['/kota-photo','h1'],['/instagram-alternative','h1'],['/battle','h1']];
   for(const [path,sel] of publicRoutes){await route(g,path,sel);console.log('PASS guest route',path);}
   await g.goto(new URL('/direct',origin).href);
   await g.waitForFunction(()=>location.pathname==='/login'&&new URL(location.href).searchParams.get('next')==='/direct');
   await guest.close();
+  }
   const {context,p}=await open(true);
   await route(p,'/','.pg-studio-feed article');
-  await p.click('button[aria-label="Like post"]');
-  await p.waitForSelector('button[aria-label="Unlike post"][aria-pressed="true"]');
-  await p.click('button[aria-label="Unlike post"]');
+  await click(p,'button[aria-label="Like post"]');
+  try{await p.waitForSelector('button[aria-label="Unlike post"][aria-pressed="true"]',{timeout:12_000});}catch(e){console.log('Reaction diagnostic',requests,await p.$eval('body',n=>n.innerText.slice(-1100)));throw e;}
+  await click(p,'button[aria-label="Unlike post"]');
   await p.waitForSelector('button[aria-label="Like post"]');
-  await p.click('button[aria-label="Save post"]');
+  await click(p,'button[aria-label="Save post"]');
   await p.waitForSelector('button[aria-label="Save post"][aria-pressed="true"]');
   await p.type('input[aria-label="Add a comment"]','Local fixture comment');
-  await p.click('article form button[type=submit]');
+  await click(p,'article form button[type=submit]');
   await text(p,'Local fixture comment');
   assert.ok(requests.some(([t,m])=>t==='comments'&&m==='POST'));
   console.log('PASS like, unlike, save, comment against isolated fixture');
@@ -105,7 +117,7 @@ try {
   await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
   await p.waitForFunction(()=>[...document.querySelectorAll('[role=log] article p')].every(n=>!['Fixture message 1','Fixture message 62'].includes(n.textContent.trim())));
   await p.type('input[aria-label="World message"]','Local world chat reply');
-  await p.click('button[aria-label="Send to World Chat"]');
+  await click(p,'button[aria-label="Send to World Chat"]');
   await text(p,'Local world chat reply');
   assert.ok(requests.some(([t,m])=>t==='world_messages'&&m==='POST'));
   console.log('PASS World Chat send, pagination, 24-hour expiry and moderated latest/older messages disappear after reconnect');
