@@ -291,14 +291,19 @@ try {
   await click(outsider,'Past');
   await seen(outsider,'No battles in this view.');
   await db.query("update photogram_battle_private.battles set ends_at = now()-interval '1 second' where id=$1",[publicId]);
+  await click(outsider,'Live');
   await click(outsider,'Refresh');
+  await outsider.waitForFunction(id => !document.getElementById(`battle-match-${id}`), {}, publicId);
+  await click(outsider,'Past');
   await seen(outsider,'Battle ended');
+  assert.equal(await outsider.$eval('article button', bs => bs.filter(b => b.innerText === 'Copy public Battle link').length),0);
+  assert.equal(await outsider.$eval(`article[id="battle-match-${publicId}"]`, el => el.innerText.includes('You voted for')),false);
   assert.equal(await outsider.$$eval('article button', buttons => buttons.filter(x => /^Vote for/.test(x.innerText)).length),0);
   const {rows:[{id:privateId}]} = await db.query("insert into photogram_battle_private.battles(challenger_id,opponent_id,status,created_at) values($1,$2,'pending',now()) returning id", [people[0].id,people[2].id]);
   const privateMatch = new URL('/battle?match='+privateId,origin).href;
   await outsider.goto(privateMatch);
   await seen(outsider,'This match is not available to your account.');
-  assert.equal(await outsider.$$('article img').then(x=>x.length),2,'Only previously accepted public battle is visible');
+  assert.equal(await outsider.$('article img').then(x=>x.length),0,'Neither inaccessible private invites nor ended battles appear in the default Open view');
   await cara.goto(privateMatch);
   await seen(cara,'Private Battle');
   await click(cara,'Accept private Battle');
@@ -352,14 +357,16 @@ try {
     from generate_series(1,103) n`, [people[0].id,people[1].id]);
   await alice.bringToFront();
   await alice.goto(new URL('/battle',origin).href);
+  await click(alice,'Past');
   const countCards = (page, expected) => page.waitForFunction(n => document.querySelectorAll('section[aria-labelledby="battle-list"] article').length === n, {}, expected);
-  await countCards(alice,25);
-  for (const expected of [50,75,100,106]) {
+  // The open private Battle is skipped in the Past filter even though it occupies a page slot.
+  await countCards(alice,24);
+  for (const expected of [49,74,99,105]) {
     await click(alice,'Load more battles');
     await countCards(alice,expected);
   }
   const allMatchLinks = await alice.$$eval('article a[href^="/battle?match="]', links => links.map(link => link.href));
-  assert.equal(new Set(allMatchLinks).size, 105);
+  assert.equal(new Set(allMatchLinks).size, 104);
   assert.ok(!(await alice.evaluate(() => [...document.querySelectorAll('button')].some(b=>b.innerText==='Load more battles'))), 'End of history hides Load more');
   await checkMemberLayout(bob);
   const guest = await open(null);
