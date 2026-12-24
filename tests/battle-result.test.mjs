@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { battleMatchesFilter, battleVotingOpen, battleResult, mysteryBoxWinner } from '../lib/friendBattles.ts';
+import { battleMatchesFilter, battleVotingOpen, battleResult, leaderboardResult, mysteryBoxWinner } from '../lib/friendBattles.ts';
 const challenger={id:'a',username:'alice',full_name:'Alice',avatar_url:null};
 const opponent={id:'b',username:'bob',full_name:'Bob',avatar_url:null};
 const match={id:'fixture',status:'completed',visibility:'public',challenger,opponent,ends_at:'2026-12-21T00:00:00Z',created_at:'2026-12-20T00:00:00Z',challenger_votes:12,opponent_votes:8,my_vote:null,can_vote:false,viewer_role:'spectator'};
@@ -57,3 +57,16 @@ assert.equal(battleMatchesFilter({...active,ends_at:null},'active',before),false
 assert.equal(battleMatchesFilter({...active,ends_at:'invalid'},'open',before),false);
 assert.deepEqual(battleResult({...match,challenger_votes:2,opponent_votes:0}),{kind:'winner',winner:challenger,winnerVotes:2,otherVotes:0,margin:2});
 console.log('PASS: exact-deadline removal, separate history, invitation visibility and final 2–0 result.');
+
+
+assert.equal(leaderboardResult({...fair,challenger_votes:2,opponent_votes:0}),null);
+assert.equal(leaderboardResult({...fair,challenger_votes:99,opponent_votes:0}),null);
+assert.equal(leaderboardResult({...fair,challenger_votes:60,opponent_votes:40}),null);
+assert.equal(leaderboardResult({...fair,challenger_votes:100,opponent_votes:100}),null);
+assert.equal(leaderboardResult({...fair,challenger_votes:100,opponent_votes:99}).winner,challenger);
+assert.equal(leaderboardResult({...fair,challenger_votes:99,opponent_votes:100}).winner,opponent);
+assert.equal(leaderboardResult({...fair,rules_version:1,challenger_votes:101,opponent_votes:100}).winner,challenger);
+for (const patch of [{status:'active'},{status:'pending'},{visibility:'private'},{visibility:undefined},{results_visible:false},{results_visible:undefined},{challenger_votes:null},{challenger_votes:100.5}]) {
+  assert.equal(leaderboardResult({...fair,challenger_votes:100,opponent_votes:0,...patch}),null);
+}
+console.log('PASS: leaderboard only admits completed visible public winners with 100+ own votes, never ties, private, invalid or under-threshold results.');

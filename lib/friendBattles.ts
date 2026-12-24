@@ -74,3 +74,11 @@ export function mysteryBoxWinner(match: FriendBattle) {
   const result = battleResult(match);
   return result?.kind === 'winner' && result.winnerVotes >= mysteryBoxVotes ? result.winner : null;
 }
+
+/** Only a public final winner with 100 or more votes on their own side is eligible. */
+export const leaderboardMinVotes = 100;
+export function leaderboardResult(match: FriendBattle) {
+  if (match.visibility !== 'public' || match.results_visible !== true) return null;
+  const result = battleResult(match);
+  return result?.kind === 'winner' && result.winnerVotes >= leaderboardMinVotes ? result : null;
+}

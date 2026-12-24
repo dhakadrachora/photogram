@@ -209,6 +209,35 @@ try {
   await click(viewer,'Past');
   await seen(viewer,'Draw');
   await viewer.waitForSelector('article');
+  // Isolated local SQL fixtures: never create or modify production votes.
+  await viewer.waitForFunction(() => document.querySelector('[aria-labelledby="battle-leaderboard"]')?.innerText.includes('No qualifying winners yet.'));
+  const fixtureVoters = (await db.query("insert into profiles select gen_random_uuid(),'fixture_voter_'||i,'Fixture voter '||i,null from generate_series(1,200) i returning id")).rows;
+  const seedBattle = async (left, right, age, visibility = 'public') => {
+    const { rows:[row] } = await db.query(`insert into photogram_battle_private.battles
+      (challenger_id,opponent_id,status,created_at,ends_at,visibility,rules_version)
+      values ($1,$2,'completed',now()-make_interval(days=>$3+1),now()-make_interval(days=>$3),$4,1) returning id`, [people[0].id,people[1].id,age,visibility]);
+    if (left+right) await db.query(`insert into photogram_battle_private.votes(battle_id,voter_id,player_id)
+      select $1,uid,case when ord <= $4::integer then $2::uuid else $3::uuid end
+      from unnest($5::uuid[]) with ordinality as x(uid,ord)`, [row.id,people[0].id,people[1].id,left,fixtureVoters.slice(0,left+right).map(v=>v.id)]);
+    return row.id;
+  };
+  const qualifying = await seedBattle(100,99,1);
+  const tooFew = await seedBattle(99,0,1);
+  const tied = await seedBattle(100,100,1);
+  const olderWinner = await seedBattle(99,100,90);
+  await seedBattle(100,0,1,'private');
+  for (let index=0; index<51; index++) await seedBattle(0,0,2+index);
+  await viewer.goto(new URL('/battle',origin).href);
+  await viewer.waitForSelector(`[data-leaderboard-battle="${qualifying}"]`);
+  const winningCard = await viewer.$eval(`[data-leaderboard-battle="${qualifying}"]`, el=>el.innerText);
+  assert.ok(winningCard.includes('100 votes') && winningCard.includes('Won by 1 vote') && winningCard.includes('@alice'));
+  assert.ok(!winningCard.includes('@bob'),'only the winner profile is shown');
+  for (const notEligible of [id,tooFew,tied,olderWinner]) assert.equal(await viewer.$(`[data-leaderboard-battle="${notEligible}"]`), null);
+  await click(viewer,'Find older qualifying winners');
+  await viewer.waitForSelector(`[data-leaderboard-battle="${olderWinner}"]`);
+  assert.equal((await viewer.$$('[data-leaderboard-battle]')).length,2);
+  assert.ok((await viewer.$eval(`[data-leaderboard-battle="${olderWinner}"]`,el=>el.innerText)).includes('@bob'));
+  console.log('PASS: actual local SQL result totals, 100–99 winner, 99–0 and 100–100 exclusions, winner-only card, older qualifying winner beyond 50 results.');
   const guest = await open(null,true);
   await guest.goto(new URL('/battle',origin).href);
   await guest.waitForSelector('#battle-rules summary');
@@ -221,3 +250,4 @@ try {
 } finally {
   await browser.close(); await db.close();
 }
+
