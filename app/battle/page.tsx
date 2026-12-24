@@ -11,7 +11,7 @@ import { BattleCountdown, FairBattleVoting, ShareBattleResult, battleDurationLab
 import { ArrowUpRight, Gift, Globe2, Link2, LockKeyhole, RefreshCw, ShieldCheck, Swords, Trophy } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
-import { battleAvatar, battleMatchesFilter, battleResult, battleVotingOpen, mysteryBoxVotes, mysteryBoxWinner, type BattleFilter, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
+import { battleAvatar, battleMatchesFilter, battleResult, battleVotingOpen, leaderboardMinVotes, leaderboardResult, mysteryBoxVotes, mysteryBoxWinner, type BattleFilter, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
 
 const filters = [
   { value: 'open', label: 'Open battles' },
@@ -103,11 +103,11 @@ const battlePageSize = 25;
 type BattleCursor = { created_at: string; id: string };
 type BattlePage = { items: FriendBattle[]; has_more: boolean };
 
-async function readBattlePage(cursor?: BattleCursor) {
+async function readBattlePage(cursor?: BattleCursor, pageSize = battlePageSize) {
   const response = await supabase.rpc('photogram_battle_page', {
     p_before: cursor?.created_at ?? null,
     p_before_id: cursor?.id ?? null,
-    p_page_size: battlePageSize,
+    p_page_size: pageSize,
   });
   const data = response.data as BattlePage | null;
   if (response.error || !data || !Array.isArray(data.items) || typeof data.has_more !== 'boolean') throw new Error('Battle page unavailable');
@@ -131,19 +131,54 @@ const matchIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string; matchId: string; userId: string; liveTab: boolean }) {
   const [leaderboard, setLeaderboard] = useState<FriendBattle[] | null>(null);
   const [leaderboardError, setLeaderboardError] = useState(false);
+  const [leaderboardMore, setLeaderboardMore] = useState(false);
+  const [leaderboardLoading, setLeaderboardLoading] = useState(false);
   const leaderboardRequest = useRef(0);
+  const leaderboardPages = useRef(1);
+  const leaderboardBusy = useRef(false);
   const refreshLeaderboard = useCallback(async () => {
+    if (leaderboardBusy.current) return;
+    leaderboardBusy.current = true;
     const request = ++leaderboardRequest.current;
+    setLeaderboardLoading(true);
     try {
-      const { data, error: resultError } = await supabase.rpc('photogram_battle_leaderboard', {p_limit: 20});
+      // The recent RPC is capped at 50 matches, not 50 qualifying winners.
+      // The history RPC lets members discover older winners without that cap.
+      const [recent, first] = await Promise.all([
+        supabase.rpc('photogram_battle_leaderboard', {p_limit: 50}),
+        readBattlePage(undefined, 50),
+      ]);
       if (request !== leaderboardRequest.current) return;
-      if (resultError || !Array.isArray(data)) throw new Error('Leaderboard unavailable');
-      setLeaderboard(data.filter((match: FriendBattle) => match.visibility === 'public' && match.status === 'completed'));
+      if (recent.error || !Array.isArray(recent.data)) throw new Error('Leaderboard unavailable');
+      const eligible = new Map<string, FriendBattle>();
+      const add = (rows: FriendBattle[]) => {
+        for (const match of rows) {
+          if (leaderboardResult(match)) eligible.set(match.id, match);
+        }
+      };
+      add(recent.data);
+      let page = first;
+      add(page.items);
+      for (let index = 1; index < leaderboardPages.current && page.has_more; index++) {
+        const last = page.items.at(-1);
+        if (!last) break;
+        page = await readBattlePage(last, 50);
+        if (request !== leaderboardRequest.current) return;
+        add(page.items);
+      }
+      setLeaderboard([...eligible.values()].sort((a, b) => Date.parse(b.ends_at ?? b.created_at) - Date.parse(a.ends_at ?? a.created_at) || b.id.localeCompare(a.id)));
+      setLeaderboardMore(page.has_more && page.items.length > 0);
       setLeaderboardError(false);
     } catch {
       if (request === leaderboardRequest.current) {
         setLeaderboard(null);
+        setLeaderboardMore(false);
         setLeaderboardError(true);
+      }
+    } finally {
+      if (request === leaderboardRequest.current) {
+        leaderboardBusy.current = false;
+        setLeaderboardLoading(false);
       }
     }
   }, []);
@@ -152,8 +187,13 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
     const visible = () => { if (document.visibilityState === 'visible') void refreshLeaderboard(); };
     const timer = window.setInterval(visible, 15_000);
     document.addEventListener('visibilitychange', visible);
-    return () => { ++leaderboardRequest.current; window.clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
+    return () => { ++leaderboardRequest.current; leaderboardBusy.current = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
   }, [refreshLeaderboard]);
+  function loadOlderLeaderboard() {
+    if (!leaderboardMore || leaderboardBusy.current) return;
+    leaderboardPages.current += 1;
+    void refreshLeaderboard();
+  }
   const [battles, setBattles] = useState<FriendBattle[] | null>(null);
   const [selectedFilter, setFilter] = useState<BattleFilter | null>(liveTab ? 'active' : null);
   const focusScrolled = useRef(false);
@@ -468,19 +508,38 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 id="battle-leaderboard" className="flex items-center gap-2 text-lg font-bold text-neutral-900"><Trophy size={22} className="text-amber-700" aria-hidden="true" /> Battle Leaderboard</h2>
+          <p className="mt-1 text-sm text-neutral-700">Only public Battle winners with {leaderboardMinVotes}+ votes on their own side qualify.</p>
         </div>
-        <button type="button" className={button} onClick={() => void refreshLeaderboard()}>Refresh results</button>
+        <button type="button" className={button} disabled={leaderboardLoading} onClick={() => void refreshLeaderboard()}>Refresh results</button>
       </div>
-      {leaderboardError ? <p role="alert" className="text-sm text-red-800">Could not load results.</p>
+      {leaderboardError ? <p role="alert" className="text-sm text-red-800">Could not load results. Tap Refresh results to try again.</p>
         : leaderboard === null ? <p role="status" className="text-sm text-neutral-600">Loading results…</p>
-        : !leaderboard.length ? <p className="rounded-xl bg-neutral-50 p-3 text-sm text-neutral-600">No results yet.</p>
-        : <div className="space-y-3">{leaderboard.map(match => <div key={match.id} className="space-y-1">
-          {(match.rules_version !== 2 || match.results_visible === true) && <BattleResultCard match={match} viewerId={userId} />}
-          <div className="flex flex-wrap items-center justify-between gap-1 px-1 text-xs text-neutral-600">
-            {match.ends_at && <time dateTime={match.ends_at}>Ended {new Date(match.ends_at).toLocaleString(undefined, {dateStyle:'medium',timeStyle:'short'})}</time>}
-            <Link href={`/battle?match=${encodeURIComponent(match.id)}`} className="font-semibold text-neutral-800 underline">View Battle</Link>
-          </div>
-        </div>)}</div>}
+        : !leaderboard.length ? <p className="rounded-xl bg-neutral-50 p-3 text-sm text-neutral-600">{leaderboardMore ? 'No qualifying winners in the results checked so far.' : 'No qualifying winners yet.'}</p>
+        : <div className="space-y-3">{leaderboard.map(match => {
+          const result = leaderboardResult(match);
+          if (!result) return null;
+          const { winner, winnerVotes, margin } = result;
+          const name = winner.full_name?.trim() || winner.username;
+          return <div key={match.id} data-leaderboard-battle={match.id} className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+            <div className="flex items-center gap-3">
+              <Link href={`/profile/${encodeURIComponent(winner.username)}`} className="shrink-0 rounded-full focus-visible:outline-2" aria-label={`View winner @${winner.username}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={battleAvatar(winner.avatar_url)} alt="" width={56} height={56} className="size-14 rounded-full bg-white object-cover ring-2 ring-amber-300" referrerPolicy="no-referrer" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
+              </Link>
+              <div className="min-w-0 flex-1">
+                <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-amber-900"><Trophy size={15} aria-hidden="true" /> Winner</p>
+                <p className="break-words font-bold text-neutral-950">Congratulations, {name}!</p>
+                <Link href={`/profile/${encodeURIComponent(winner.username)}`} className="break-all text-sm text-neutral-800 underline">@{winner.username}</Link>
+                <p className="mt-1 text-sm font-bold text-amber-950">{winnerVotes} votes · Won by {margin} {margin === 1 ? 'vote' : 'votes'}</p>
+              </div>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-1 text-xs text-neutral-700">
+              {match.ends_at && <time dateTime={match.ends_at}>Ended {new Date(match.ends_at).toLocaleString(undefined, {dateStyle:'medium',timeStyle:'short'})}</time>}
+              <Link href={`/battle?match=${encodeURIComponent(match.id)}`} className="font-semibold text-neutral-800 underline">View Battle</Link>
+            </div>
+          </div>;
+        })}</div>}
+      {leaderboardMore && <button type="button" className={`${button} w-full`} disabled={leaderboardLoading} onClick={loadOlderLeaderboard}>{leaderboardLoading ? 'Checking older results…' : 'Find older qualifying winners'}</button>}
     </section>
     <WorldChat embedded />
     </div>
@@ -508,3 +567,4 @@ function FriendBattlesRoute() {
 export default function FriendBattlesPage() {
   return <Suspense fallback={<PublicBattleIntro />}><FriendBattlesRoute /></Suspense>;
 }
+
