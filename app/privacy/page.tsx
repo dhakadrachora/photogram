@@ -33,6 +33,7 @@ export default function PrivacyPage() {
         <h2 className="text-xl font-semibold">Service providers and device storage</h2>
         <p>For new email sign-ups, Photogram records the policy version and the time of agreement supplied by the app. This record is account metadata, not a security permission.</p>
         <p>Photogram uses service providers to deliver the website, authenticate accounts, store data and deliver images. This includes Supabase for authentication and application data, Vercel for web hosting, and Cloudinary or Supabase Storage for image delivery. Your browser may store session data, device messaging keys, preferences and cached app files.</p>
+        <p>We use Vercel Web Analytics to understand overall traffic and page usage. It measures visits without analytics cookies, using anonymized visitor data. Photogram limits pageview URLs to app sections and removes query strings, fragments, profile usernames and other identifiers; password recovery pages are excluded. We do not send message content or account details as analytics events. Learn more in <a className="text-sky-700 underline" href="https://vercel.com/docs/analytics/privacy-policy">Vercel’s analytics privacy information</a>.</p>
       </section>
 
       <section id="advertising" className="space-y-2">

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import Providers from './providers';
+import VisitorAnalytics from '@/components/layout/VisitorAnalytics';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://photogramweb.online'),
@@ -136,6 +137,7 @@ export default function RootLayout({
       </head>
       <body className="bg-white text-neutral-900 antialiased selection:bg-sky-100 selection:text-sky-950">
         <Providers>{children}</Providers>
+        <VisitorAnalytics />
       </body>
     </html>
   );
