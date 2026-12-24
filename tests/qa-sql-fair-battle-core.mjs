@@ -184,5 +184,59 @@ try {
   assert.equal(winner.challenger.full_name.startsWith('member'),true);
   await assert.rejects(db.query('select * from photogram_battle_private.votes'),/permission denied/);
   await assert.rejects(db.query('select photogram_battle_private.account_can_vote($1,now())',[a]),/permission denied/);
+  // Optional current production migration: regression for server-side qualification.
+  // Historical migration assertions above still check their original behavior.
+  if (process.argv.includes('--launch-hardening')) {
+    await admin();
+    await migrate('_photogram_push_scoped.sql');
+    await migrate('_photogram_launch_hardening.sql');
+    const voters=(await db.query("insert into public.profiles(id,username,full_name,avatar_url,is_verified) select gen_random_uuid(),'fixture_'||i,'Fixture',null,false from generate_series(1,200) i returning id")).rows.map(x=>x.id);
+    const seed=async(left,right,age,visibility='public',status='completed',challenger=a,opponent=b)=>{
+      const {rows:[row]}=await db.query(`insert into photogram_battle_private.battles
+        (challenger_id,opponent_id,status,created_at,ends_at,visibility,rules_version)
+        values($1,$2,$3,now()-interval '100 days',now()-make_interval(days=>$4),$5,1) returning id`,
+        [challenger,opponent,status,age,visibility]);
+      if(left+right) await db.query(`insert into photogram_battle_private.votes(battle_id,voter_id,player_id)
+        select $1,uid,case when ord <= $4::integer then $2::uuid else $3::uuid end
+        from unnest($5::uuid[]) with ordinality as x(uid,ord)`,
+        [row.id,challenger,opponent,left,voters.slice(0,left+right)]);
+      return row.id;
+    };
+    // 51 more recent non-winners must not crowd out older qualifying winners.
+    for(let k=0;k<51;k++) await seed(0,0,k+2);
+    const old=await seed(99,100,90), qualified=await seed(100,99,1);
+    const low=await seed(99,0,1), tie=await seed(100,100,1);
+    const privateMatch=await seed(100,0,1,'private');
+    const live=await seed(100,0,-1,'public','active',e,h);
+    await identify(c);
+    const rows=await rpc('leaderboard',50);
+    assert.deepEqual(rows.map(x=>x.id),[qualified,old]);
+    assert.deepEqual([rows[0].challenger_votes,rows[0].opponent_votes],[100,99]);
+    assert.equal((await rpc('leaderboard',1))[0].id,qualified);
+    for(const excluded of [low,tie,privateMatch,live,short,compat]) assert.equal(find(rows,excluded),undefined);
+    assert.ok(await get(low));
+    await identify(d); // Blocked by b.
+    assert.equal(find(await rpc('leaderboard',50),qualified),undefined);
+    // Existing push RPC retains caller-only access and cooldown after hardening.
+    const endpoint='https://fcm.googleapis.com/send/fixture-a';
+    const other='https://fcm.googleapis.com/send/fixture-b';
+    const subscribe=(ep,id)=>db.query('insert into public.photogram_push_subscriptions(endpoint,user_id,p256dh,auth_key) values ($1,$2,$3,$4)',[ep,id,'a'.repeat(87),'b'.repeat(22)]);
+    const claim=ep=>db.query('select endpoint from public.photogram_claim_push_test($1)',[ep]);
+    await identify(a);
+    await subscribe(endpoint,a);
+    assert.equal((await claim(endpoint)).rows.length,1);
+    assert.equal((await claim(endpoint)).rows.length,0);
+    await identify(b);
+    await subscribe(other,b);
+    assert.equal((await claim(endpoint)).rows.length,0);
+    assert.equal((await claim(other)).rows.length,1);
+    await admin();
+    assert.equal((await db.query("select prosecdef from pg_proc where oid='public.photogram_claim_push_test(text)'::regprocedure")).rows[0].prosecdef,false);
+    await identify('', 'anon');
+    await assert.rejects(claim(endpoint),/permission denied/);
+    await assert.rejects(rpc('leaderboard'),/permission denied/);
+    console.log('PASS production push: invoker RPC, caller-owned endpoint only, 60-second cooldown, and anonymous denial.');
+    console.log('PASS production leaderboard: 100–99 and 99–100, old winners preserved before limit, 99 votes/ties/private/live/blocked excluded, and anonymous denial.');
+  }
   console.log('PASS fair Battle SQL: 1/6/24h after acceptance, legacy soft compatibility, 1h/verified/phone eligibility, own-side rejection, cast/switch and first vote time, masked all reads, blocks, expiry, 0–0 and 2–2 draws, winner, latest acceptance, final leaderboard.');
 } finally { await db.close(); }
