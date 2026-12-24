@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { friendBattlesEnabled } from '@/lib/friendBattles';
 import { publicPage } from '@/lib/pageMetadata';
 
-export const metadata = publicPage('/battle', 'Photo Battles & Live Voting', 'Challenge a friend in Photogram’s 1v1 photo battles, vote in timed rounds, explore winners and unlock a Mystery Box with 100 or more votes.');
+export const metadata = publicPage('/battle', 'Photo Battle Online with Friends', 'Challenge a mutual friend to a free 1v1 photo battle online. Join timed photo voting and see the winner when voting closes.');
 
 export default function BattleLayout({ children }: { children: ReactNode }) {
   if (!friendBattlesEnabled) notFound();
