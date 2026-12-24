@@ -17,3 +17,20 @@ and get India-specific legal review; a contact page does not establish
 compliance. Keep sensitive evidence private and do not request intimate or
 illegal images by email. Validate the signed-in Report flow and moderation
 queue separately; a saved report is not an acknowledgement by a human.
+
+## Account deletion requests
+
+The public /report#account-deletion route and Settings, Privacy and Help now
+direct users to the verified grievance mailbox. This is a manual request
+channel, not automatic deletion. The operator must monitor it and verify
+ownership through a secure account-owner confirmation process (never ask for
+passwords, OTPs or reset links). Verify the target account ID and obtain clear
+confirmation before irreversible deletion. Maintain a restricted record of
+the request, action, completion and any justified retention.
+
+Before deleting a real account, inventory database relationships and storage
+objects owned by that account, including public media, private attachments,
+auth identity, subscriptions, Battle data and encrypted-message metadata.
+Respect other participants' rights and documented retention requirements.
+Test the complete removal procedure only on an isolated fixture initially.
+Confirm completion only when the approved cleanup has actually succeeded.
