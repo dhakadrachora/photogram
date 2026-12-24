@@ -374,10 +374,10 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
         {selected && <fieldset className="space-y-2" disabled={busy}>
           <legend className="text-sm font-medium">Voting duration after acceptance</legend>
           <div className="grid grid-cols-3 gap-2">
-            {fairDurations.map(choice => <label key={choice.minutes} className="relative min-w-0">
-              <input className="peer sr-only" name="battle-duration" type="radio" value={choice.minutes} checked={duration === choice.minutes} onChange={() => setDuration(choice.minutes)} />
-              <span className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-neutral-300 px-1 text-center text-sm font-semibold peer-checked:border-neutral-800 peer-checked:bg-neutral-800 peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">{choice.label}</span>
-            </label>)}
+            {fairDurations.map(choice => <button key={choice.minutes} type="button" aria-pressed={duration === choice.minutes} data-battle-duration={choice.minutes} onClick={() => setDuration(choice.minutes)}
+              className={`min-h-11 min-w-0 rounded-xl border px-1 text-center text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 ${duration === choice.minutes ? 'border-neutral-800 bg-neutral-800 text-white' : 'border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-50'}`}>
+              {choice.label}
+            </button>)}
           </div>
         </fieldset>}
         {selected && <label className="flex min-h-11 items-start gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm">

@@ -152,7 +152,8 @@ try {
   await alice.$eval('#battle-rules summary', summary => summary.click());
   await alice.waitForFunction(id => [...document.querySelectorAll('#battle-friend option')].some(option=>option.value===id), {}, people[1].id);
   await alice.select('#battle-friend', people[1].id);
-  await alice.click('label:has(input[name=battle-duration][value="60"])');
+  await click(alice,'1 hour');
+  await alice.waitForSelector('button[data-battle-duration="60"][aria-pressed="true"]');
   await alice.click('#battle-public-send-consent');
   await click(alice,'Send public Battle invite');
   await seen(alice,'Waiting for acceptance');
