@@ -7,6 +7,7 @@ import PublicBattleIntro from '@/components/battle/PublicBattleIntro';
 import BattleRules from '@/components/battle/BattleRules';
 import WorldChat from '@/components/world/WorldChat';
 import BattleComments from '@/components/battle/BattleComments';
+import RewardClaimControls from '@/components/battle/RewardClaimControls';
 import { BattleCountdown, FairBattleVoting, ShareBattleResult, battleDurationLabel, fairDurations, type FairDuration } from '@/components/battle/FairBattleVoting';
 import { ArrowUpRight, Gift, Globe2, Link2, LockKeyhole, RefreshCw, ShieldCheck, Swords, Trophy } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -36,33 +37,18 @@ function Player({ person, count, side }: { person: BattleProfile; count?: number
 
 function MysteryBoxReward({ match, viewerId }: { match: FriendBattle; viewerId: string }) {
   const rewardWinner = mysteryBoxWinner(match);
-  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'manual'>('idle');
+  const [expanded,setExpanded]=useState(false);
   if (!rewardWinner) return null;
   const isWinner = rewardWinner.id === viewerId;
-  const path = `/battle?match=${encodeURIComponent(match.id)}`;
-  const claimLink = typeof window === 'undefined' ? path : `${window.location.origin}${path}`;
-  const copyClaim = async () => {
-    try {
-      await navigator.clipboard.writeText(claimLink);
-      setCopyStatus('copied');
-    } catch {
-      setCopyStatus('manual');
-    }
-  };
   return <div className="mt-3 rounded-2xl border border-violet-200 bg-violet-50 p-3 text-violet-950">
-    {isWinner ? <details>
+    {isWinner ? <details onToggle={e=>setExpanded(e.currentTarget.open)}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-xl font-bold focus-visible:outline-2">
         <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-violet-700 text-white"><Gift size={25} aria-hidden="true" /></span>
         <span className="min-w-0 flex-1">Mystery Box unlocked <span className="block text-xs font-medium text-violet-800">Tap to view your reward</span></span>
         <span aria-hidden="true" className="text-lg">›</span>
       </summary>
       <p className="mt-2 text-sm">Congratulations! You earned one Mystery Box by winning this Battle with at least {mysteryBoxVotes} votes on your own winning side. The Photogram team provides the mystery gift manually.</p>
-      <label className="mt-2 block text-xs font-semibold">Battle reward claim link
-        <input readOnly value={claimLink} onFocus={e => e.currentTarget.select()} className="mt-1 w-full rounded-lg border border-violet-200 bg-white p-2 text-xs" />
-      </label>
-      <button type="button" onClick={() => void copyClaim()} className="mt-2 min-h-11 w-full rounded-xl bg-violet-700 px-3 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2">Copy claim link</button>
-      <p className="mt-2 text-xs text-violet-800">Share this link with the Photogram team to arrange your gift. Copying the link does not mark a gift as delivered.</p>
-      <p role="status" className="mt-1 text-xs font-semibold">{copyStatus === 'copied' ? 'Claim link copied.' : copyStatus === 'manual' ? 'Select and copy the link above.' : ''}</p>
+      {expanded&&<RewardClaimControls key={viewerId+':'+match.id} matchId={match.id} />}
     </details> : <div className="flex items-center gap-3">
       <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-700 text-white"><Gift size={23} aria-hidden="true" /></span>
       <span className="text-sm font-bold">Mystery Box earned <span className="block text-xs font-medium">Won with {mysteryBoxVotes}+ votes</span></span>

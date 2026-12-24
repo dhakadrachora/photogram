@@ -15,7 +15,9 @@ const coreFiles = (await readdir(fixture)).filter(name => /_(?:friend_battles|ba
 assert.equal(coreFiles.length, 6);
 const fairFiles = (await readdir(fixture)).filter(name => /_(?:fair_battle_core|battle_engagement)\.sql$/.test(name)).sort();
 assert.ok(fairFiles.length, 'Supply additive fair migrations in install order');
-const migrations = [...coreFiles, ...fairFiles];
+const rewardFiles=(await readdir(fixture)).filter(name=>/_(?:photogram_push_scoped|photogram_reward_claims)\.sql$/.test(name)).sort();
+assert.equal(rewardFiles.length,2);
+const migrations = [...coreFiles, ...fairFiles,...rewardFiles];
 const worldMessages = [];
 const people = ['alice', 'bob', 'cara', 'outsider'].map((username, i) => ({
   id: `00000000-0000-4000-8000-00000000000${i + 1}`, username,
@@ -37,6 +39,7 @@ for (const a of people.slice(0, 3)) for (const b of people.slice(0, 3)) {
   if (a.id !== b.id) await db.query('insert into follows values ($1,$2)', [a.id,b.id]);
 }
 for (const migration of migrations) await db.exec(await readFile(new URL(migration, fixture), 'utf8'));
+await db.query('insert into photogram_push_internal.owner_accounts values($1)',[people[3].id]);
 const rpcArgs = {
   photogram_battle_invite_fair: ['p_friend','p_duration_minutes'],
   photogram_battle_invite: ['p_friend'],
@@ -57,6 +60,10 @@ const rpcArgs = {
   photogram_battle_comment_delete: ['p_comment'],
   photogram_battle_comment_report: ['p_comment','p_reason'],
   photogram_battle_voter_badge: ['p_profile'],
+  photogram_battle_reward_claim: ['p_battle','p_submit'],
+  photogram_battle_reward_admin_list: ['p_status','p_offset'],
+  photogram_battle_reward_mark_delivered: ['p_battle'],
+  photogram_push_can_broadcast: [],
 };
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME_BIN || '/usr/bin/chromium', headless: true, args: ['--no-sandbox','--disable-dev-shm-usage','--disable-background-timer-throttling','--disable-renderer-backgrounding'],
@@ -238,6 +245,34 @@ try {
   assert.equal((await viewer.$$('[data-leaderboard-battle]')).length,2);
   assert.ok((await viewer.$eval(`[data-leaderboard-battle="${olderWinner}"]`,el=>el.innerText)).includes('@bob'));
   console.log('PASS: actual local SQL result totals, 100–99 winner, 99–0 and 100–100 exclusions, winner-only card, older qualifying winner beyond 50 results.');
+  // New Fair Battle reward with valid timestamped votes, local only.
+  const rewardBattle=await seedBattle(100,99,1);
+  await db.query("update photogram_battle_private.battles set rules_version=2,accepted_at=ends_at-interval '1 hour',duration_minutes=60 where id=$1",[rewardBattle]);
+  await db.query("update photogram_battle_private.votes v set cast_at=b.ends_at-interval '1 minute' from photogram_battle_private.battles b where v.battle_id=b.id and b.id=$1",[rewardBattle]);
+  const rewardURL=new URL('/battle?match='+rewardBattle,origin).href;
+  const expandReward=async page=>{
+    await page.waitForFunction(()=>[...document.querySelectorAll('summary')].some(el=>el.textContent.includes('Mystery Box unlocked')));
+    await page.evaluate(()=>[...document.querySelectorAll('summary')].find(el=>el.textContent.includes('Mystery Box unlocked')).click());
+  };
+  await alice.goto(rewardURL);await expandReward(alice);
+  await click(alice,'Claim Mystery Box');
+  await seen(alice,'Request received');
+  await alice.reload();await expandReward(alice);await seen(alice,'Request received');
+  assert.equal((await db.query('select count(*)::int n from photogram_battle_private.reward_claims')).rows[0].n,1);
+  await bob.goto(rewardURL);await seen(bob,'Mystery Box earned');
+  assert.equal(await bob.$('button[data-reward-claim]'),null);
+  assert.ok(!(await bob.$eval('body',n=>n.innerText)).includes('Claim Mystery Box'));
+  await bob.goto(new URL('/settings/rewards',origin).href);await seen(bob,'not authorized');
+  await viewer.goto(new URL('/settings/rewards',origin).href);await seen(viewer,'@alice');
+  assert.ok(await viewer.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await click(viewer,'Mark delivered');await seen(viewer,'Confirm only if the gift');
+  await click(viewer,'Cancel');
+  assert.equal((await db.query('select status from photogram_battle_private.reward_claims')).rows[0].status,'requested');
+  await click(viewer,'Mark delivered');await click(viewer,'Confirm delivery');
+  await seen(viewer,'Gift marked as delivered');
+  await click(viewer,'Delivered');await seen(viewer,'@alice');
+  await alice.goto(rewardURL);await expandReward(alice);await seen(alice,'marked your gift as delivered');
+  console.log('PASS browser → actual local SQL: qualifying winner claim, reload persistence, loser/other member denial, owner confirmation and delivered state.');
   const guest = await open(null,true);
   await guest.goto(new URL('/battle',origin).href);
   await guest.waitForSelector('#battle-rules summary');
