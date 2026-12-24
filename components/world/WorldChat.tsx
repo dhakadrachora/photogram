@@ -11,9 +11,19 @@ import { useAuth } from '@/context/AuthContext';
 type Author = {username:string;is_verified?:boolean};
 type Row = {id:string;user_id:string;created_at:string;body:string;profiles:Author|null};
 const day = 86400000;
+const pageSize = 60;
 const fields = 'id,user_id,created_at,body,profiles(username,is_verified)';
 const alive = (row:Row) => Date.parse(row.created_at)+day>Date.now();
 const order = (a:Row,b:Row) => a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id);
+
+async function readWorldPage(before?: Row) {
+  let query = supabase.from('world_messages').select(fields)
+    .gte('created_at',new Date(Date.now()-day).toISOString());
+  if (before) query = query.or(`created_at.lt.${before.created_at},and(created_at.eq.${before.created_at},id.lt.${before.id})`);
+  const {data,error} = await query.order('created_at',{ascending:false}).order('id',{ascending:false}).limit(pageSize);
+  if (error) throw error;
+  return (data ?? []) as unknown as Row[];
+}
 
 export default function WorldChat({ embedded = false }: { embedded?: boolean }) {
   const Heading = embedded ? 'h2' : 'h1';
@@ -32,6 +42,8 @@ export default function WorldChat({ embedded = false }: { embedded?: boolean }) 
   const follow=useRef(true);
   const sending=useRef(false);
   const adding=useRef(false);
+  const loadedPages=useRef(1);
+  const revision=useRef(0);
   const merge=useCallback((batch:Row[])=>{
     setRows(old=>{
       const map=new Map(old.map(row=>[row.id,row]));
@@ -42,17 +54,33 @@ export default function WorldChat({ embedded = false }: { embedded?: boolean }) 
 
   useEffect(()=>{
     if(!user?.id)return;
-    let stopped=false, online=false, timer:number|undefined;
+    let stopped=false, online=false, refreshing=false, lastUpdated=0, timer:number|undefined;
+    loadedPages.current=1;
+    setRows([]);setMore(false);setLoading(true);
     const refresh=async()=>{
-      if(stopped)return;
-      const {data,error}=await supabase.from('world_messages').select(fields)
-        .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(60);
-      if(stopped)return;
-      setLoading(false);
-      if(error){setStatus('Unable to load · retrying');online=false;return;}
-      merge((data||[]) as unknown as Row[]);
-      if(data?.length===60)setMore(true);
-      setStatus(online?'Live':'Reconnecting…');
+      if(stopped||refreshing||adding.current||sending.current)return;
+      refreshing=true;
+      const started=revision.current;
+      try {
+        // Re-read the whole history window the member has opened. Merging only
+        // new rows left deleted/blocked messages on screen after a missed event.
+        let page=await readWorldPage();
+        const snapshot=[...page];
+        for(let index=1;index<loadedPages.current&&page.length===pageSize;index++){
+          page=await readWorldPage(page[page.length-1]);
+          snapshot.push(...page);
+        }
+        if(stopped)return;
+        if(started!==revision.current||sending.current||adding.current){schedule();return;}
+        const unique=new Map(snapshot.map(row=>[row.id,row]));
+        setRows([...unique.values()].filter(alive).sort(order));
+        setMore(page.length===pageSize);
+        lastUpdated=Date.now();
+        setLoading(false);
+        setStatus(online?'Live':'Reconnecting…');
+      }catch{
+        if(!stopped){setLoading(false);setStatus('Unable to load · retrying');online=false;}
+      }finally{refreshing=false;}
     };
     const schedule=()=>{
       if(timer!==undefined||document.hidden)return;
@@ -61,7 +89,8 @@ export default function WorldChat({ embedded = false }: { embedded?: boolean }) 
     const channel=supabase.channel(embedded?'world-room-battle':'world-room')
       .on('postgres_changes',{schema:'public',table:'world_messages',event:'INSERT'},schedule)
       .on('postgres_changes',{schema:'public',table:'world_messages',event:'DELETE'},e=>{
-        setRows(prev=>prev.filter(row=>row.id!==e.old.id));
+        revision.current++;
+        setRows(prev=>prev.filter(row=>row.id!==e.old.id));schedule();
       }).subscribe(state=>{
         if(stopped)return;
         online=state==='SUBSCRIBED';
@@ -69,7 +98,7 @@ export default function WorldChat({ embedded = false }: { embedded?: boolean }) 
         if(online)schedule();
       });
     void refresh();
-    const fallback=window.setInterval(()=>{if(!online)schedule()},12000);
+    const fallback=window.setInterval(()=>{if(!online||Date.now()-lastUpdated>30_000)schedule()},12000);
     const expire=window.setInterval(()=>setRows(prev=>prev.every(alive)?prev:prev.filter(alive)),1000);
     window.addEventListener('online',schedule);
     document.addEventListener('visibilitychange',schedule);
@@ -91,15 +120,16 @@ export default function WorldChat({ embedded = false }: { embedded?: boolean }) 
     if(adding.current||!rows.length)return;
     adding.current=true;
     const first=rows[0];
-    const {data,error}=await supabase.from('world_messages').select(fields)
-      .or(`created_at.lt.${first.created_at},and(created_at.eq.${first.created_at},id.lt.${first.id})`)
-      .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(60);
-    adding.current=false;
-    if(error){setFeedback('Could not load older messages. Try again.');return;}
-    const box=scroll.current, oldHeight=box?.scrollHeight||0,top=box?.scrollTop||0;
-    merge((data||[]) as unknown as Row[]);
-    setMore(data?.length===60);
-    requestAnimationFrame(()=>{if(box)box.scrollTop=top+box.scrollHeight-oldHeight;});
+    revision.current++;
+    try {
+      const batch=await readWorldPage(first);
+      const box=scroll.current, oldHeight=box?.scrollHeight||0,top=box?.scrollTop||0;
+      loadedPages.current++;
+      merge(batch);
+      setMore(batch.length===pageSize);
+      requestAnimationFrame(()=>{if(box)box.scrollTop=top+box.scrollHeight-oldHeight;});
+    }catch{setFeedback('Could not load older messages. Try again.');}
+    finally{adding.current=false;revision.current++;}
   };
 
   useEffect(()=>{
@@ -120,7 +150,7 @@ export default function WorldChat({ embedded = false }: { embedded?: boolean }) 
     event.preventDefault();
     const body=draft.trim();
     if(!body||sending.current||!user)return;
-    sending.current=true;setBusy(true);setFeedback('');
+    sending.current=true;revision.current++;setBusy(true);setFeedback('');
     try{
       const {data,error}=await supabase.from('world_messages').insert({body}).select(fields).single();
       if(error){
@@ -132,7 +162,7 @@ export default function WorldChat({ embedded = false }: { embedded?: boolean }) 
       follow.current=true;setJump(false);
       merge([data as unknown as Row]);setDraft('');
     }catch{setFeedback('Could not confirm delivery. Check the chat before retrying.')}
-    finally{sending.current=false;setBusy(false);}
+    finally{sending.current=false;revision.current++;setBusy(false);}
   }
   async function share(){
     const url=location.origin+'/world';
@@ -166,6 +196,7 @@ export default function WorldChat({ embedded = false }: { embedded?: boolean }) 
       </article>)}
     </div>
     {jump&&<button className="mx-auto flex shrink-0 items-center rounded-full bg-teal-800 px-3 py-1 text-sm text-white" onClick={()=>{if(scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight;follow.current=true;setJump(false)}}><ArrowDown size={14}/>Latest</button>}
+    {status.startsWith('Unable')&&rows.length>0&&<p role="status" className="shrink-0 px-4 py-1 text-sm text-amber-800">{status}</p>}
     {feedback&&<p role="status" className="shrink-0 px-4 py-1 text-sm text-amber-800">{feedback}</p>}
     <form onSubmit={send} className="flex shrink-0 items-center gap-3 border-t border-neutral-200 p-3">
       <input className="min-w-0 flex-1 rounded-full bg-neutral-100 px-4 py-3 text-base" aria-label="World message" placeholder="Message everyone…" value={draft} disabled={busy} maxLength={500} onChange={e=>{setDraft(e.target.value);setFeedback('')}}/>

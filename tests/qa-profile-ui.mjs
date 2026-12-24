@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer-core';
 
 const browser = await puppeteer.launch({executablePath:process.env.CHROME_BIN || '/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
-const url='http://localhost:3097';
+const origin = new URL(process.env.PHOTOGRAM_TEST_ORIGIN || 'http://127.0.0.1:3097');
+assert.ok(['localhost','127.0.0.1'].includes(origin.hostname), 'Use only an isolated local app');
+const url=origin.origin;
+const fixtureHost='full-fixture.supabase.co';
 const id='89c20ae0-9a96-4a02-bc68-5068a26c1b08';
 const fallback='user_bb3453f960a442a09972';
 const fakeUser={id,aud:'authenticated',role:'authenticated',email:'test@example.invalid',app_metadata:{},user_metadata:{}};
@@ -15,7 +18,7 @@ try {
  page.on('request', req=>{
    const u=new URL(req.url());
    if (u.origin===new URL(url).origin || u.protocol==='data:') return req.continue();
-   if (!u.hostname.endsWith('.supabase.co')) return req.abort();
+   if (u.hostname!==fixtureHost) return req.abort();
    let json=[];
    let status=200;
    if (u.pathname.endsWith('/profiles') && u.searchParams.get('id')==='eq.'+id) {
@@ -26,7 +29,7 @@ try {
    const headers={'access-control-allow-origin':'*','access-control-allow-headers':req.headers()['access-control-request-headers']||'*','access-control-allow-methods':'GET, HEAD, OPTIONS, PATCH','access-control-expose-headers':'content-range','content-range':'*/0'};
    void req.respond({status,headers,contentType:'application/json',body:JSON.stringify(json)});
  });
- await page.evaluateOnNewDocument(s=>localStorage.setItem('sb-negjfiphkawgzoyyrqog-auth-token',JSON.stringify(s)),stored);
+ await page.evaluateOnNewDocument(s=>localStorage.setItem('sb-full-fixture-auth-token',JSON.stringify(s)),stored);
  await page.goto(url+'/profile');
  await page.waitForSelector('.pg-owner-card', {timeout:12000});
  const report=await page.evaluate(()=>{
@@ -56,13 +59,13 @@ try {
    await page.goto(url+'/');
    await page.waitForSelector('.pg-feed-heading');
    assert.match(await page.$eval('.pg-feed-heading h1',el=>el.textContent),/Photo feed/);
-   const labels=await page.$eval('nav[aria-label="Main navigation"]',el=>el.textContent);
+   const labels=await page.$eval('.pg-studio-dock',el=>el.textContent);
    assert.match(labels,/HomeExplorePostInboxProfile/);
    assert.equal(await page.$eval('.pg-studio-sidebar', el=>getComputedStyle(el).display),'none');
    assert.notEqual(await page.$eval('.pg-studio-dock', el=>getComputedStyle(el).display),'none');
    await page.setViewport({width:980,height:1400,isMobile:true,hasTouch:true});
    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.pg-studio-sidebar')).display==='none'&&getComputedStyle(document.querySelector('.pg-studio-dock')).display!=='none');
-   await page.click('nav[aria-label="Main navigation"] a[href="/explore"]');
+   await page.click('.pg-studio-dock a[href="/explore"]');
    const search = 'input[aria-label="Search Photogram by name, username or hashtag"]';
    await page.waitForSelector(search);
    await page.type(search,'#KotaPhoto');

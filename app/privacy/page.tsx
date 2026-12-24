@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <main className="mx-auto max-w-2xl space-y-6 px-5 py-10 pb-28">
       <PublicPageSchema path="/privacy" title={title} description={description} type="WebPage" />
       <Link href="/" className="text-sky-700 hover:underline">Back to Photogram</Link>
-      <h1 className="text-3xl font-semibold">Photogram Privacy Policy</h1><p className="text-sm text-neutral-600">Updated 22 December 2026</p>
+      <h1 className="text-3xl font-semibold">Photogram Privacy Policy</h1><p className="text-sm text-neutral-600">Updated 24 December 2026</p>
       <p>This policy describes the Photogram photo-sharing service at photogramweb.online. The same policy applies when you install the Photogram web app.</p>
 
       <section className="space-y-2">
@@ -24,8 +24,8 @@ export default function PrivacyPage() {
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">What can other people see?</h2>
         <p>Your profile and media can be visible to other people, depending on the feature and your account settings. World Chat is visible to signed-in members; it is not a private conversation. World Chat messages are designed to expire from the chat after 24 hours. This does not remove direct messages or copies other people have saved.</p>
-        <p>Friend Battles: before an invitation is accepted, only participants can see it. After both players consent, their names and profile photos can be visible to signed-in members. For new Battles, scores are shown after you vote or after voting closes. Battle comments and the usernames attached to them may be visible to other voters. Voting activity may also earn a badge shown on your profile. Contact verification is used for eligibility; email addresses and phone numbers are not shown on the Battle.</p>
-        <p>New direct-message text can be encrypted on your device. Messages in older formats and media attachments are handled differently. Anyone with a working link to an attachment may be able to open it, and clearing device storage can prevent you from reading some encrypted messages. Do not share sensitive files or credentials in messages.</p>
+        <p>Friend Battles: before an invitation is accepted, only participants can see it. After both players consent, their names and profile photos can be visible to signed-in members. For new Battles, scores are shown after you vote or after voting closes. The Battle Leaderboard shows the profile and result of public Battle winners who receive at least 100 valid votes on their own side. Other finished Battles may remain available in Past to authorized members. Battle comments and the usernames attached to them may be visible to other voters. Voting activity may also earn a badge shown on your profile. Contact verification is used for eligibility; email addresses and phone numbers are not shown on the Battle.</p>
+        <p>New direct-message text can be encrypted on your device. New private photo attachments use authenticated storage access tied to the conversation participants; photos are not end-to-end encrypted. Older message formats and attachments may use different protection, including links that can be shared. Clearing device storage can prevent you from reading some encrypted messages. Do not share sensitive files or credentials in messages.</p>
       </section>
 
       <section className="space-y-2">
