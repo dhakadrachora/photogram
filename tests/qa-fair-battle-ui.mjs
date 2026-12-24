@@ -143,9 +143,17 @@ const click = async (page, text) => {
 try {
   const [alice,bob,cara,viewer]=await Promise.all([open(people[0],true),open(people[1]),open(people[2],true),open(people[3])]);
   await alice.goto(new URL('/battle',origin).href);
-  await alice.waitForSelector('#battle-friend');
+  await alice.waitForSelector('#battle-rules summary');
+  await alice.$eval('#battle-rules summary', summary => summary.click());
+  await seen(alice,'One vote per account');
+  await seen(alice,'100-vote margin is not required');
+  await seen(alice,'Pending invites stay private');
+  assert.ok(await alice.evaluate(() => document.documentElement.scrollWidth <= innerWidth),'Battle rules fit mobile viewport');
+  await alice.$eval('#battle-rules summary', summary => summary.click());
+  await alice.waitForFunction(id => [...document.querySelectorAll('#battle-friend option')].some(option=>option.value===id), {}, people[1].id);
   await alice.select('#battle-friend', people[1].id);
-  await alice.click('label:has(input[name=battle-duration][value="60"])');
+  await click(alice,'1 hour');
+  await alice.waitForSelector('button[data-battle-duration="60"][aria-pressed="true"]');
   await alice.click('#battle-public-send-consent');
   await click(alice,'Send public Battle invite');
   await seen(alice,'Waiting for acceptance');
@@ -155,7 +163,8 @@ try {
   await bob.waitForSelector('article input[type=checkbox]');
   await bob.click('article input[type=checkbox]');
   await click(bob,'Accept public Battle');
-  await seen(bob,'Voting open');
+  await bob.waitForSelector('section[aria-label="Fair voting"]');
+  await bob.waitForSelector('time[aria-label^="Time left:"]');
   const [{duration}] = (await db.query("select extract(epoch from (ends_at-now()))::int as duration from photogram_battle_private.battles where id=$1",[id])).rows;
   assert.ok(duration > 3540 && duration <= 3600,'chosen 1-hour round starts at acceptance');
   await cara.goto(battleUrl);
@@ -194,6 +203,19 @@ try {
   await viewer.goto(battleUrl);
   await seen(viewer,'Draw');
   assert.equal(await viewer.$('section[aria-label="Fair voting"] button'),null);
+  assert.equal(await viewer.$eval('article', article => article.innerText.includes('Copy public Battle link')),false);
+  await click(viewer,'Live');
+  await viewer.waitForFunction(id => !document.getElementById('battle-match-'+id),{},id);
+  await click(viewer,'Past');
+  await seen(viewer,'Draw');
+  await viewer.waitForSelector('article');
+  const guest = await open(null,true);
+  await guest.goto(new URL('/battle',origin).href);
+  await guest.waitForSelector('#battle-rules summary');
+  await guest.$eval('#battle-rules summary', summary => summary.click());
+  await seen(guest,'Read all Battle rules');
+  await seen(guest,'Vote before commenting');
+  console.log('PASS mobile rules, guest rules, history/excluded Live view, no ended share link.');
   console.log('PASS protected comments persist after vote; self-side disabled; equal final totals show Draw without vote controls.');
   console.log('PASS integrated mobile/browser → actual local SQL: challenge, one-hour acceptance, hidden totals, vote result bar, vote switch, and selective cross-account visibility.');
 } finally {
