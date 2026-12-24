@@ -2,6 +2,7 @@ import { PublicFaq } from '@/components/layout/PublicFaq';
 import PublicPageSchema from '@/components/layout/PublicPageSchema';
 import { publicPage } from '@/lib/pageMetadata';
 import Link from 'next/link';
+import BattleRules from '@/components/battle/BattleRules';
 
 const title = "Help with Photos, Accounts and Messages";
 const description = "Learn how to post a photo, find saved posts, message friends and recover access to your Photogram account.";
@@ -41,7 +42,8 @@ export default function HelpPage() {
         <p>Open <Link href="/login?mode=forgot" className="text-sky-700 underline">Forgot password</Link> and enter the email on your account. Follow the newest reset link. If it is expired, request a new link and check your spam folder.</p>
         <p>Never forward a password reset link. If you did not request one, ignore it. If you signed up through Google, try Continue with Google using the same account.</p>
       </section>
-      <section id="battles" className="space-y-2 rounded-2xl border border-neutral-200 p-4"><h2 className="font-semibold">How do Friend Battles work?</h2><ol className="list-decimal space-y-2 pl-5"><li>Follow a friend and have them follow you back.</li><li>Open Friend Battles, choose that friend and a duration (1, 6 or 24 hours), then review the public visibility notice before sending an invitation.</li><li>After both players agree, signed-in members can see their names and profile photos. To vote, confirm your email or phone, or wait until your account is at least one hour old. You get one vote on a new Battle, can switch it until time runs out, and can’t vote for your own photo. Totals appear after you vote or the round ends. Equal votes result in a draw.</li><li>Past match information may remain visible after voting ends. Older matches retain their original rules. Report abusive behavior via the safety guide.</li></ol><Link href="/battle" className="font-medium text-sky-700 underline">Open Friend Battles</Link></section>
+      <BattleRules sectionId="battles" initiallyOpen />
+      <Link href="/battle" className="block font-medium text-sky-700 underline">Open Friend Battles</Link>
       <section id="safety" className="space-y-2 rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
         <h2 className="font-semibold">Safety and privacy</h2>
         <p>Never share your password, one-time code, reset link, payment details, or someone else’s private information. If you think your account has been accessed by someone else, change your password in Settings or use password recovery.</p>

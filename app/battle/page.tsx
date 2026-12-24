@@ -4,10 +4,11 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import PublicBattleIntro from '@/components/battle/PublicBattleIntro';
+import BattleRules from '@/components/battle/BattleRules';
 import WorldChat from '@/components/world/WorldChat';
 import BattleComments from '@/components/battle/BattleComments';
 import { BattleCountdown, FairBattleVoting, ShareBattleResult, battleDurationLabel, fairDurations, type FairDuration } from '@/components/battle/FairBattleVoting';
-import { ArrowUpRight, Gift, Globe2, Link2, LockKeyhole, RefreshCw, Swords, Trophy } from 'lucide-react';
+import { ArrowUpRight, Gift, Globe2, Link2, LockKeyhole, RefreshCw, ShieldCheck, Swords, Trophy } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { battleAvatar, battleMatchesFilter, battleResult, battleVotingOpen, mysteryBoxVotes, mysteryBoxWinner, type BattleFilter, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
@@ -55,7 +56,7 @@ function MysteryBoxReward({ match, viewerId }: { match: FriendBattle; viewerId: 
         <span className="min-w-0 flex-1">Mystery Box unlocked <span className="block text-xs font-medium text-violet-800">Tap to view your reward</span></span>
         <span aria-hidden="true" className="text-lg">›</span>
       </summary>
-      <p className="mt-2 text-sm">Congratulations! You earned one Mystery Box by winning this Battle with at least {mysteryBoxVotes} total votes. The Photogram team provides the mystery gift manually.</p>
+      <p className="mt-2 text-sm">Congratulations! You earned one Mystery Box by winning this Battle with at least {mysteryBoxVotes} votes on your own winning side. The Photogram team provides the mystery gift manually.</p>
       <label className="mt-2 block text-xs font-semibold">Battle reward claim link
         <input readOnly value={claimLink} onFocus={e => e.currentTarget.select()} className="mt-1 w-full rounded-lg border border-violet-200 bg-white p-2 text-xs" />
       </label>
@@ -121,6 +122,9 @@ const safeBattleErrors = new Set([
   'A battle or invite is already open with this friend.',
   'You already voted in this battle.',
   'This vote is unavailable.',
+  'You cannot vote for your own side.',
+  'Verify your email or phone, or wait until your account is one hour old.',
+  'Choose a 1 hour, 6 hour, or 24 hour Battle.',
 ]);
 const matchIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -296,12 +300,13 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
             ? await supabase.rpc('photogram_battle_cancel', { p_battle: id })
             : await supabase.rpc('photogram_battle_vote', { p_battle: id, p_player: choice });
       if (reply.error) throw new Error(reply.error.message);
-      if (action === 'invite') { setDraft(''); setSendConsent(false); }
+      if (action === 'invite') { setDraft(''); setSendConsent(false); setFilter('pending'); }
       if (action === 'accept-public') {
         setAcceptConsent(current => ({ ...current, [id]: false }));
         setFilter('active');
         setNow(Date.now());
       }
+      if (action === 'respond' && choice === true) setFilter('active');
       setNotice(action === 'invite' ? 'Invite sent. Your friend can open it from Notifications or the Invites tab.' : action === 'cancel' ? 'Invite withdrawn.' : action === 'vote' ? (match?.my_vote ? 'Vote switched.' : 'Vote recorded.') : action === 'accept-public' ? `Battle is live. Voting is open for ${battleDurationLabel(match?.duration_minutes)}.` : choice ? 'Battle accepted.' : 'Invite declined.');
       if (action !== 'vote') window.dispatchEvent(new Event('photogram-battle-activity'));
 
@@ -336,14 +341,17 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
     <header className="pg-battle-hero flex flex-wrap items-center justify-between gap-3 rounded-3xl p-4 sm:p-5">
       <div className="min-w-0"><h1 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight sm:text-4xl"><Swords size={27} aria-hidden="true" /> Friend Battles</h1><p className="mt-2 text-sm">Challenge friends. Cast your vote. Celebrate the winner.</p></div>
       <nav aria-label="Battle shortcuts" className="flex flex-wrap gap-2">
+        <a href="#battle-rules" className="pg-battle-hero-link"><ShieldCheck size={17} aria-hidden="true" /> Rules</a>
         <a href="#battle-leaderboard" className="pg-battle-hero-link"><Trophy size={17} aria-hidden="true" /> Leaderboard</a>
         <a href="#world-chat" className="pg-battle-hero-link"><Globe2 size={17} aria-hidden="true" /> World Chat</a>
       </nav>
     </header>
     <aside className="pg-battle-reward flex items-center gap-3 rounded-2xl border border-violet-200 bg-violet-50 p-4 text-violet-950" aria-label="Mystery Box reward">
       <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-violet-700 text-white"><Gift size={25} aria-hidden="true" /></span>
-      <div className="min-w-0"><p className="font-bold">Win with {mysteryBoxVotes}+ votes. Unlock a Mystery Box.</p><p className="text-xs text-violet-800">Win an eligible public Battle with 100 or more total votes. Gift delivered by the Photogram team.</p></div>
+      <div className="min-w-0"><p className="font-bold">Win with {mysteryBoxVotes}+ votes. Unlock a Mystery Box.</p><p className="text-xs text-violet-800">Win an eligible public Battle with 100 or more votes on your winning side. Gift delivered by the Photogram team.</p></div>
     </aside>
+
+    <BattleRules />
 
     {incoming.length > 0 && !matchId && <aside className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 bg-neutral-50 p-3" aria-label="Incoming Battle invites">
       <p className="font-semibold text-neutral-950">{incoming.length === 1 ? `@${incoming[0].challenger.username} challenged you to a Battle` : `${incoming.length} friends challenged you to a Battle`}</p>

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import BattleRules from '@/components/battle/BattleRules';
 import { Clock3, Gift, Swords, Trophy } from 'lucide-react';
 
 export default function PublicBattleIntro({returnTo = '/battle'}: {returnTo?: string}) {
@@ -16,6 +17,7 @@ export default function PublicBattleIntro({returnTo = '/battle'}: {returnTo?: st
       <article className="pg-battle-panel rounded-2xl border p-5"><Trophy className="mb-3 text-amber-700" aria-hidden="true" /><h2 className="font-bold text-lg">Battle winners</h2><p className="mt-2 text-sm leading-relaxed text-neutral-700">Once voting closes, the participant with more votes wins. Equal scores are a draw. Members can view results and the leaderboard.</p></article>
       <article className="pg-battle-reward rounded-2xl border border-violet-200 p-5"><Gift className="mb-3 text-violet-700" aria-hidden="true" /><h2 className="font-bold text-lg">Mystery Box</h2><p className="mt-2 text-sm leading-relaxed text-violet-950">Win an eligible public Battle by receiving at least 100 votes on your own side to unlock a Mystery Box. The Photogram team provides the gift manually.</p></article>
     </section>
+    <BattleRules />
     <p className="text-sm text-neutral-600">Live matches, votes and member profiles require sign-in. <Link className="underline" href="/privacy">Privacy policy</Link> · <Link className="underline" href="/terms">Terms</Link></p>
   </main>;
 }
