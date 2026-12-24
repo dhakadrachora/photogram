@@ -6,13 +6,13 @@ import VisitorAnalytics from '@/components/layout/VisitorAnalytics';
 export const metadata: Metadata = {
   metadataBase: new URL('https://photogramweb.online'),
   title: {
-    default: 'Photogram | Photo Sharing App & Instagram Alternative',
+    default: 'Photogram Web Online | Photo Sharing & Photo Battles',
     template: '%s | Photogram',
   },
-  description: 'Explore Photogram, an independent Instagram alternative for sharing photos, following friends and sending messages directly in your browser.',
+  description: 'Open Photogram Web Online, a free Indian photo-sharing app. Post photos, chat with friends and join 1v1 photo battles with live community voting.',
   alternates: { canonical: '/' },
-  openGraph: { title: 'Photogram | Photo Sharing App', description: 'Share photos, follow people, and message friends in your browser.', url: '/', siteName: 'Photogram', type: 'website', images: [{ url: '/app-logo.png', width: 512, height: 512, alt: 'Photogram app icon' }] },
-  twitter: { card: 'summary_large_image', title: 'Photogram | Photo Sharing and Direct Messages', description: 'Share photos, follow people, and message friends in your browser.', images: ['/app-logo.png'] },
+  openGraph: { title: 'Photogram Web Online | Photo Sharing & Photo Battles', description: 'Share photos, challenge friends in 1v1 battles and vote in your browser.', url: '/', siteName: 'Photogram', type: 'website', images: [{ url: '/app-logo.png', width: 512, height: 512, alt: 'Photogram app icon' }] },
+  twitter: { card: 'summary_large_image', title: 'Photogram Web Online | Photo Sharing & Photo Battles', description: 'Share photos, follow people, and message friends in your browser.', images: ['/app-logo.png'] },
   applicationName: 'Photogram',
   authors: [{ name: 'Photogram Team', url: 'https://photogramweb.online' }],
   generator: 'Next.js',
