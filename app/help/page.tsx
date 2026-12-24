@@ -42,6 +42,9 @@ export default function HelpPage() {
         <p>Open <Link href="/login?mode=forgot" className="text-sky-700 underline">Forgot password</Link> and enter the email on your account. Follow the newest reset link. If it is expired, request a new link and check your spam folder.</p>
         <p>Never forward a password reset link. If you did not request one, ignore it. If you signed up through Google, try Continue with Google using the same account.</p>
       </section>
+      <section className="space-y-2"><h2 className="font-semibold">How do I delete my account?</h2>
+        <p>Open Account Privacy in Settings or visit the <Link href="/report#account-deletion" className="text-sky-700 underline">account deletion request page</Link>. You do not need to sign in to email the request. The team must verify ownership before processing it.</p>
+      </section>
       <BattleRules sectionId="battles" initiallyOpen />
       <Link href="/battle" className="block font-medium text-sky-700 underline">Open Friend Battles</Link>
       <section id="safety" className="space-y-2 rounded-2xl border border-neutral-200 bg-neutral-50 p-4">

@@ -294,6 +294,11 @@ export default function SettingsPage() {
                 <p className="text-sm text-neutral-200">Published photos are visible to other Photogram users. Only share media you want them to see.</p>
                 <Link href="/privacy" className="inline-block text-xs font-semibold text-sky-400 hover:underline">Read the privacy policy</Link>
               </div>
+              <section className="space-y-2 rounded-xl border border-neutral-200 bg-white p-4 text-neutral-900">
+                <h4 className="font-semibold">Delete your account</h4>
+                <p className="text-sm text-neutral-600">Request deletion of your account and associated personal data. The team verifies account ownership before processing a request.</p>
+                <Link href="/report#account-deletion" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50"><Trash2 size={16} aria-hidden="true" /> Request account deletion</Link>
+              </section>
               <BackgroundPushControls mode="manage" />
               <section className="space-y-3 rounded-xl border border-neutral-200 bg-white p-4 text-neutral-900">
                 <h4 className="font-semibold">Foreground announcement notifications</h4><p className="text-sm text-neutral-600">Separate from background alerts: optional device alerts while Photogram is open. Manage or revoke browser notification permission in your browser settings.</p>

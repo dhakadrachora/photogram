@@ -5,7 +5,7 @@ import { getGrievanceContact } from '@/lib/grievanceContact';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Report a safety or privacy concern',
-  description: 'How to report a post, profile, or privacy concern on Photogram, including when you cannot sign in.',
+  description: 'How to report a post, profile, or privacy concern or request deletion of your Photogram account, even when you cannot sign in.',
   robots: { index: false, follow: true },
 };
 
@@ -26,6 +26,24 @@ export default function ReportPage() {
           </>
         ) : (
           <p>The public grievance contact is not yet available. If you can sign in, you can still use the in-app reporting options below.</p>
+        )}
+      </section>
+      <section id="account-deletion" aria-labelledby="account-deletion-title" className="scroll-mt-8 space-y-3 rounded-2xl border border-neutral-200 p-4">
+        <h2 id="account-deletion-title" className="text-lg font-semibold">Request account deletion</h2>
+        {contact ? (
+          <>
+            <p>You can request deletion of your Photogram account and associated personal data from this page without signing in.</p>
+            <ol className="list-decimal space-y-2 pl-5">
+              <li>Email the Photogram grievance team from the email address associated with your account. Include your Photogram username.</li>
+              <li>The team will verify that you own the account before acting. Never send passwords, one-time codes or reset links.</li>
+              <li>The team will review your request, explain any data that must be retained and confirm when the deletion process is completed.</li>
+            </ol>
+            <a href={`mailto:${contact.email}?subject=Photogram%20account%20deletion%20request`} className="inline-flex min-h-11 items-center rounded-xl bg-neutral-900 px-4 py-2.5 font-medium text-white hover:bg-neutral-700">Email account deletion request</a>
+            <p className="text-sm text-neutral-700">Sending the email requests deletion; it does not delete your account automatically. Copies already saved by other people may remain outside Photogram.</p>
+            <p lang="hi" className="text-sm">अकाउंट हटवाने के लिए अपने अकाउंट से जुड़े ईमेल से अनुरोध भेजें। पासवर्ड या OTP न भेजें। टीम आपकी पहचान की पुष्टि करने के बाद अनुरोध पर कार्रवाई करेगी।</p>
+          </>
+        ) : (
+          <p role="status">The public support mailbox is not configured yet. Account deletion requests cannot be submitted through this page at present.</p>
         )}
       </section>
       <section aria-labelledby="in-app" className="space-y-2">
