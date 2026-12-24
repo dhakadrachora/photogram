@@ -23,6 +23,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { supabase } from '@/lib/supabase';
 
 type SettingsTab = 'profile' | 'privacy' | 'appearance' | 'security' | 'help';
 
@@ -30,6 +31,19 @@ export default function SettingsPage() {
   const { user, updateProfile, updatePassword, logout } = useAuth();
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
+  const [rewardOwner,setRewardOwner]=useState<string|null>(null);
+  useEffect(()=>{
+    setRewardOwner(null);
+    if(!user?.id)return;
+    const uid=user.id, controller=new AbortController();
+    void(async()=>{
+      try {
+        const {data,error}=await supabase.rpc('photogram_push_can_broadcast').abortSignal(controller.signal);
+        if(!controller.signal.aborted&&!error&&data===true)setRewardOwner(uid);
+      }catch{/* No owner link until the server confirms authorization. */}
+    })();
+    return()=>controller.abort();
+  },[user?.id]);
 
   // Profile Form Fields
   const [fullName, setFullName] = useState(user?.full_name || '');
@@ -177,6 +191,8 @@ export default function SettingsPage() {
             <HelpCircle className="w-4 h-4" />
             <span>Help & About</span>
           </button>
+
+          {user?.id&&rewardOwner===user.id&&<Link href="/settings/rewards" className="flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-sky-700 hover:bg-neutral-100">Manage Battle rewards</Link>}
 
           <div className="pt-6 border-t border-neutral-800 mt-4">
             <button
