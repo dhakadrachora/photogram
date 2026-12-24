@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { battleResult, mysteryBoxWinner } from '../lib/friendBattles.ts';
+import { battleMatchesFilter, battleVotingOpen, battleResult, mysteryBoxWinner } from '../lib/friendBattles.ts';
 const challenger={id:'a',username:'alice',full_name:'Alice',avatar_url:null};
 const opponent={id:'b',username:'bob',full_name:'Bob',avatar_url:null};
 const match={id:'fixture',status:'completed',visibility:'public',challenger,opponent,ends_at:'2026-12-21T00:00:00Z',created_at:'2026-12-20T00:00:00Z',challenger_votes:12,opponent_votes:8,my_vote:null,can_vote:false,viewer_role:'spectator'};
@@ -32,3 +32,28 @@ assert.equal(mysteryBoxWinner({...fair,challenger_votes:99,opponent_votes:0}),nu
 assert.equal(mysteryBoxWinner({...fair,challenger_votes:1,opponent_votes:101}),opponent);
 assert.equal(mysteryBoxWinner({...fair,challenger_votes:101,opponent_votes:100}),challenger);
 console.log('PASS: Mystery Box final public fair results, threshold, both winners, invalid/private/legacy/hidden/unfinished results.');
+
+const before = Date.parse('2026-12-20T23:59:59.999Z');
+const atDeadline = Date.parse(match.ends_at);
+const active = {...match, status:'active', can_vote:true};
+assert.equal(battleVotingOpen(active,before),true);
+assert.equal(battleMatchesFilter(active,'open',before),true);
+assert.equal(battleMatchesFilter(active,'active',before),true);
+assert.equal(battleMatchesFilter(active,'ended',before),false);
+assert.equal(battleVotingOpen(active,atDeadline),false);
+assert.equal(battleMatchesFilter(active,'open',atDeadline),false);
+assert.equal(battleMatchesFilter(active,'active',atDeadline),false);
+assert.equal(battleMatchesFilter(active,'ended',atDeadline),true);
+assert.equal(battleResult(active),null,'deadline alone does not certify the final result');
+assert.equal(battleMatchesFilter(match,'ended',atDeadline),true);
+assert.equal(battleMatchesFilter(match,'open',atDeadline),false);
+assert.equal(battleMatchesFilter(match,'active',atDeadline),false);
+for (const status of ['declined','cancelled','expired']) assert.equal(battleMatchesFilter({...match,status},'ended',atDeadline),true);
+const pending = {...match,status:'pending',ends_at:null};
+assert.equal(battleMatchesFilter(pending,'open',atDeadline),true);
+assert.equal(battleMatchesFilter(pending,'pending',atDeadline),true);
+assert.equal(battleMatchesFilter(pending,'ended',atDeadline),false);
+assert.equal(battleMatchesFilter({...active,ends_at:null},'active',before),false);
+assert.equal(battleMatchesFilter({...active,ends_at:'invalid'},'open',before),false);
+assert.deepEqual(battleResult({...match,challenger_votes:2,opponent_votes:0}),{kind:'winner',winner:challenger,winnerVotes:2,otherVotes:0,margin:2});
+console.log('PASS: exact-deadline removal, separate history, invitation visibility and final 2–0 result.');

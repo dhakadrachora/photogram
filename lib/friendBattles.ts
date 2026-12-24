@@ -38,6 +38,23 @@ export function battleAvatar(value: string | null) {
   return '/avatar-default.svg';
 }
 
+
+export type BattleFilter = 'open' | 'pending' | 'active' | 'ended';
+
+/** Client-side deadline guard; the server remains authoritative for votes and results. */
+export function battleVotingOpen(match: FriendBattle, now: number) {
+  return match.status === 'active' && Date.parse(match.ends_at ?? '') > now;
+}
+
+/** Closed battles leave Open and Live immediately, even before the next RPC refresh. */
+export function battleMatchesFilter(match: FriendBattle, filter: BattleFilter, now: number) {
+  const live = battleVotingOpen(match, now);
+  if (filter === 'open') return match.status === 'pending' || live;
+  if (filter === 'active') return live;
+  if (filter === 'pending') return match.status === 'pending';
+  return match.status !== 'pending' && !live;
+}
+
 /** A result is final only when the server marks the Battle completed. */
 export function battleResult(match: FriendBattle) {
   if (match.status !== 'completed') return null;

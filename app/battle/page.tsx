@@ -10,10 +10,10 @@ import { BattleCountdown, FairBattleVoting, ShareBattleResult, battleDurationLab
 import { ArrowUpRight, Gift, Globe2, Link2, LockKeyhole, RefreshCw, Swords, Trophy } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
-import { battleAvatar, battleResult, mysteryBoxVotes, mysteryBoxWinner, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
+import { battleAvatar, battleMatchesFilter, battleResult, battleVotingOpen, mysteryBoxVotes, mysteryBoxWinner, type BattleFilter, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
 
 const filters = [
-  { value: 'all', label: 'All battles' },
+  { value: 'open', label: 'Open battles' },
   { value: 'pending', label: 'Invites' },
   { value: 'active', label: 'Live' },
   { value: 'ended', label: 'Past' },
@@ -151,7 +151,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
     return () => { ++leaderboardRequest.current; window.clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
   }, [refreshLeaderboard]);
   const [battles, setBattles] = useState<FriendBattle[] | null>(null);
-  const [filter, setFilter] = useState<(typeof filters)[number]['value']>(liveTab ? 'active' : 'all');
+  const [selectedFilter, setFilter] = useState<BattleFilter | null>(liveTab ? 'active' : null);
   const focusScrolled = useRef(false);
   const [focusFound, setFocusFound] = useState<boolean | null>(null);
   const [linkReady, setLinkReady] = useState<FriendBattle | null>(null);
@@ -242,7 +242,9 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
   const candidate = draft ?? preferred;
   const selected = friends.some(friend => friend.id === candidate) ? candidate : '';
   const incoming = battles?.filter(match => match.status === 'pending' && match.viewer_role === 'opponent') ?? [];
-  const visible = battles?.filter(match => filter === 'all' || (filter === 'ended' ? !['pending', 'active'].includes(match.status) : match.status === filter));
+  const focusedMatch = battles?.find(match => match.id === matchId);
+  const filter = selectedFilter ?? (focusedMatch && battleMatchesFilter(focusedMatch, 'ended', now) ? 'ended' : 'open');
+  const visible = battles?.filter(match => battleMatchesFilter(match, filter, now));
 
   async function loadOlder() {
     const before = cursor.current;
@@ -314,6 +316,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
   }
 
   async function copyMatch(match: FriendBattle) {
+    if (!battleVotingOpen(match, Date.now())) return;
     const url = new URL('/battle', window.location.origin);
     url.searchParams.set('match', match.id);
     try {
@@ -326,8 +329,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
     }
   }
 
-  const liveForRail = (battles ?? []).filter(match => match.visibility === 'public' && match.status === 'active'
-    && match.ends_at && Date.parse(match.ends_at) > now).slice(0, 4);
+  const liveForRail = (battles ?? []).filter(match => match.visibility === 'public' && battleVotingOpen(match, now)).slice(0, 4);
 
   return <div className="pg-page-frame pg-with-rail pg-battle-page pb-8 pt-5 md:pt-8">
     <div className="min-w-0 space-y-4">
@@ -390,16 +392,17 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
       </div>
       {matchId && focusFound === false && <p className="mb-2 text-sm text-neutral-600">This match is not available to your account.</p>}
       {visible === undefined ? <p className="text-sm text-neutral-600">{loading ? 'Loading battles…' : 'No battle information available.'}</p>
-        : !visible.length ? <p className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm text-neutral-600">{filter === 'all' ? 'No invites or matches yet.' : moreAvailable ? 'No matches here yet.' : 'No battles in this view.'}</p>
+        : !visible.length ? <p className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm text-neutral-600">{filter === 'open' ? 'No open battles or invites.' : moreAvailable ? 'No matches here yet.' : 'No battles in this view.'}</p>
         : <div className="space-y-3">{visible.map(match => {
-          const scored = match.status === 'active' || match.status === 'completed';
+          const votingOpen = battleVotingOpen(match, now);
+          const scored = votingOpen || match.status === 'completed';
           const status = match.status === 'pending' ? match.viewer_role === 'opponent' ? 'Invite received' : 'Waiting for acceptance'
             : match.status === 'active' ? 'Live now' : match.status === 'completed' ? 'Battle ended' : match.status === 'declined' ? 'Invite declined' : match.status === 'expired' ? 'Invite expired' : 'Battle cancelled';
           const deadline = match.ends_at ? new Date(match.ends_at) : null;
           const publicBattle = match.visibility === 'public';
-          const votingOpen = match.status === 'active' && deadline && deadline.getTime() > now;
-          const publicMatch = publicBattle && scored;
+          const publicMatch = publicBattle && (match.status === 'active' || match.status === 'completed');
           const fair = match.rules_version === 2;
+          const finalResult = match.status === 'completed' && (!fair || match.results_visible === true) && battleResult(match);
           const shareLabel = publicMatch ? 'Public Battle link' : 'Private match link';
           return <article id={`battle-match-${match.id}`} tabIndex={-1} className={`pg-battle-match scroll-mt-24 space-y-3 rounded-3xl border bg-white p-3 text-neutral-900 shadow-sm sm:p-4 ${match.id === matchId ? 'border-neutral-600 ring-2 ring-neutral-100' : 'border-neutral-200'}`} key={match.id}>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -413,7 +416,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
               {fair && match.status === 'pending' && <p className="text-xs font-medium text-neutral-700">{battleDurationLabel(match.duration_minutes)} of voting on acceptance</p>}
               {votingOpen && deadline && <BattleCountdown endsAt={deadline.toISOString()} />}
             </div>
-            {fair && votingOpen ? <FairBattleVoting match={match} userId={userId} busy={busy} onVote={player => void run('vote', match.id, player)} /> : <div className="flex items-center gap-2 sm:gap-3">
+            {finalResult ? <BattleResultCard match={match} viewerId={userId} /> : fair && votingOpen ? <FairBattleVoting match={match} userId={userId} busy={busy} onVote={player => void run('vote', match.id, player)} /> : <div className="flex items-center gap-2 sm:gap-3">
               <Player side="left" person={match.challenger} count={scored && (!fair || (match.status === 'completed' && match.results_visible === true)) ? match.challenger_votes ?? undefined : undefined} />
               <span aria-label="versus" className="shrink-0 rounded-full bg-slate-100 px-2 py-2 text-xs font-black text-slate-700">VS</span>
               <Player side="right" person={match.opponent} count={scored && (!fair || (match.status === 'completed' && match.results_visible === true)) ? match.opponent_votes ?? undefined : undefined} />
@@ -431,20 +434,22 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
             {match.status === 'pending' && match.viewer_role === 'challenger' && <div className="flex justify-center">
               <button className={button} disabled={busy} onClick={() => void run('cancel',match.id)}>Withdraw invite</button>
             </div>}
-            {match.status !== 'pending' && (!publicBattle || publicMatch) && <div className="flex flex-wrap justify-center gap-2">
+            {votingOpen && (!publicBattle || publicMatch) && <div className="flex flex-wrap justify-center gap-2">
               {(!fair || matchId !== match.id) && <Link href={`/battle?match=${encodeURIComponent(match.id)}`} className={`${button} inline-flex items-center`}>{fair && publicMatch ? "Details & comments" : "Match link"}</Link>}
               <button className={`${button} inline-flex items-center gap-1.5`} disabled={busy} type="button" onClick={() => void copyMatch(match)}><Link2 size={15} aria-hidden="true" /> {publicMatch ? 'Copy public Battle link' : 'Copy private link'}</button>
             </div>}
-            {copiedMatch === match.id && <p role="status" className="text-center text-xs font-semibold text-emerald-800">{shareLabel} copied.</p>}
-            {linkReady?.id === match.id && <label className="block text-sm font-medium">{shareLabel}
+            {votingOpen && copiedMatch === match.id && <p role="status" className="text-center text-xs font-semibold text-emerald-800">{shareLabel} copied.</p>}
+            {votingOpen && linkReady?.id === match.id && <label className="block text-sm font-medium">{shareLabel}
               <input readOnly className="mt-1 w-full rounded-lg border border-neutral-200 p-2 text-xs" value={`${window.location.origin}/battle?match=${encodeURIComponent(match.id)}`} onFocus={e => e.currentTarget.select()} />
             </label>}
             {votingOpen && !publicBattle && match.viewer_role !== 'spectator' && <p className="text-center text-xs text-neutral-600">Players can’t vote in private Battles.</p>}
             {!fair && votingOpen && match.can_vote && !match.my_vote && <div className="flex flex-wrap justify-center gap-2">
               {[match.challenger, match.opponent].map(player => <button className={`${primary} max-w-full break-all`} disabled={busy} key={player.id} onClick={() => void run('vote', match.id, player.id)}>Vote for @{player.username}</button>)}
             </div>}
-            {match.my_vote && <p className="text-center text-sm font-semibold text-emerald-800">You voted for @{match.my_vote === match.challenger.id ? match.challenger.username : match.opponent.username}.</p>}
-            {match.status === 'completed' && (!fair || match.results_visible === true) && <BattleResultCard match={match} viewerId={userId} />}
+            {votingOpen && match.my_vote && <p className="text-center text-sm font-semibold text-emerald-800">You voted for @{match.my_vote === match.challenger.id ? match.challenger.username : match.opponent.username}.</p>}
+            {match.status === 'active' && !votingOpen && <p role="status" className="text-center text-sm text-neutral-600">Voting closed. Finalizing result…</p>}
+            {match.status === 'completed' && !finalResult && <p role="status" className="text-center text-sm text-neutral-600">Final result unavailable. Refresh to try again.</p>}
+            {match.status === 'completed' && matchId !== match.id && <Link href={`/battle?match=${encodeURIComponent(match.id)}`} className="block text-center text-sm font-semibold text-neutral-800 underline">View result</Link>}
             {fair && publicMatch && matchId === match.id && <BattleComments battleId={match.id} hasVoted={match.my_vote != null} viewerId={userId} />}
           </article>;
         })}</div>}
