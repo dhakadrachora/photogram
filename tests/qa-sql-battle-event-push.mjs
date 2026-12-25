@@ -41,14 +41,16 @@ try {
   await migrate('_photogram_push_scoped.sql');
   await migrate('_photogram_battle_champ.sql');
   await migrate('_photogram_battle_event_push.sql');
+  await migrate('_photogram_battle_event_health.sql');
   for(const id of [a,b,c,d,e,f,g,h]) await db.query("insert into auth.users(id,created_at) values($1,now()-interval '2 hours')",[id]);
   const endpoint=id=>'https://fcm.googleapis.com/send/'+id;
   await db.query("insert into photogram_push_internal.owner_accounts values($1)",[a]);
   const pref=(id,enabled)=>db.query("select photogram_battle_push_preference($1,$2) as enabled",[endpoint(id),enabled]).then(r=>r.rows[0].enabled);
+  const health=(key='a'.repeat(64))=>db.query('select photogram_battle_event_health($1) as result',[key]).then(r=>r.rows[0].result);
   const actorClaim=(id,secret='a'.repeat(64))=>db.query('select * from photogram_claim_actor_battle_push($1,$2)',[id,secret]).then(r=>r.rows);
   const claim=()=>db.query('select * from photogram_claim_battle_event_push()').then(r=>r.rows);
   const champ=id=>db.query('select photogram_battle_champ($1) as champ',[id]).then(r=>r.rows[0].champ);
-  await identify('', 'anon');await assert.rejects(champ(a),/permission denied/);await assert.rejects(claim(),/permission denied/);
+  await identify('', 'anon');await assert.rejects(health(),/permission denied/);await assert.rejects(champ(a),/permission denied/);await assert.rejects(claim(),/permission denied/);
   for(const id of [a,b,c]){
     await identify(id);
     await db.query('insert into photogram_push_subscriptions(endpoint,user_id,p256dh,auth_key) values($1,$2,$3,$4)',[endpoint(id),id,'a'.repeat(87),'b'.repeat(22)]);
@@ -56,8 +58,9 @@ try {
   }
   await identify(b);await assert.rejects(db.query('select * from photogram_push_internal.battle_events'),/permission denied/);await assert.rejects(db.query('select dispatch_hash from photogram_push_internal.battle_event_installation'),/permission denied/);assert.equal(await pref(a,true),false);assert.equal(await pref(b,true),true);await assert.rejects(claim(),/Not authorized/);
   await identify(a);assert.equal(await pref(a,true),true);
+  assert.deepEqual(await health(),{ready:false,enabled:false});
   await assert.rejects(claim(),/disabled/);
-  await admin();await db.exec("update photogram_push_internal.battle_event_installation set enabled=true,installed_at=now(),dispatch_hash=sha256(convert_to(repeat('a',64),'UTF8'))");
+  await admin();await db.exec("update photogram_push_internal.battle_event_installation set installed_at=now(),dispatch_hash=sha256(convert_to(repeat('a',64),'UTF8'))");await identify(a);assert.deepEqual(await health(),{ready:true,enabled:false});assert.deepEqual(await health('bad'),{ready:false,enabled:false});await admin();await db.exec('update photogram_push_internal.battle_event_installation set enabled=true');await identify(a);assert.deepEqual(await health(),{ready:true,enabled:true});await admin();
   // Permit deterministic fixture timestamps after explicit opt-in. No production rows.
   await db.query("update photogram_push_subscriptions set battle_events_enabled_at=now()-interval '2 hours' where battle_events_enabled");
   const pending=(await db.query("insert into photogram_battle_private.battles(challenger_id,opponent_id,status,visibility,rules_version) values($1,$2,'pending','public',2) returning id",[a,b])).rows[0].id;

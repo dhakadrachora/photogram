@@ -13,6 +13,7 @@ export default function BackgroundPushControls({ mode }: { mode: 'prompt' | 'man
   const [key, setKey] = useState('');
   const [enabled, setEnabled] = useState(false);
   const [eventAvailable,setEventAvailable]=useState(false);
+  const [eventConfigured,setEventConfigured]=useState(false);
   const [eventEnabled,setEventEnabled]=useState(false);
   const [prompted, setPrompted] = useState(true);
   const [noticeId, setNoticeId] = useState<string | undefined>();
@@ -22,7 +23,7 @@ export default function BackgroundPushControls({ mode }: { mode: 'prompt' | 'man
   const [message, setMessage] = useState('');
   useEffect(() => {
     let active = true;
-    setKey(''); setEnabled(false); setEventAvailable(false); setEventEnabled(false); setPrompted(true); setCanSend(false); setConfirm(false); setMessage(''); setNoticeId(undefined);
+    setKey(''); setEnabled(false); setEventAvailable(false); setEventConfigured(false); setEventEnabled(false); setPrompted(true); setCanSend(false); setConfirm(false); setMessage(''); setNoticeId(undefined);
     if (!uid || !('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
     void (async () => {
       try {
@@ -46,6 +47,7 @@ export default function BackgroundPushControls({ mode }: { mode: 'prompt' | 'man
         if (!active) return;
         const allowed = caps.ok && capability.canBroadcast === true;
         setCanSend(allowed);
+        setEventConfigured(caps.ok&&capability.battleEventsConfigured===true&&config.battleEventsEnabled===true);
         if(caps.ok&&capability.battleEventsEnabled===true&&config.battleEventsEnabled===true){
           setEventAvailable(true);
           if(alreadyEnabled&&sub){
@@ -133,6 +135,7 @@ export default function BackgroundPushControls({ mode }: { mode: 'prompt' | 'man
     <p className="text-xs text-neutral-600">Optional updates on this device, even when the installed web app is closed. Disable before signing out on a shared device.</p>
     <button className="mr-3 py-2 font-semibold text-sky-800" type="button" disabled={busy} onClick={()=>void update(enabled?'unsubscribe':'subscribe')}>{enabled?'Disable background alerts':'Enable background alerts'}</button>
     {enabled && key && <button className="py-2 font-semibold text-sky-800" type="button" disabled={busy} onClick={()=>void update('test')}>Test this device</button>}
+    {eventConfigured&&!eventAvailable&&<p role="status" className="text-xs text-neutral-600">Battle event alerts are prepared; delivery is not enabled yet.</p>}
     {eventAvailable&&enabled&&<div className="border-t pt-2"><h3 className="font-semibold">Battle event alerts</h3><p className="text-xs text-neutral-600">Optional reminders for invitations, accepted Battles, voting or comments, and closed results. Activity reminders are limited to avoid spam. Previews contain no names, scores or comment text.</p><button type="button" aria-pressed={eventEnabled} disabled={busy} onClick={()=>void updateBattleEvents()} className="min-h-11 text-sm font-semibold text-sky-800">{eventEnabled?'Disable Battle alerts':'Enable Battle alerts'}</button></div>}
     {eventAvailable&&canSend&&<button type="button" disabled={busy} onClick={()=>void updateBattleEvents(true)} className="min-h-11 block text-sm font-semibold text-sky-800">Deliver queued Battle alerts</button>}
     {canSend && noticeId && <div className="border-t pt-2">

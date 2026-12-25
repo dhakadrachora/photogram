@@ -56,7 +56,14 @@ export async function POST(req: Request) {
       const {data,error} = await db.rpc('photogram_push_can_broadcast');
       return !error && data === true;
     };
-    if (input.action === 'capabilities') return json({ canBroadcast: await checkAdmin(), battleEventsEnabled: battleEventsEnabled() });
+    if (input.action === 'capabilities') {
+      let ready=false,enabled=false;
+      if(battleEventsEnabled()){
+        const {data,error}=await db.rpc('photogram_battle_event_health',{p_secret:eventSecret()});
+        ready=!error&&data?.ready===true;enabled=ready&&data?.enabled===true;
+      }
+      return json({canBroadcast:await checkAdmin(),battleEventsConfigured:ready,battleEventsEnabled:enabled});
+    }
     const endpoint = pushEndpoint(input.endpoint);
     async function deliver(row: Subscription, notice: { id: string; title: string; body: string; kind?: 'battle_event' },cleanupExpired=true) {
       const target = pushEndpoint(row.endpoint);
