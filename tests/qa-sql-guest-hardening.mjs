@@ -1,0 +1,85 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+const {PGlite}=createRequire(resolve(process.env.PHOTOGRAM_QA_DEPS||'./package.json'))('@electric-sql/pglite');
+const db=new PGlite();
+const uid=['00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000003'];
+const posts=['00000000-0000-0000-0000-000000000101','00000000-0000-0000-0000-000000000102'];
+const tables=['profiles','posts','post_media','comments','follows','likes'];
+await db.exec(`
+create role anon; create role authenticated; create role service_role bypassrls;
+create schema auth;
+create function auth.uid() returns uuid language sql stable as
+  'select nullif(current_setting(''request.jwt.claim.sub'',true),'''')::uuid';
+create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb);
+grant usage on schema auth to anon,authenticated;
+grant usage on schema public to anon,authenticated,service_role;
+create table public.profiles(id uuid primary key,username text unique not null,full_name text,email text,avatar_url text,bio text,website text,is_verified boolean default false,public_key text,created_at timestamptz,updated_at timestamptz);
+create table public.posts(id uuid primary key,user_id uuid not null);
+create table public.post_media(post_id uuid,media_url text);
+create table public.comments(post_id uuid,user_id uuid);
+create table public.follows(follower_id uuid,following_id uuid);
+create table public.likes(post_id uuid,user_id uuid);
+create table public.messages(sender_id uuid,receiver_id uuid);
+create table public.notifications(user_id uuid,actor_id uuid);
+create table public.world_messages(user_id uuid);
+grant select on all tables in schema public to anon,authenticated,service_role;
+grant insert,update,delete on all tables in schema public to authenticated,service_role;
+`);
+for(const t of [...tables,'messages','notifications','world_messages'])await db.exec(`alter table public.${t} enable row level security;create policy fixture_select on public.${t} for select using (true);create policy fixture_insert on public.${t} for insert to authenticated with check(true);create policy fixture_update on public.${t} for update to authenticated using(true) with check(true);create policy fixture_delete on public.${t} for delete to authenticated using(true);`);
+await db.exec(fs.readFileSync('supabase/migrations/20261215143000_photogram_moderation.sql','utf8'));
+await db.exec(fs.readFileSync('supabase/migrations/20261215150000_photogram_profile_column_privacy.sql','utf8'));
+await db.query('insert into profiles(id,username,full_name,email) values ($1,$2,$3,$4),($5,$6,$7,$8),($9,$10,$11,$12)',[uid[0],'QA_Example','Synthetic A','secret@test.invalid',uid[1],'qaXexample','Synthetic B','secret2@test.invalid',uid[2],'owneduser','Synthetic C','secret3@test.invalid']);
+await db.query('insert into posts values ($1,$2),($3,$4)',[posts[0],uid[0],posts[1],uid[1]]);
+await db.query('insert into post_media values ($1,$2)',[posts[0],'synthetic-image']);
+await db.query('insert into comments values ($1,$2);',[posts[0],uid[1]]);
+await db.query('insert into follows values ($1,$2)',[uid[0],uid[1]]);
+await db.query('insert into likes values ($1,$2)',[posts[0],uid[1]]);
+// Explicit additional column grant models legacy grant, not merely table grant.
+await db.exec('grant select (media_url) on public.post_media to anon');
+const phase1=fs.readFileSync('supabase/migrations/20261225171500_photogram_username_availability.sql','utf8');
+const phase3=fs.readFileSync('docs/security/photogram-anon-reads-cutover.sql','utf8');
+async function as(role,id=''){await db.exec(`reset role;set request.jwt.claim.sub='${id}';set role ${role}`)}
+async function available(name){let r=await db.query('select public.photogram_username_available($1) as available',[name]);assert.deepEqual(Object.keys(r.rows[0]),['available']);assert.equal(typeof r.rows[0].available,'boolean');return r.rows[0].available;}
+await as('anon');
+assert.equal((await db.query('select username from profiles')).rows.length,3,'legacy raw read exists before phase 1');
+await db.exec('reset role');
+await db.exec(phase1);
+await as('anon');
+assert.equal((await db.query('select username from profiles')).rows.length,3,'additive first phase must not cut off legacy UI');
+assert.equal(await available(' QA_EXAMPLE '),false);
+assert.equal(await available('qa.example'),true);
+assert.equal(await available('qa_example'),false);
+assert.equal(await available('qaXexample'),false);
+for(const n of ['admin',' ROOT ','photogram','official','x','%_','foo-bar','abc\u0001','a'.repeat(31),null])assert.equal(await available(n),false,n);
+assert.equal(await available('new_user'),true);
+await as('authenticated',uid[0]);assert.equal(await available('qa_example'),true,'only actual owner is excluded');assert.equal(await available('owneduser'),false);
+await as('authenticated',uid[1]);assert.equal(await available('qa_example'),false);
+await as('anon');await assert.rejects(db.query('select public.photogram_username_available($1,$2)',['qa_example',uid[0]]));
+// Test abort prevents breaking authenticated users if privileges are inherited only from PUBLIC.
+await db.exec('reset role; revoke select on public.likes from authenticated; grant select on public.likes to public');
+await assert.rejects(db.exec(phase3),/would remove authenticated read/);
+await db.exec('rollback; reset role; revoke select on public.likes from public; grant select on public.likes to authenticated');
+await db.exec(phase3);
+await as('anon');
+for(const t of tables){await assert.rejects(db.query(`select * from public.${t}`),/permission denied/);}
+for(const [t,c] of [['profiles','username'],['post_media','media_url'],['posts','id']])await assert.rejects(db.query(`select ${c} from public.${t}`),/permission denied/);
+assert.equal(await available('new_user'),true);assert.equal(await available('qa_example'),false);
+await as('authenticated',uid[0]);
+assert.equal((await db.query('select username from profiles')).rows.length,3);
+await assert.rejects(db.query('select email from profiles'));
+for(const t of tables.slice(1))assert.ok((await db.query(`select count(*)::int as n from public.${t}`)).rows[0].n>0,t);
+await db.query('insert into comments values ($1,$2)',[posts[1],uid[0]]);
+await db.query('insert into likes values ($1,$2)',[posts[1],uid[0]]);
+await db.query('insert into follows values ($1,$2)',[uid[0],uid[2]]);
+await db.query('update profiles set bio=$1 where id=$2',['Synthetic changed',uid[0]]);
+await assert.rejects(db.query('update profiles set is_verified=true where id=$1',[uid[0]]));
+await db.query('insert into user_blocks(blocked_id,blocked_username) values ($1,$2)',[uid[1],'qaXexample']);
+assert.equal((await db.query('select count(*)::int as n from posts')).rows[0].n,1,'existing block policy retained');
+await db.exec('reset role; grant select (username) on public.profiles to anon');
+await as('anon');assert.deepEqual((await db.query('select username from profiles')).rows,[],'restrictive anon policy survives accidentally restored grant');
+await db.exec('reset role; revoke select(username) on public.profiles from anon');
+await as('service_role');assert.equal((await db.query('select count(*)::int as n from posts')).rows[0].n,2);
+await db.close();
+console.log('PASS staged guest privacy: 6 table+column SELECT denied; boolean normalized username RPC; no caller exclusion; fail-safe rollback; block/like/comment/follow/profile update preserved; admin/service read preserved.');

@@ -4,7 +4,6 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { Profile } from '@/lib/types';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { safeProfileWebsite } from '@/lib/safeProfileWebsite';
-import { exactUsernameFilter } from '@/lib/username';
 
 const RESERVED_USERNAMES = [
   'admin',
@@ -250,10 +249,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => { active = false; };
   }, [user?.id]);
 
-  // 1. Real-time Unique Username Checker (Supabase public.profiles)
+  // 1. Real-time username check: boolean-only RPC, including signed-out signup.
   const checkUsernameAvailability = useCallback(async (
     rawUsername: string,
-    excludeUserId?: string
+    _excludeUserId?: string // Backward-compatible UI signature; only server auth.uid() is trusted.
   ): Promise<{ available: boolean; reason?: string }> => {
     const clean = rawUsername.trim().toLowerCase();
     if (!clean) {
@@ -275,20 +274,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      let query = supabase
-        .from('profiles')
-        .select('id, username')
-        .filter('username', ...exactUsernameFilter(clean));
-
-      if (excludeUserId) {
-        query = query.neq('id', excludeUserId);
-      }
-
-      const { data, error } = await query.limit(1).maybeSingle();
-      if (error) {
+      const { data, error } = await supabase.rpc('photogram_username_available', { p_username: clean });
+      if (error || typeof data !== 'boolean') {
         return { available: false, reason: 'Could not verify username availability right now.' };
       }
-      if (data?.username) {
+      if (!data) {
         return { available: false, reason: `Username @${clean} is already taken. Please try another.` };
       }
     } catch {
@@ -519,7 +509,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (updated.username !== undefined) {
       const cleanNewUser = updated.username.toLowerCase().trim();
       if (!cleanNewUser || cleanNewUser !== user.username.toLowerCase()) {
-        const check = await checkUsernameAvailability(cleanNewUser, user.id);
+        const check = await checkUsernameAvailability(cleanNewUser);
         if (!check.available) {
           return { success: false, error: check.reason || `Username @${cleanNewUser} is already taken.` };
         }
