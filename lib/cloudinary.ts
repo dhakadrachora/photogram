@@ -1,5 +1,7 @@
 import { MAX_PHOTO_BYTES, checkUploadPermission, isPhotoFileType, UploadCategory } from '@/lib/uploadPermissions';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { compressImageToWebP, FEED_MAX_PHOTO_DIMENSION, FEED_TARGET_PHOTO_BYTES } from '@/lib/photoCompression';
+export { compressImageToWebP } from '@/lib/photoCompression';
 
 export interface CloudinaryUploadResult {
   secure_url: string;
@@ -27,98 +29,8 @@ export const isCloudinaryAvailable = Boolean(
 // Safety Limits
 export const FREE_TIER_LIMITS = {
   MAX_IMAGE_BYTES: MAX_PHOTO_BYTES,
-  TARGET_COMPRESSED_IMAGE_BYTES: 110 * 1024, // 110 KB max for Supabase storage fallback
+  TARGET_COMPRESSED_IMAGE_BYTES: FEED_TARGET_PHOTO_BYTES, // 110 KB max for Supabase storage fallback
 };
-
-/**
- * Compresses an image file client-side to WebP format under targetMaxBytes (110 KB)
- * using an HTML5 Canvas without losing visual clarity.
- */
-export async function compressImageToWebP(
-  file: File,
-  maxDimension = 1280,
-  targetMaxBytes = 110 * 1024
-): Promise<{ blob: Blob; width: number; height: number }> {
-  // If not in browser environment or if already small WebP, return as is
-  if (typeof window === 'undefined') {
-    return { blob: file, width: 1080, height: 1080 };
-  }
-
-  return new Promise((resolve, reject) => {
-    const img = new window.Image();
-    const objectUrl = URL.createObjectURL(file);
-
-    img.onload = () => {
-      URL.revokeObjectURL(objectUrl);
-      let { width, height } = img;
-
-      // Downscale if exceeds maxDimension
-      if (width > maxDimension || height > maxDimension) {
-        if (width > height) {
-          height = Math.round((height * maxDimension) / width);
-          width = maxDimension;
-        } else {
-          width = Math.round((width * maxDimension) / height);
-          height = maxDimension;
-        }
-      }
-
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-
-      if (!ctx || width < 1 || height < 1) {
-        reject(new Error('This photo could not be decoded. Choose a different photo.'));
-        return;
-      }
-
-      ctx.drawImage(img, 0, 0, width, height);
-
-      // Iteratively optimize WebP quality until under 110KB
-      let quality = 0.82;
-      const attemptCompression = () => {
-        canvas.toBlob(
-          (blob) => {
-            if (!blob || blob.type !== 'image/webp') {
-              reject(new Error('This browser could not encode the photo as WebP.'));
-              return;
-            }
-            if (blob.size > targetMaxBytes && quality <= 0.42 && Math.max(width,height) > 160) {
-              width = Math.max(1, Math.floor(width * 0.75));
-              height = Math.max(1, Math.floor(height * 0.75));
-              canvas.width = width;
-              canvas.height = height;
-              ctx.drawImage(img, 0, 0, width, height);
-              quality = 0.72;
-              attemptCompression();
-            } else if (blob.size <= targetMaxBytes) {
-              resolve({ blob, width, height });
-            } else {
-              if (quality <= 0.42) {
-                reject(new Error('Unable to optimize this image. Try another photo.'));
-                return;
-              }
-              quality -= 0.12;
-              attemptCompression();
-            }
-          },
-          'image/webp',
-          quality
-        );
-      };
-
-      attemptCompression();
-    };
-
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error('This photo could not be decoded. Choose a supported image.'));
-    };
-
-    img.src = objectUrl;
-  });
-}
 
 /**
  * Validates file against upload permissions
@@ -189,7 +101,7 @@ export async function uploadToCloudinary(
   // STRATEGY 1: Real Cloudinary Upload (if keys exist in .env.local)
   // ==============================================================
   const avatar = category === 'allow_profile_photos';
-  const compressed = await compressImageToWebP(file, avatar ? 448 : 1280, avatar ? 42 * 1024 : FREE_TIER_LIMITS.TARGET_COMPRESSED_IMAGE_BYTES);
+  const compressed = await compressImageToWebP(file, avatar ? 448 : FEED_MAX_PHOTO_DIMENSION, avatar ? 42 * 1024 : FREE_TIER_LIMITS.TARGET_COMPRESSED_IMAGE_BYTES);
   if (compressed.blob.size > MAX_PHOTO_BYTES) throw new Error('Photo exceeds 2 MB.');
   if (isCloudinaryAvailable && CLOUD_NAME && UPLOAD_PRESET) {
     try {
@@ -328,13 +240,13 @@ export async function uploadToCloudinary(
         secure_url: dataUrl,
         public_id: `offline_${Date.now()}`,
         resource_type: 'image',
-        format: file.type.split('/')[1],
-        width: 1080,
-        height: 1080,
-        bytes: file.size,
+        format: 'webp',
+        width: compressed.width,
+        height: compressed.height,
+        bytes: compressed.blob.size,
       });
     };
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(compressed.blob);
   });
 }
 

@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { Bell, Globe2, Swords } from 'lucide-react';
+import { Bell, Globe2, MessagesSquare } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { friendBattlesEnabled } from '@/lib/friendBattles';
 import PhotogramMark from './PhotogramMark';
@@ -13,7 +13,7 @@ export function MobileTopNav({ unread, onOpenNotifications }: { unread: number; 
       <span className="min-w-0 truncate text-[20px] font-bold tracking-tight">Photogram</span>
     </Link>
     <div className="flex shrink-0 items-center gap-1">
-      {friendBattlesEnabled && <Link href="/battle" aria-label="Friend Battles" aria-current={pathname === '/battle' ? 'page' : undefined} className="pg-studio-icon pg-top-battle"><Swords size={20}/><span>Battle</span></Link>}
+      {friendBattlesEnabled && <Link href="/direct" aria-label="Inbox" aria-current={pathname.startsWith('/direct') ? 'page' : undefined} className="pg-studio-icon"><MessagesSquare size={20}/></Link>}
       <Link href="/world" aria-label="World Chat" aria-current={pathname === '/world' ? 'page' : undefined} className="pg-studio-icon"><Globe2 size={20}/></Link>
       <button type="button" onClick={onOpenNotifications} aria-label={unread ? 'Notifications, '+unread+' unread' : 'Notifications'} className="pg-studio-icon relative">
         <Bell size={21}/>{unread > 0 && <span className="absolute -right-0.5 -top-0.5 rounded-full bg-rose-600 px-1.5 text-[10px] text-white">{unread > 99 ? '99+' : unread}</span>}

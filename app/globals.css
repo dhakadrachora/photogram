@@ -531,3 +531,10 @@ html[data-pg-app-launch="1"] .pg-home-pending .pg-returning-loader,
 .pg-battle-side { box-shadow:inset 0 1px 0 #ffffffb0; }
 .pg-battle-versus { position:relative; }
 .pg-battle-versus::after { content:'VS'; position:absolute; left:50%; top:clamp(44px,10vw,90px); transform:translate(-50%,-50%); width:34px; height:34px; display:grid; place-items:center; border:2px solid white; background:#27314c; color:white; border-radius:50%; font-size:11px; font-weight:800; pointer-events:none; }
+
+/* Mobile feed media reaches the viewport edge; the content inside cards remains padded. */
+@media (max-width: 767px), (orientation: portrait) and (max-device-width: 600px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
+  .pg-studio-feed .pg-post { width:calc(100% + 24px); margin-inline:-12px; border-inline:0; border-radius:0; }
+}
+
+@media(max-width:767px){.pg-battle-sticky-actions{position:sticky;bottom:calc(var(--pg-bottom) + 5px);z-index:10;box-shadow:0 -3px 14px #17171718;}}

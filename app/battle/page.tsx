@@ -196,6 +196,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [pendingVote,setPendingVote]=useState<{matchId:string;player:string}|null>(null);
   const [moreAvailable, setMoreAvailable] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [pageError, setPageError] = useState('');
@@ -313,6 +314,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
       (match.rules_version === 2 ? choice === userId || choice === match.my_vote : !!match.my_vote))) return;
     working.current = true;
     setBusy(true);
+    if(action==='vote'&&typeof choice==='string')setPendingVote({matchId:id,player:choice});
     setError('');
     setNotice('');
     try {
@@ -343,6 +345,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
     } finally {
       working.current = false;
       setBusy(false);
+      setPendingVote(null);
     }
   }
 
@@ -450,7 +453,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
               {fair && match.status === 'pending' && <p className="text-xs font-medium text-neutral-700">{battleDurationLabel(match.duration_minutes)} of voting on acceptance</p>}
               {votingOpen && deadline && <BattleCountdown endsAt={deadline.toISOString()} />}
             </div>
-            {finalResult ? <BattleResultCard match={match} viewerId={userId} /> : fair && votingOpen ? <FairBattleVoting match={match} userId={userId} busy={busy} onVote={player => void run('vote', match.id, player)} /> : <div className="flex items-center gap-2 sm:gap-3">
+            {finalResult ? <BattleResultCard match={match} viewerId={userId} /> : fair && votingOpen ? <FairBattleVoting match={match} userId={userId} busy={busy} pendingPlayer={pendingVote?.matchId===match.id?pendingVote.player:undefined} onVote={player => void run('vote', match.id, player)} /> : <div className="flex items-center gap-2 sm:gap-3">
               <Player side="left" person={match.challenger} count={scored && (!fair || (match.status === 'completed' && match.results_visible === true)) ? match.challenger_votes ?? undefined : undefined} />
               <span aria-label="versus" className="shrink-0 rounded-full bg-slate-100 px-2 py-2 text-xs font-black text-slate-700">VS</span>
               <Player side="right" person={match.opponent} count={scored && (!fair || (match.status === 'completed' && match.results_visible === true)) ? match.opponent_votes ?? undefined : undefined} />

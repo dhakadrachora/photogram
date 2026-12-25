@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 import { Post, Comment, Profile } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { FEED_PAGE_SIZE, feedCursorFilter, splitFeedPage, appendFeedPosts, withReaction, type FeedCursor, type ReactionKind } from '@/lib/feedPaging';
 
 type FollowTarget = Pick<Profile, 'id' | 'username'>;
 
@@ -46,14 +47,17 @@ const PostsContext = createContext<PostsContextType>({
 export function PostsProvider({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
   const viewerId = user?.id;
-  const pendingReactions = useRef(new Set<string>());
+  const pendingReactions = useRef(new Map<string,{viewer:string;postId:string;kind:ReactionKind;desired:boolean}>());
+  const viewerRef=useRef(viewerId);
+  const pageCount=useRef(1);
+  const pageCursor=useRef<FeedCursor | undefined>(undefined);
   const fetchVersion = useRef(0);
   const activeFetch = useRef<AbortController | null>(null);
   const lastFeedFetch = useRef(0);
   const [posts, setPosts] = useState<Post[]>([]);
   const [isLoadingPosts, setIsLoadingPosts] = useState<boolean>(true);
   const [postsError, setPostsError] = useState(false);
-  const [postLimit, setPostLimit] = useState<number>(12);
+  const [postsOwner,setPostsOwner]=useState<string|undefined>(undefined);
   const [hasMorePosts, setHasMorePosts] = useState<boolean>(false);
   const [following, setFollowing] = useState<Record<string, boolean>>({});
   const followsInProgress = useRef(new Set<string>());
@@ -109,17 +113,10 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Fetch real posts from Supabase PostgreSQL tables
-  const fetchPostsFromSupabase = useCallback(async () => {
-    if (!isSupabaseConfigured()) return;
-    const version = ++fetchVersion.current;
-    activeFetch.current?.abort();
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
-    activeFetch.current = controller;
-    lastFeedFetch.current = Date.now();
-    try {
-      const { data, error } = await supabase
+  // Each REST query reads at most eight eligible photos plus one pagination sentinel.
+  // The same original RLS-protected select is used for latest, older and refresh.
+  const readFeedPage = useCallback(async (cursor: FeedCursor|undefined, signal: AbortSignal) => {
+      let query = supabase
         .from('posts')
         .select(`
           id,
@@ -161,15 +158,14 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
         .eq('post_media.media_type', 'image')
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
-        .limit(postLimit + 1)
-        .abortSignal(controller.signal);
+        .limit(FEED_PAGE_SIZE + 1);
+      if (cursor) query=query.or(feedCursorFilter(cursor));
+      const {data,error}=await query.abortSignal(signal);
+
 
       if (error || !data) throw error || new Error('Feed unavailable');
-      if (version === fetchVersion.current) {
-        const hasMore = data.length > postLimit;
-        setHasMorePosts(hasMore);
-        const sliced = hasMore ? data.slice(0, postLimit) : data;
-        const formattedPosts: Post[] = sliced.filter((item) => item.post_media?.some((media) => media.media_type === 'image')).map((item: any) => {
+      const page=splitFeedPage(data);
+        const formattedPosts: Post[] = page.items.filter((item) => item.post_media?.some((media) => media.media_type === 'image')).map((item: any) => {
           const mediaList = item.post_media.filter((media: { media_type: string }) => media.media_type === 'image').sort(
             (a: any, b: any) => a.display_order - b.display_order
           );
@@ -210,21 +206,46 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
             created_at: item.created_at,
           };
         });
+      return {...page,posts:formattedPosts};
+  },[viewerId]);
 
-        setPosts(formattedPosts);
-        setPostsError(false);
-      }
-    } catch (e) {
-      if (version === fetchVersion.current) setPostsError(true);
-      if (!controller.signal.aborted) console.warn('Could not fetch Supabase posts:', e);
-    } finally {
-      clearTimeout(timeout);
-      if (version === fetchVersion.current) {
-        activeFetch.current = null;
-        setIsLoadingPosts(false);
-      }
+  const applyPending = useCallback((rows:Post[],viewer:string) => rows.map(post=>{
+    let result=post;
+    for(const kind of ['like','save'] as const){
+      const pending=pendingReactions.current.get(kind+':'+post.id);
+      if(pending?.viewer===viewer)result=withReaction(result,kind,pending.desired);
     }
-  }, [viewerId, postLimit]);
+    return result;
+  }),[]);
+
+  const fetchPostsFromSupabase = useCallback(async () => {
+    if (!isSupabaseConfigured() || !viewerId) return;
+    const version=++fetchVersion.current;
+    activeFetch.current?.abort();
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),15000);
+    activeFetch.current=controller;
+    lastFeedFetch.current=Date.now();
+    try{
+      let rows:Post[]=[], cursor:FeedCursor|undefined, more=false;
+      const requested=pageCount.current;
+      for(let n=0;n<requested;n++){
+        const page=await readFeedPage(cursor,controller.signal);
+        if(version!==fetchVersion.current || viewerRef.current!==viewerId)return;
+        rows=appendFeedPosts(rows,page.posts);cursor=page.cursor;more=page.hasMore;
+        if(!more||!cursor)break;
+      }
+      if(version!==fetchVersion.current||viewerRef.current!==viewerId)return;
+      pageCursor.current=cursor;setHasMorePosts(more);
+      setPosts(applyPending(rows,viewerId));setPostsOwner(viewerId);setPostsError(false);
+    }catch(e){
+      if(version===fetchVersion.current&&viewerRef.current===viewerId)setPostsError(true);
+      if(!controller.signal.aborted)console.warn('Could not fetch Supabase posts:',e);
+    }finally{
+      clearTimeout(timeout);
+      if(version===fetchVersion.current){activeFetch.current=null;setIsLoadingPosts(false);}
+    }
+  },[viewerId,readFeedPage,applyPending]);
 
   useEffect(() => {
     if (!isSupabaseConfigured()) {
@@ -237,7 +258,9 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isSupabaseConfigured() || isLoading) return;
-    if (!viewerId) { setPosts([]); setPostsError(false); setIsLoadingPosts(false); return; }
+    if(viewerRef.current!==viewerId){viewerRef.current=viewerId;pendingReactions.current.clear();pageCount.current=1;pageCursor.current=undefined;setPosts([]);setPostsOwner(undefined);setHasMorePosts(false);setPostsError(false);}
+    if (!viewerId) { setPosts([]); setPostsOwner(undefined);setPostsError(false); setIsLoadingPosts(false); return; }
+    setIsLoadingPosts(true);
     void fetchPostsFromSupabase();
     let timer: number | undefined;
     const schedule = () => {
@@ -284,42 +307,35 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   }, [posts]);
 
-  const toggleReaction = async (postId: string, kind: 'like' | 'save') => {
-    const target = posts.find((post) => post.id === postId);
-    if (!user || !target) return false;
-
-    const key = `${kind}:${postId}`;
-    if (pendingReactions.current.has(key)) return true;
-    pendingReactions.current.add(key);
-
-    const field = kind === 'like' ? 'has_liked' : 'has_saved';
-    const enabled = !target[field];
-    const table = kind === 'like' ? 'likes' : 'saved_posts';
-    try {
-      if (isSupabaseConfigured()) {
-        const match = { post_id: postId, user_id: user.id };
-        const { error } = enabled
-          ? await supabase.from(table).upsert(match, { onConflict: 'post_id,user_id', ignoreDuplicates: true })
+  const toggleReaction = async (postId: string, kind: ReactionKind) => {
+    const target=posts.find(post=>post.id===postId);
+    if(!user||!target||(isSupabaseConfigured()&&postsOwner!==user.id))return false;
+    const owner=user.id,key=kind+':'+postId;
+    if(pendingReactions.current.has(key))return true;
+    const previous=Boolean(kind==='like'?target.has_liked:target.has_saved),desired=!previous;
+    pendingReactions.current.set(key,{viewer:owner,postId,kind,desired});
+    setPosts(current=>current.map(post=>post.id===postId?withReaction(post,kind,desired):post));
+    let accepted=false;
+    try{
+      if(isSupabaseConfigured()){
+        const table=kind==='like'?'likes':'saved_posts';
+        const match={post_id:postId,user_id:owner};
+        const {error}=desired
+          ? await supabase.from(table).upsert(match,{onConflict:'post_id,user_id',ignoreDuplicates:true})
           : await supabase.from(table).delete().match(match);
-        if (error) return false;
-        setPosts(current => current.map(post => post.id !== postId || post[field] === enabled ? post : {
-          ...post, [field]: enabled,
-          likes_count: kind === 'like' ? Math.max(0,post.likes_count + (enabled ? 1 : -1)) : post.likes_count
-        }));
-      } else {
-        setPosts((current) => current.map((post) => post.id === postId ? {
-          ...post,
-          [field]: enabled,
-          likes_count: kind === 'like'
-            ? Math.max(0, post.likes_count + (enabled ? 1 : -1))
-            : post.likes_count,
-        } : post));
+        if(error)return false;
       }
-      return true;
-    } catch {
-      return false;
-    } finally {
-      pendingReactions.current.delete(key);
+      accepted=true;return true;
+    }catch{return false;}
+    finally{
+      const matching=pendingReactions.current.get(key);
+      if(matching?.viewer===owner&&matching.desired===desired)pendingReactions.current.delete(key);
+      if(viewerRef.current===owner){
+        if(!accepted)setPosts(current=>current.map(post=>post.id===postId?withReaction(post,kind,previous):post));
+        // Reconcile both successful and uncertain requests with authoritative rows.
+        // Replaces any pre-mutation fetch; no fabricated counts survive a failure.
+        if(isSupabaseConfigured())void fetchPostsFromSupabase();
+      }
     }
   };
 
@@ -424,21 +440,40 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
     return true;
   };
 
-  const savedPosts = posts.filter((p) => p.has_saved);
-
-  const loadMorePosts = useCallback(() => {
-    setIsLoadingPosts(true);
-    setPostLimit((prev) => prev + 20);
-  }, []);
+  // A restored or changed account must never receive another viewer's in-memory rows.
+  const visiblePosts=isSupabaseConfigured()&&postsOwner!==viewerId?[]:posts;
+  const savedPosts=visiblePosts.filter(p=>p.has_saved);
+  const loadMorePosts=useCallback(()=>{
+    if(!isSupabaseConfigured()||!viewerId||!hasMorePosts||!pageCursor.current||activeFetch.current)return;
+    const cursor=pageCursor.current,version=++fetchVersion.current;
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+    activeFetch.current=controller;setIsLoadingPosts(true);
+    void (async()=>{
+      try{
+        const page=await readFeedPage(cursor,controller.signal);
+        if(version!==fetchVersion.current||viewerRef.current!==viewerId)return;
+        pageCount.current++;
+        if(page.cursor)pageCursor.current=page.cursor;
+        setHasMorePosts(page.hasMore);
+        setPosts(current=>appendFeedPosts(current,applyPending(page.posts,viewerId)));
+        setPostsError(false);
+      }catch{
+        if(version===fetchVersion.current&&viewerRef.current===viewerId)setPostsError(true);
+      }finally{
+        clearTimeout(timeout);
+        if(version===fetchVersion.current){activeFetch.current=null;setIsLoadingPosts(false);}
+      }
+    })();
+  },[viewerId,hasMorePosts,readFeedPage,applyPending]);
 
   return (
     <PostsContext.Provider
       value={{
-        posts,
+        posts:visiblePosts,
         savedPosts,
-        isLoadingPosts,
+        isLoadingPosts:isLoadingPosts||(isSupabaseConfigured()&&Boolean(viewerId)&&postsOwner!==viewerId&&!postsError),
         postsError,
-        hasMorePosts,
+        hasMorePosts:postsOwner===viewerId&&hasMorePosts,
         loadMorePosts,
         isFollowing,
         toggleFollow,
