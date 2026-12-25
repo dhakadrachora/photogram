@@ -4,5 +4,13 @@
       "path": "/api/cron/daily-news",
       "schedule": "0 2 * * *"
     }
-  ]
+  ],
+  "schedules": {
+    "battle-result-alerts": {
+      "path": "/api/cron/battle-results",
+      "schedule": "0 * * * *",
+      "requestMethod": "POST",
+      "timezone": "UTC"
+    }
+  }
 }
