@@ -1,4 +1,5 @@
 'use client';
+import { dispatchBattleEvent } from '@/lib/battleEventDispatch';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -67,6 +68,7 @@ function CommentsThread({ battleId }: { battleId: string }) {
       else {
         setBody('');
         setMessage('Comment posted.');
+        void dispatchBattleEvent(battleId);
         refresh();
       }
     } catch {

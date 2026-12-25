@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { dispatchBattleEvent } from '@/lib/battleEventDispatch';
 import { weeklyBattles } from '@/lib/weeklyActivity';
 import { useSearchParams } from 'next/navigation';
 import PublicBattleIntro from '@/components/battle/PublicBattleIntro';
@@ -329,6 +330,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
             ? await supabase.rpc('photogram_battle_cancel', { p_battle: id })
             : await supabase.rpc('photogram_battle_vote', { p_battle: id, p_player: choice });
       if (reply.error) throw new Error(reply.error.message);
+      if(action==='invite'||action==='accept-public'||action==='vote'&&!match?.my_vote||action==='respond'&&choice===true) void dispatchBattleEvent(action==='invite'?reply.data:id);
       if (action === 'invite') { setDraft(''); setSendConsent(false); setFilter('pending'); }
       if (action === 'accept-public') {
         setAcceptConsent(current => ({ ...current, [id]: false }));
