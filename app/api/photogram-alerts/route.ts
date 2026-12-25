@@ -22,7 +22,9 @@ function config() {
   return { project, anon, vapidDetails: { publicKey, privateKey, subject } };
 }
 
-export function GET() { return json({ publicKey: config()?.vapidDetails.publicKey ?? null }); }
+const eventSecret=()=>process.env.PHOTOGRAM_BATTLE_EVENT_DISPATCH_SECRET;
+const battleEventsEnabled=()=>process.env.PHOTOGRAM_BATTLE_EVENT_PUSH_ENABLED==='true'&&/^[a-f0-9]{64}$/.test(eventSecret()||'');
+export function GET() { return json({ publicKey: config()?.vapidDetails.publicKey ?? null, battleEventsEnabled: Boolean(config()&&battleEventsEnabled()) }); }
 
 export async function POST(req: Request) {
   const token = /^Bearer ([^\s]{1,4096})$/.exec(req.headers.get('authorization') || '')?.[1];
@@ -54,19 +56,61 @@ export async function POST(req: Request) {
       const {data,error} = await db.rpc('photogram_push_can_broadcast');
       return !error && data === true;
     };
-    if (input.action === 'capabilities') return json({ canBroadcast: await checkAdmin() });
+    if (input.action === 'capabilities') {
+      let ready=false,enabled=false;
+      if(battleEventsEnabled()){
+        const {data,error}=await db.rpc('photogram_battle_event_health',{p_secret:eventSecret()});
+        ready=!error&&data?.ready===true;enabled=ready&&data?.enabled===true;
+      }
+      return json({canBroadcast:await checkAdmin(),battleEventsConfigured:ready,battleEventsEnabled:enabled});
+    }
     const endpoint = pushEndpoint(input.endpoint);
-    async function deliver(row: Subscription, notice: { id: string; title: string; body: string }) {
+    async function deliver(row: Subscription, notice: { id: string; title: string; body: string; kind?: 'battle_event' },cleanupExpired=true) {
       const target = pushEndpoint(row.endpoint);
       if (!target) return false;
       try {
-        await webpush.sendNotification({endpoint:target, keys:{p256dh:row.p256dh,auth:row.auth_key}},JSON.stringify({id:notice.id,title:notice.title.slice(0,80),body:notice.body.slice(0,300)}),{vapidDetails:cfg!.vapidDetails,TTL:3600,timeout:4000});
+        await webpush.sendNotification({endpoint:target, keys:{p256dh:row.p256dh,auth:row.auth_key}},JSON.stringify({id:notice.id,title:notice.title.slice(0,80),body:notice.body.slice(0,300),...(notice.kind==='battle_event'?{kind:'battle_event'}:{})}),{vapidDetails:cfg!.vapidDetails,TTL:3600,timeout:4000});
         return true;
       } catch (e) {
         const code = (e as {statusCode?:number} | null)?.statusCode;
-        if (code === 404 || code === 410) await db.from(table).delete().eq('endpoint',target).eq('user_id',row.user_id).eq('auth_key',row.auth_key);
+        if (cleanupExpired && (code === 404 || code === 410)) await db.from(table).delete().eq('endpoint',target).eq('user_id',row.user_id).eq('auth_key',row.auth_key);
         return false;
       }
+    }
+
+    if (input.action === 'battle-event-preference') {
+      if (!battleEventsEnabled()) return fail('Battle event alerts are not enabled.',503);
+      if (!endpoint || (input.enabled!==undefined&&typeof input.enabled!=='boolean')) return fail('Invalid preference.',400);
+      const {data,error}=await db.rpc('photogram_battle_push_preference',{p_endpoint:endpoint,p_enabled:input.enabled??null});
+      if (error || typeof data!=='boolean') return fail('Battle event alerts unavailable.',503);
+      return json({enabled:data});
+    }
+    const eventMessages:Readonly<Record<string,string>>={invite:'You have a new Battle invitation. Open Photogram to review.',accepted:'A Battle invitation was accepted. Open Photogram for details.',vote:'There is voting activity in a Battle. Open Photogram for details.',comment:'There is comment activity in a Battle. Open Photogram for details.',result:'A Battle has closed. Open Photogram to see your result.'};
+    async function deliverEvents(data:unknown[],cleanupExpired:boolean){
+      let accepted=0;
+      for(let i=0;i<data.length;i+=5) accepted+=(await Promise.all(data.slice(i,i+5).map((item:unknown)=>{
+        const row=item as Subscription&{event_id:string;kind:string};
+        if(!row||!Object.hasOwn(eventMessages,row.kind)||typeof row.event_id!=='string'||!/^[a-z0-9-]{1,100}$/.test(row.event_id))return false;
+        return deliver(row,{id:row.event_id,title:'Photogram Battle update',body:eventMessages[row.kind],kind:'battle_event'},cleanupExpired);
+      }))).filter(Boolean).length;
+      return accepted;
+    }
+    if(input.action==='dispatch-my-battle-event'){
+      if(!battleEventsEnabled())return fail('Battle event alerts are not enabled.',503);
+      if(typeof input.battleId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.battleId))return fail('Invalid Battle.',400);
+      const {data,error}=await db.rpc('photogram_claim_actor_battle_push',{p_battle:input.battleId,p_secret:eventSecret()});
+      if(error||!Array.isArray(data)||data.length>25)return fail('Event delivery unavailable.',503);
+      await deliverEvents(data,false);
+      // Do not reveal recipient opt-in, endpoint counts or delivery decisions.
+      return json({ok:true});
+    }
+    if (input.action === 'dispatch-battle-events') {
+      if (!battleEventsEnabled()) return fail('Battle event alerts are not enabled.',503);
+      if (!await checkAdmin()) return fail('Not authorized.',403);
+      const {data,error}=await db.rpc('photogram_claim_battle_event_push');
+      if (error || !Array.isArray(data) || data.length>25) return fail('Event delivery could not start.',503);
+      const accepted=await deliverEvents(data,true);
+      return json({accepted,failed:data.length-accepted});
     }
     if (input.action === 'subscribe') {
       if (!endpoint || !pushKey(input.p256dh,87) || !pushKey(input.auth,22) || Buffer.from(input.p256dh,'base64url')[0] !== 4) return fail('Unrecognized subscription.',400);

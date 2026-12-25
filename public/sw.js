@@ -118,14 +118,15 @@ self.addEventListener('push', (event) => {
   const title = typeof item.title === 'string' && item.title.trim() ? item.title.slice(0, 80) : 'Photogram announcement';
   const body = typeof item.body === 'string' ? item.body.slice(0, 300) : 'Open Photogram to see official updates.';
   const id = typeof item.id === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(item.id) ? item.id : 'generic';
+  const battleEvent=item.kind==='battle_event';
   event.waitUntil(self.registration.showNotification(title, {
     body, icon: '/icon-192.png', badge: '/icon-192.png',
-    tag: 'pg-announcement-' + id, data: { url: '/announcements' },
+    tag: (battleEvent?'pg-battle-event-':'pg-announcement-') + id, data: { url: battleEvent?'/battle':'/announcements' },
   }));
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = new URL('/announcements', self.location.origin).href;
+  const target = new URL(event.notification.data?.url==='/battle'?'/battle':'/announcements', self.location.origin).href;
   event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(tabs => {
     const tab = tabs.find(client=>client.url===target && typeof client.focus==='function');
     return tab ? tab.focus() : self.clients.openWindow?.(target);
