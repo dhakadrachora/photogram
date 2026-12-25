@@ -5,7 +5,8 @@ import { isDiscoverableProfile } from '@/lib/discovery';
 import { suggestedProfiles } from '@/lib/suggestedProfiles';
 import { usePeopleSearch } from '@/hooks/usePeopleSearch';
 
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { Suspense, useState, useRef, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { Conversation, Message } from '@/lib/types';
@@ -39,11 +40,21 @@ interface DirectContact {
   is_verified?: boolean;
 }
 
-export default function DirectPage() {
+function DirectInbox() {
   const { user } = useAuth();
+  const viewerId = user?.id;
+  const params = useSearchParams();
+  const targetUserId = params.get('user');
+  const targetUsername = params.get('username');
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
-  const [messageText, setMessageText] = useState('');
+  const targetRequest = useRef(0);
+  const selectConversation = (id: string | null) => {
+    ++targetRequest.current;
+    setActiveConvId(id);
+  };
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const messageText = activeConvId ? drafts[activeConvId] ?? '' : '';
   const [searchQuery, setSearchQuery] = useState('');
   const [messagesHistory, setMessagesHistory] = useState<Record<string, Message[]>>({});
   const [isNewMessageModalOpen, setIsNewMessageModalOpen] = useState(false);
@@ -100,66 +111,40 @@ export default function DirectPage() {
     return () => controller.abort();
   }, [user?.id, user?.username, isNewMessageModalOpen]);
 
-  // Direct Message Navigation: Auto-select/create conversation from URL (?user=... or ?username=...)
+  // Re-resolve deep links even when navigation changes only the query string.
+  // Hide the old conversation while loading so a stale recipient cannot receive
+  // a message intended for the newly requested person.
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const targetUserId = params.get('user');
-    let targetUsername = params.get('username');
-
-    if (!user?.id || !isSupabaseConfigured() || (!targetUsername && !targetUserId)) return;
-    let cancelled = false;
-
+    const requestId = ++targetRequest.current;
+    setActiveConvId(null);
+    if (!viewerId || !isSupabaseConfigured() || (!targetUsername && !targetUserId)) return;
+    const controller = new AbortController();
     const setupConversation = async () => {
-      let resolvedUser = {
-        id: targetUserId || '',
-        username: targetUsername || '',
-        full_name: targetUsername || 'User',
-        avatar_url: '',
-        is_verified: false,
-        bio: '',
-      };
-
-      if (isSupabaseConfigured()) {
-        try {
-          let query = supabase.from('profiles').select('id, username, full_name, avatar_url, is_verified, bio');
-          if (targetUsername) {
-            query = query.filter('username', ...exactUsernameFilter(targetUsername));
-          } else if (targetUserId) {
-            query = query.eq('id', targetUserId);
-          }
-          const { data } = await query.maybeSingle();
-          if (cancelled || !data || data.id === user.id || (targetUserId && targetUserId !== data.id)) return;
-          if (data) {
-            resolvedUser = {
-              id: data.id,
-              username: data.username,
-              full_name: data.full_name || data.username,
-              avatar_url: data.avatar_url || '',
-              is_verified: !!data.is_verified,
-              bio: data.bio || '',
-            };
-            targetUsername = data.username;
-          }
-        } catch { return; }
-      }
-
-      const id = 'conv_' + resolvedUser.id;
-      setConversations(prev => prev.some(c=>c.id===id) ? prev : [{
-        id, user: {...resolvedUser, posts_count:0, followers_count:0, following_count:0}, unread_count:0
-      }, ...prev]);
-      setActiveConvId(id);
+      try {
+        let query = supabase.from('profiles').select('id, username, full_name, avatar_url, is_verified, bio');
+        if (targetUsername) query = query.filter('username', ...exactUsernameFilter(targetUsername));
+        else if (targetUserId) query = query.eq('id', targetUserId);
+        const { data, error } = await query.abortSignal(controller.signal).maybeSingle();
+        if (controller.signal.aborted || requestId !== targetRequest.current || error || !data || data.id === viewerId || (targetUserId && targetUserId !== data.id)) return;
+        const id = 'conv_' + data.id;
+        const resolvedUser = {
+          id: data.id, username: data.username, full_name: data.full_name || data.username,
+          avatar_url: data.avatar_url || '', is_verified: !!data.is_verified, bio: data.bio || '',
+          posts_count: 0, followers_count: 0, following_count: 0,
+        };
+        setConversations(prev => prev.some(c => c.id === id) ? prev : [{ id, user: resolvedUser, unread_count: 0 }, ...prev]);
+        setActiveConvId(id);
+      } catch { /* Invalid or unavailable recipient must not reuse the previous chat. */ }
     };
-
     void setupConversation();
-    return () => {cancelled = true;};
-  }, [user?.id]);
+    return () => controller.abort();
+  }, [viewerId, targetUserId, targetUsername]);
 
   // Load real conversations and messages history for the current user
   useEffect(() => {
-    if (!user) return;
+    if (!viewerId) return;
     try {
-      const userKey = user.id || user.username;
+      const userKey = viewerId;
       setConversations([]);
       setActiveConvId(null);
       setMessagesHistory({});
@@ -174,7 +159,7 @@ export default function DirectPage() {
       setActiveConvId(null);
       setMessagesHistory({});
     }
-  }, [user?.id]);
+  }, [viewerId]);
 
   // Live Supabase Realtime Messaging Listener (Zero-Knowledge DMs)
   useEffect(() => {
@@ -380,7 +365,7 @@ export default function DirectPage() {
   const handleStartConversation = (targetUser: DirectContact) => {
     const existing = conversations.find((c) => c.user.username === targetUser.username);
     if (existing) {
-      setActiveConvId(existing.id);
+      selectConversation(existing.id);
       setIsNewMessageModalOpen(false);
       return;
     }
@@ -404,17 +389,20 @@ export default function DirectPage() {
 
     const updatedConvs = [newConversation, ...conversations];
     setConversations(updatedConvs);
-    setActiveConvId(newConvId);
+    selectConversation(newConvId);
     setIsNewMessageModalOpen(false);
   };
 
   const sendingMessage = useRef(false);
-  const [messageError, setMessageError] = useState('');
+  const [messageErrors, setMessageErrors] = useState<Record<string, string>>({});
+  const messageError = activeConvId ? messageErrors[activeConvId] ?? '' : '';
 
   const handleSendMessage = async (textToSend?: string, photo?: File) => {
     const text = (textToSend ?? messageText).trim();
     const receiverId = activeConv?.user.id;
     if ((!text && !photo) || !activeConvId) return;
+    const conversationId = activeConvId;
+    const setMessageError = (value: string) => setMessageErrors(previous => ({...previous, [conversationId]: value}));
     if (sendingMessage.current) {
       if (photo) setMessageError('Wait for the previous message before sending a photo.');
       return;
@@ -441,15 +429,15 @@ export default function DirectPage() {
       };
       setMessagesHistory((previous) => ({
         ...previous,
-        [activeConvId]: [...(previous[activeConvId] || []), newMessage],
+        [conversationId]: [...(previous[conversationId] || []), newMessage],
       }));
       setConversations((previous) => previous.map((conversation) =>
-        conversation.id === activeConvId
+        conversation.id === conversationId
           ? { ...conversation, last_message: newMessage, unread_count: 0 }
           : conversation
       ));
       if (textToSend === undefined) {
-        setMessageText((current) => current.trim() === text ? '' : current);
+        setDrafts(previous => previous[conversationId]?.trim() === text ? {...previous, [conversationId]: ''} : previous);
       }
     } catch (error) {
       setMessageError(error instanceof Error ? error.message : 'Message could not be sent. Please try again.');
@@ -546,7 +534,7 @@ export default function DirectPage() {
             <div
               key={c.id}
               className="flex flex-col items-center shrink-0 cursor-pointer"
-              onClick={() => setActiveConvId(c.id)}
+              onClick={() => selectConversation(c.id)}
             >
               <div className="w-12 h-12 rounded-full overflow-hidden border border-neutral-700">
                 <Image
@@ -588,7 +576,7 @@ export default function DirectPage() {
               return (
                 <div
                   key={conv.id}
-                  onClick={() => setActiveConvId(conv.id)}
+                  onClick={() => selectConversation(conv.id)}
                   className={`flex items-center gap-3 p-3.5 cursor-pointer transition-colors ${
                     isSelected ? 'bg-neutral-800/60' : 'hover:bg-neutral-900'
                   }`}
@@ -656,7 +644,7 @@ export default function DirectPage() {
             <div className="p-3.5 border-b border-neutral-800 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <button
-                  onClick={() => setActiveConvId(null)}
+                  onClick={() => selectConversation(null)}
                   aria-label="Back to conversations" className="pg-thread-back md:hidden p-1 text-neutral-400 hover:text-white"
                 >
                   <ArrowLeft className="w-5 h-5" />
@@ -750,7 +738,7 @@ export default function DirectPage() {
                   type="text"
                   placeholder="Message..."
                   value={messageText}
-                  onChange={(e) => setMessageText(e.target.value)}
+                  onChange={(e) => { const value = e.target.value; if (activeConvId) setDrafts(previous => ({...previous, [activeConvId]: value})); }}
                   onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
                   className="min-w-0 flex-1 bg-transparent text-base text-white outline-none"
                 />
@@ -979,4 +967,15 @@ export default function DirectPage() {
     </div>
     </div>
   );
+}
+
+// Remount the private inbox when signing in as a different account. No drafts,
+// errors or conversation data can remain in the next account's UI.
+function DirectRoute() {
+  const { user } = useAuth();
+  return <DirectInbox key={user?.id || 'anonymous'} />;
+}
+
+export default function DirectPage() {
+  return <Suspense fallback={<div className="pg-page-frame p-6" role="status">Opening messages…</div>}><DirectRoute /></Suspense>;
 }

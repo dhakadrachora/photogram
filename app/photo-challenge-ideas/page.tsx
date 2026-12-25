@@ -38,7 +38,7 @@ export default function PhotoChallengeIdeasPage() {
         <li>Ask friends to judge the photos honestly. Eligible signed-in accounts get one vote; participants cannot vote for their own side. Votes can change before the deadline.</li>
         <li>When the round ends, the higher valid vote total wins. Equal totals are a draw. Check Past to see the result.</li>
       </ol>
-      <p>Keep the rules fair: don't buy votes, use fake accounts or pressure people to vote. Check the <Link href="/help#battles" className="font-semibold underline">full Battle rules</Link> and <Link href="/privacy" className="underline">privacy policy</Link> before playing.</p>
+      <p>Keep the rules fair: don&apos;t buy votes, use fake accounts or pressure people to vote. Check the <Link href="/help#battles" className="font-semibold underline">full Battle rules</Link> and <Link href="/privacy" className="underline">privacy policy</Link> before playing.</p>
     </section>
     <section lang="hi" className="space-y-3 rounded-2xl border border-neutral-200 p-5">
       <h2 className="text-xl font-bold text-neutral-900">दोस्तों के साथ फोटो चैलेंज कैसे करें?</h2>

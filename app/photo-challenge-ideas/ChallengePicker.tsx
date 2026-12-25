@@ -35,7 +35,7 @@ export default function ChallengePicker() {
     <textarea aria-label="Challenge invitation" readOnly value={invitation} onFocus={e=>e.currentTarget.select()} rows={8} className="w-full rounded-xl border border-neutral-300 bg-white p-3 text-sm text-neutral-800" />
     <div className="flex flex-wrap gap-2">
       <button type="button" onClick={copy} className="rounded-xl border border-neutral-400 bg-white px-4 py-3 font-semibold text-neutral-900">Copy invitation</button>
-      <a href={'https://wa.me/?text='+encodeURIComponent(invitation)} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-emerald-700 px-4 py-3 font-semibold text-white">Share on WhatsApp</a>
+      <a href={'https://wa.me/?text='+encodeURIComponent(invitation)} target="_blank" rel="noopener noreferrer" className="pg-challenge-share rounded-xl bg-emerald-700 px-4 py-3 font-semibold text-white">Share on WhatsApp</a>
     </div>
     <p role="status" className="text-sm text-neutral-700">{notice}</p>
   </section>;

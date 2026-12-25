@@ -21,6 +21,7 @@ const errors=[];
 async function open(auth,width=390,height=844) {
   const context=await browser.createBrowserContext();
   const p=await context.newPage();
+  await p.setBypassServiceWorker(true);
   await p.setViewport({width,height,isMobile:width<768,hasTouch:width<768});
   p.on('pageerror',e=>errors.push(e.message));
   await p.setRequestInterception(true);

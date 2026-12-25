@@ -16,7 +16,7 @@ export function challengeInvitation(index: number, duration: '1' | '6' | '24') {
     'Theme: ' + theme.name,
     theme.prompt,
     'Judge: ' + theme.criterion,
-    'Round: ' + duration + ' hours after we both accept.',
+    'Round: ' + duration + (duration === '1' ? ' hour' : ' hours') + ' after we both accept.',
     'Use a photo you own and agree to share. Join Photogram in your browser and follow me back so we can start a Battle:',
     'https://photogramweb.online/battle',
   ].join('\n');
