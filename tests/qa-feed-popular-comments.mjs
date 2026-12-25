@@ -94,14 +94,23 @@ try{
   await button.evaluate(e=>e.scrollIntoView({block:'center',inline:'center'}));
   await page.waitForFunction(sel=>{const e=document.querySelector(sel);const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return hit===e||e.contains(hit);},{timeout:10000},action);
   await button.click();
-  await page.waitForFunction(s=>document.activeElement===document.querySelector(s+' input[aria-label="Add a comment"]'),{timeout:10000},sel);
+  await page.waitForFunction(s=>document.activeElement===document.querySelector(s+' dialog[open] input[aria-label="Add a comment"]'),{timeout:10000},sel);
   const aria=await page.$eval(action,e=>({expanded:e.getAttribute('aria-expanded'),panel:e.getAttribute('aria-controls')}));
   assert.equal(aria.expanded,'true');
-  assert.ok(await page.evaluate(id=>!document.getElementById(id)?.hidden,aria.panel));
+  assert.ok(await page.evaluate(id=>document.getElementById(id)?.open,aria.panel));
   return aria.panel;
  }
  const firstPanel=await focusComment(selectors[0]);assert.ok(await page.$eval(selectors[0],e=>e.innerText.includes('No comments yet')));
+ const firstInput=await page.waitForSelector(selectors[0]+' dialog[open] input');
+ await firstInput.type('Hello @fix');
+ await page.waitForSelector(selectors[0]+' dialog[open] button::-p-text(@fixturepeer)');
+ await page.locator(selectors[0]+' dialog[open] button::-p-text(@fixturepeer)').click();
+ assert.equal(await firstInput.evaluate(e=>e.value),'Hello @fixturepeer ');
+ await page.locator('dialog[open] button[aria-label="Close comments"]').click();
+ assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Comment on post');
  const secondPanel=await focusComment(selectors[1]);assert.notEqual(firstPanel,secondPanel);
+ assert.equal(await page.$eval(selectors[1]+' dialog[open] input',e=>e.value),'');
+ await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
  await page.locator('button[aria-pressed="false"]::-p-text(Popular)').click();
  const expected=[photos[2].id,photos[3].id,photos[0].id];
  await page.waitForFunction(expected=>Array.from(document.querySelectorAll('.pg-studio-feed article'),e=>e.id).join()===expected.join(),{timeout:15000},expected);
@@ -109,6 +118,7 @@ try{
  assert.ok(await page.$eval('body',e=>e.innerText.includes('including older photos')));
  await page.goto(new URL('/explore',origin).href,{waitUntil:'domcontentloaded'});
  await page.waitForSelector('.pg-explore-grid button');
+ await page.locator('summary::-p-text(Discover people & hashtags)').click();await page.waitForSelector('h3::-p-text(Weekly top creators)');assert.ok(await page.$eval('body',e=>e.innerText.includes('@fixturepeer · 1 like')));
  await page.locator('button::-p-text(Popular)').click();
  await page.waitForFunction(()=>Array.from(document.querySelectorAll('.pg-explore-grid button'),e=>e.getAttribute('aria-label')).join()===['Open post: Local QA photo 5','Open post: Local QA photo 6','Open post: Local QA photo 3'].join());
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);

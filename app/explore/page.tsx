@@ -7,6 +7,8 @@ import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { discoverHashtags, discoverCreators, captionHasTag } from '@/lib/communityDiscovery';
 import { MorePhotos } from '@/components/MorePhotos';
+import { weeklyCreators } from '@/lib/weeklyActivity';
+import { useAuth } from '@/context/AuthContext';
 import { usePosts } from '@/context/PostsContext';
 import { popularPosts } from '@/lib/popularPosts';
 import { Search, Heart, MessageCircle, Copy, X, ChevronDown } from 'lucide-react';
@@ -34,6 +36,7 @@ export default function ExplorePage() {
 }
 
 function ExploreContent() {
+  const { user } = useAuth();
   const { isLoadingPosts, hasMorePosts, posts, postsError } = usePosts();
   const params = useSearchParams();
   const urlQuery = params.get('q') || '';
@@ -52,6 +55,7 @@ function ExploreContent() {
     setActiveTag('For you');
   }, [urlQuery]);
   const hashtags = useMemo(() => discoverHashtags(posts), [posts]);
+  const weekly = useMemo(()=>weeklyCreators(posts),[posts]);
   const creators = useMemo(() => discoverCreators(posts), [posts]);
 
   // 100% Real Community Posts - Zero Mock Photos
@@ -114,6 +118,7 @@ function ExploreContent() {
         <div><h2 className="font-semibold">Community discovery</h2><p className="text-xs text-neutral-600">From loaded photos published in the last 7 days, not site-wide rankings.</p></div>
         <div><h3 className="text-sm font-semibold">Active hashtags</h3>{hashtags.length ? <div className="mt-2 flex flex-wrap gap-2">{hashtags.map(tag => <button key={tag.tag} type="button" onClick={() => {setActiveTag('For you');setExactTag(true);setSearchQuery('#' + tag.tag);}} className="rounded-full bg-sky-50 px-3 py-2 text-xs text-sky-800">#{tag.tag} · {tag.posts} {tag.posts === 1 ? 'post' : 'posts'}</button>)}</div> : <p className="text-xs text-neutral-600">No recent hashtags in the loaded photos yet.</p>}</div>
         {creators.length > 0 && <div><h3 className="text-sm font-semibold">Recently active creators</h3><div className="mt-2 flex flex-wrap gap-2">{creators.map(creator => <Link key={creator.id} href={'/profile/' + encodeURIComponent(creator.username)} className="rounded-lg border border-neutral-200 px-3 py-2 text-xs text-sky-800">@{creator.username} · {creator.posts} {creator.posts === 1 ? 'photo post' : 'photo posts'}</Link>)}</div></div>}
+        {user && <div><h3 className="text-sm font-semibold">Weekly top creators</h3><p className="text-xs text-neutral-600">Total likes on photos posted in the last 7 days, from loaded photos only. Not site-wide standings or likes received this week.</p>{weekly.length?<ol className="mt-2 space-y-1">{weekly.map(c=><li key={c.id}><Link href={'/profile/'+encodeURIComponent(c.username)} className="block rounded-lg border border-neutral-200 p-2 text-xs text-sky-800">@{c.username} · {c.likes} {c.likes===1?'like':'likes'}</Link></li>)}</ol>:<p className="text-xs text-neutral-600">No liked recent photos in the loaded feed.</p>}</div>}
       </section></div>}</details>}
       {searchQuery.trim() && !exactTag && <p role="status" className="text-xs text-neutral-400 mb-2">{pending?'Searching people…':failed?'Search unavailable. Try again.':!matchedCreators.length?'No matching people.':''}</p>}
       {/* Filter Chips Horizontal Bar */}

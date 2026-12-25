@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { weeklyBattles } from '@/lib/weeklyActivity';
 import { useSearchParams } from 'next/navigation';
 import PublicBattleIntro from '@/components/battle/PublicBattleIntro';
 import BattleRules from '@/components/battle/BattleRules';
@@ -363,6 +364,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
     }
   }
 
+  const weekly = weeklyBattles(battles ?? [], now);
   const liveForRail = (battles ?? []).filter(match => match.visibility === 'public' && battleVotingOpen(match, now)).slice(0, 4);
 
   return <div className="pg-page-frame pg-with-rail pg-battle-page pb-8 pt-5 md:pt-8">
@@ -492,6 +494,11 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
         })}</div>}
       {moreAvailable && <button type="button" className={`${button} mt-3 w-full bg-white`} disabled={loading || busy || loadingMore} onClick={() => void loadOlder()}>{loadingMore ? 'Loading older battles…' : 'Load more battles'}</button>}
       {pageError && <p role="alert" className="mt-2 text-sm text-red-800">{pageError}</p>}
+    </section>
+    <section aria-labelledby="weekly-battles" className="pg-battle-panel space-y-3 rounded-2xl border border-neutral-200 bg-white p-4">
+      <h2 id="weekly-battles" className="text-lg font-bold text-neutral-900">Weekly top Battles</h2>
+      <p className="text-xs text-neutral-600">Completed public-to-members Battles from the last 7 days, ranked by total votes among loaded results only. Separate from reward eligibility and the Battle Leaderboard.</p>
+      {battles === null ? <p role="status" className="text-sm text-neutral-600">Loading weekly Battles…</p> : weekly.length ? <ol className="space-y-2">{weekly.map(({match,votes})=><li key={match.id}><Link href={'/battle?match='+encodeURIComponent(match.id)} className="block rounded-xl border border-neutral-200 p-3 text-sm font-semibold break-all">@{match.challenger.username} vs @{match.opponent.username} · {votes} {votes===1?'vote':'votes'}</Link></li>)}</ol> : <p className="text-sm text-neutral-600">No eligible completed Battles in the loaded results this week.</p>}
     </section>
     <section aria-labelledby="battle-leaderboard" className="pg-battle-panel space-y-3 rounded-2xl border border-neutral-200 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
