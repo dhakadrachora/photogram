@@ -1,9 +1,19 @@
 import type { Post } from '@/lib/types';
-// A transparent ranking of recent loaded posts, not a global trending claim.
-export function recentPopularPosts(posts: Post[], now = Date.now()): Post[] {
-  const score = (p: Post) => Math.max(0, Number(p.likes_count) || 0) + 2 * Math.max(0, Number(p.comments_count) || 0);
-  return posts.filter(p => {
-    const age = now - Date.parse(p.created_at);
-    return age >= 0 && age <= 7 * 86400000 && score(p) > 0;
-  }).sort((a,b) => score(b) - score(a) || Date.parse(b.created_at) - Date.parse(a.created_at));
+
+// Rank only photos already returned by the viewer's normal RLS-protected feed.
+// Never treat a date window, a fabricated counter, or a private media source as popularity.
+export function popularPosts(posts: Post[]): Post[] {
+  const count = (value: number) => Number.isSafeInteger(value) && value > 0 ? value : 0;
+  const time = (post: Post) => {
+    const parsed = Date.parse(post.created_at);
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  return posts.filter(post =>
+    post.media.some(media => media.media_type === 'image' && Boolean(media.media_url)) &&
+    (count(post.likes_count) > 0 || count(post.comments_count) > 0)
+  ).sort((a, b) =>
+    count(b.likes_count) - count(a.likes_count) ||
+    time(b) - time(a) ||
+    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  );
 }

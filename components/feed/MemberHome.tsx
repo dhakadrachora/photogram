@@ -4,7 +4,7 @@ import { InstallApp } from '@/components/AppUpdates';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Bookmark, ImageIcon, Camera, ChevronDown, TrendingUp, Swords, ArrowUpRight } from 'lucide-react';
-import { recentPopularPosts } from '@/lib/popularPosts';
+import { popularPosts } from '@/lib/popularPosts';
 import { friendBattlesEnabled } from '@/lib/friendBattles';
 import { usePosts } from '@/context/PostsContext';
 import { PostCard } from '@/components/feed/PostCard';
@@ -16,7 +16,7 @@ import { FeatureErrorBoundary } from '@/components/common/FeatureErrorBoundary';
 export default function MemberHome() {
   const { posts, savedPosts, isLoadingPosts, hasMorePosts, loadMorePosts, isFollowing, postsError, refreshPosts } = usePosts();
   const [feed, setFeed] = useState<'latest' | 'following' | 'popular' | 'saved'>('latest');
-  const popular = useMemo(() => recentPopularPosts(posts), [posts]);
+  const popular = useMemo(() => popularPosts(posts), [posts]);
   const isSaved = feed === 'saved';
   const visiblePosts = isSaved ? savedPosts : feed === 'following' ? posts.filter((post) => isFollowing(post.user)) : feed === 'popular' ? popular : posts;
 
@@ -89,7 +89,7 @@ export default function MemberHome() {
         </div>
 
         {feed === 'latest' && <FeatureErrorBoundary name="Live Battles"><LiveBattlesFeed /></FeatureErrorBoundary>}
-        {feed === 'popular' && <p className="mb-3 flex items-center gap-2 px-3 text-xs text-neutral-600"><TrendingUp className="size-4 text-sky-700" /> Recent photos with likes or comments, ranked among loaded posts from the last 7 days.</p>}
+        {feed === 'popular' && <p className="mb-3 flex items-center gap-2 px-3 text-xs text-neutral-600"><TrendingUp className="size-4 text-sky-700" /> Photos with real likes or comments, ranked among loaded posts by likes and recency, including older photos.</p>}
         {sharedId && !postsError && !isLoadingPosts && !hasMorePosts && !posts.some(post => post.id === sharedId) && (
           <p role="status" className="mb-4 text-neutral-400">This shared photo is unavailable.</p>
         )}
@@ -101,21 +101,21 @@ export default function MemberHome() {
             ) : visiblePosts.length > 0 ? (
               <>
                 {visiblePosts.map((post, index) => (
-                  <PostCard key={post.id} post={post} priority={index === 0} />
+                  <PostCard key={post.id} post={post} priority={index < 2} />
                 ))}
               </>
             ) : postsError ? null : (
               <div className="rounded-2xl border border-neutral-200 bg-neutral-50 px-5 py-10 text-center">
                 <EmptyIcon className="mx-auto mb-4 size-7 text-neutral-700" aria-hidden="true" />
                 <h2 className="font-medium text-neutral-900">
-                  {isSaved ? 'No saved photos in these posts' : feed === 'following' ? 'No matching photos yet' : feed === 'popular' ? 'No popular photos yet' : 'No posts in your feed yet'}
+                  {isSaved ? 'No saved photos in these posts' : feed === 'following' ? 'No matching photos yet' : feed === 'popular' ? 'No popular photos in these posts yet' : 'No posts in your feed yet'}
                 </h2>
                 <p className="mx-auto mt-2 max-w-xs text-sm text-neutral-400">
                   {isSaved
                     ? 'Tap the bookmark on a post to find it here later.'
                     : feed === 'following'
                     ? 'Follow creators to see their posts here.'
-                    : feed === 'popular' ? 'Photos with real activity will appear here as the community grows.' : 'Share your first photo using the Post button.'}
+                    : feed === 'popular' ? hasMorePosts ? 'Check older posts to find more photos with real activity.' : 'Photos with real likes or comments will appear here as the community grows.' : 'Share your first photo using the Post button.'}
                 </p>
               </div>
             )}

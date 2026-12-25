@@ -11,6 +11,8 @@ interface PostActionsProps {
   onToggleLike: () => void;
   onToggleSave: () => void;
   onOpenComments: () => void;
+  commentsPanelId: string;
+  commentsOpen: boolean;
   onShare: () => void;
   onShareWhatsApp?: () => void;
 }
@@ -22,6 +24,8 @@ export function PostActions({
   onToggleLike,
   onToggleSave,
   onOpenComments,
+  commentsPanelId,
+  commentsOpen,
   onShare,
   onShareWhatsApp,
 }: PostActionsProps) {
@@ -46,11 +50,14 @@ export function PostActions({
           </button>
 
           <button
+            type="button"
             onClick={onOpenComments}
+            aria-controls={commentsPanelId}
+            aria-expanded={commentsOpen}
             className="hover:text-neutral-400 active:scale-75 transition-transform cursor-pointer"
             aria-label="Comment on post"
           >
-            <MessageCircle className="w-6 h-6" />
+            <MessageCircle aria-hidden="true" className="w-6 h-6" />
           </button>
 
           <button
