@@ -47,6 +47,7 @@ export default function HelpPage() {
       </section>
       <BattleRules sectionId="battles" initiallyOpen />
       <Link href="/battle" className="block font-medium text-sky-700 underline">Open Friend Battles</Link>
+      <Link href="/photo-challenge-ideas" className="block font-medium text-sky-700 underline">Ideas and invitation maker for photo challenges</Link>
       <section id="safety" className="space-y-2 rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
         <h2 className="font-semibold">Safety and privacy</h2>
         <p>Never share your password, one-time code, reset link, payment details, or someone else’s private information. If you think your account has been accessed by someone else, change your password in Settings or use password recovery.</p>

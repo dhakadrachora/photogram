@@ -10,8 +10,8 @@ export default function PublicBattleIntro({returnTo = '/battle'}: {returnTo?: st
     '@type': 'WebPage',
     '@id': 'https://photogramweb.online/battle#page',
     url: 'https://photogramweb.online/battle',
-    name: 'Photo Battle Online with Friends | Photogram',
-    description: 'Challenge a mutual friend to a free 1v1 photo battle online. Join timed photo voting and see the winner when voting closes.',
+    name: 'Online Photo Contest Voting: 1v1 Battles | Photogram',
+    description: 'Play a free online photo contest with a mutual friend. Choose a timed 1v1 Battle, let eligible members vote and see the winner when voting closes.',
     isPartOf: { '@id': 'https://photogramweb.online/#website' },
     publisher: { '@id': 'https://photogramweb.online/#organization' },
   };
@@ -20,7 +20,7 @@ export default function PublicBattleIntro({returnTo = '/battle'}: {returnTo?: st
     <nav className="flex items-center justify-between gap-3 text-sm font-semibold"><Link href="/">Photogram</Link><Link href="/help#battles" className="underline underline-offset-4">Battle guide</Link></nav>
     <header className="pg-battle-hero rounded-3xl p-6 sm:p-9">
       <Swords size={30} aria-hidden="true" />
-      <h1 className="mt-4 text-4xl font-extrabold tracking-tight sm:text-5xl">Photo Battles with Friends</h1>
+      <h1 className="mt-4 text-4xl font-extrabold tracking-tight sm:text-5xl">Online Photo Contest: 1v1 Battles with Friends</h1>
       <p className="mt-3 max-w-xl text-base leading-relaxed">Play a free 1v1 photo battle online with someone you follow who follows you back. Both friends agree to use their profile photos, then eligible signed-in Photogram members vote to decide the winner.</p>
       <div className="mt-6 flex flex-wrap gap-3">
         <Link href={signupHref} className="pg-battle-hero-link">Create free account</Link>
@@ -50,6 +50,7 @@ export default function PublicBattleIntro({returnTo = '/battle'}: {returnTo?: st
       <p className="mt-2 text-sm leading-relaxed text-neutral-700">Photogram पर मुफ्त खाता बनाकर अपने दोस्त को 1v1 फोटो बैटल का निमंत्रण दें। दोनों की सहमति के बाद योग्य सदस्य वोट कर सकते हैं। समय पूरा होने पर सबसे ज़्यादा वैध वोट वाला खिलाड़ी जीतता है।</p>
       <Link href={signupHref} className="mt-3 inline-block text-sm font-semibold underline">फोटो बैटल शुरू करें</Link>
     </section>
+    <section className="pg-battle-panel rounded-2xl border p-5"><h2 className="text-lg font-bold">Need a theme for your photo competition?</h2><p className="mt-2 text-sm leading-relaxed text-neutral-700">Choose from eight portrait challenges and prepare an invitation to share with a friend before you start a round.</p><Link href="/photo-challenge-ideas" className="mt-3 inline-block font-semibold underline">Photo challenge ideas with friends</Link></section>
     <BattleRules />
     <p className="text-sm text-neutral-600">Live matches, votes and member profiles require sign-in. <Link className="underline" href="/privacy">Privacy policy</Link> · <Link className="underline" href="/terms">Terms</Link> · <Link className="underline" href="/about">About Photogram</Link></p>
   </main>;

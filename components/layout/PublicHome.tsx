@@ -42,6 +42,7 @@ export default function PublicHome() {
         <p>Photogram is separate from Instagram and Meta. It does not import Instagram accounts, followers or posts.</p>
       </section>
       <p className="mt-4 text-sm"><Link href="/invite" className="font-semibold text-neutral-800 underline">Invite a friend to Photogram</Link> · <Link href="/battle" className="font-semibold text-neutral-800 underline">Play photo battles with friends</Link></p>
+      <section className="mt-5 rounded-2xl border border-neutral-200 bg-neutral-50 p-5"><h2 className="font-bold text-neutral-900">Try a photo challenge with a friend</h2><p className="mt-2 text-sm">Pick a portrait theme, prepare a message to invite a friend, and start a timed 1v1 contest together.</p><Link href="/photo-challenge-ideas" className="mt-3 inline-block font-semibold text-neutral-900 underline">8 photo challenge ideas &amp; invitation maker →</Link></section>
       <aside lang="hi" className="mt-8 rounded-2xl border border-neutral-200 bg-neutral-50 px-5 py-4">
         <p className="font-semibold text-neutral-900">कोटा–हाड़ौती की एक फोटो, उसकी कहानी तुम्हारी।</p>
         <Link href="/kota-photo" className="mt-2 inline-block font-semibold text-neutral-800 underline underline-offset-4">कोटा फोटो चैलेंज में शामिल हो →</Link>
