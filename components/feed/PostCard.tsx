@@ -2,8 +2,9 @@
 
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 
-import React, { useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Post } from '@/lib/types';
 import { usePosts } from '@/context/PostsContext';
 import { useAuth } from '@/context/AuthContext';
@@ -23,6 +24,10 @@ interface PostCardProps {
 export function PostCard({ post, priority = false }: PostCardProps) {
   const { toggleLike, addComment, toggleSave, deletePost } = usePosts();
   const { user, updateProfile } = useAuth();
+  const router = useRouter();
+  const commentInput = useRef<HTMLInputElement>(null);
+  const commentsPanelId = useId();
+  const commentReturn = '/#'+encodeURIComponent(post.id);
   const [activeMediaIdx, setActiveMediaIdx] = useState(0);
   const [commentText, setCommentText] = useState('');
   const [isCommenting, setIsCommenting] = useState(false);
@@ -47,6 +52,25 @@ export function PostCard({ post, priority = false }: PostCardProps) {
       setTimeout(() => setShowHeartPop(false), 850);
     }
     setLastTap(now);
+  };
+
+  const openComments = () => {
+    if (!user) {
+      router.push('/login?next='+encodeURIComponent(commentReturn));
+      return;
+    }
+    setShowAllComments(true);
+    // Focus inside the same user's tap (important for mobile keyboards). The input
+    // is already mounted even when this photo has no comments.
+    const input=commentInput.current;
+    input?.focus({preventScroll:true});
+    // Expanding the list may change the position. Do not steal focus if another
+    // post or an unrelated control was selected while the layout updates.
+    requestAnimationFrame(() => {
+      if (input?.isConnected && document.activeElement === input) {
+        input.scrollIntoView({block:'center',inline:'nearest',behavior:'auto'});
+      }
+    });
   };
 
   const handleCommentSubmit = async (e: React.FormEvent) => {
@@ -134,7 +158,9 @@ export function PostCard({ post, priority = false }: PostCardProps) {
         commentsCount={post.comments_count}
         onToggleLike={() => void handleReaction(() => toggleLike(post.id))}
         onToggleSave={() => void handleReaction(() => toggleSave(post.id))}
-        onOpenComments={() => setShowAllComments((prev) => !prev)}
+        onOpenComments={openComments}
+        commentsPanelId={commentsPanelId}
+        commentsOpen={showAllComments}
         onShare={handleShare}
         onShareWhatsApp={handleShareWhatsApp}
       />
@@ -160,6 +186,7 @@ export function PostCard({ post, priority = false }: PostCardProps) {
 
         {post.comments_count > 0 && (
           <button
+            type="button" aria-expanded={showAllComments} aria-controls={commentsPanelId}
             onClick={() => setShowAllComments((prev) => !prev)}
             className="text-neutral-500 text-[11px] hover:underline block pt-0.5"
           >
@@ -169,9 +196,8 @@ export function PostCard({ post, priority = false }: PostCardProps) {
           </button>
         )}
 
-        {showAllComments && (
-          <div className="space-y-1 pt-1 border-t border-neutral-800/50">
-            {post.comments?.map((comment) => (
+        <div id={commentsPanelId} hidden={!showAllComments} className="space-y-1 pt-1 border-t border-neutral-800/50">
+            {showAllComments && post.comments?.map((comment) => (
               <p key={comment.id} className="text-sm text-neutral-600">
                 <Link href={`/profile/${encodeURIComponent(comment.user.username)}`} className="font-semibold text-white mr-1.5 hover:underline">
                   {comment.user.username} {comment.user.is_verified === true && <VerifiedBadge small />}
@@ -179,13 +205,14 @@ export function PostCard({ post, priority = false }: PostCardProps) {
                 <FormattedText text={comment.text} />
               </p>
             ))}
+            {showAllComments && !post.comments_count && <p className="text-xs text-neutral-600">No comments yet. Start the conversation.</p>}
           </div>
-        )}
 
         {/* Comment input form */}
-        <form onSubmit={handleCommentSubmit} className="flex items-center gap-2 pt-2 border-t border-neutral-800/40">
+        {user ? <form onSubmit={handleCommentSubmit} className="flex items-center gap-2 pt-2 border-t border-neutral-800/40">
           <Smile className="w-4 h-4 text-neutral-500" />
           <input
+            ref={commentInput}
             type="text"
             aria-label="Add a comment" placeholder="Add a comment..."
             value={commentText}
@@ -198,7 +225,7 @@ export function PostCard({ post, priority = false }: PostCardProps) {
               Post
             </button>
           )}
-        </form>
+        </form> : <Link href={'/login?next='+encodeURIComponent(commentReturn)} className="block py-2 text-sm font-medium text-sky-700 underline">Sign in to comment</Link>}
       </div>
 
       {/* Instagram Post Action Menu Modal */}

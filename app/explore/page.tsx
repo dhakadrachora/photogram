@@ -8,7 +8,7 @@ import { useSearchParams } from 'next/navigation';
 import { discoverHashtags, discoverCreators, captionHasTag } from '@/lib/communityDiscovery';
 import { MorePhotos } from '@/components/MorePhotos';
 import { usePosts } from '@/context/PostsContext';
-import { recentPopularPosts } from '@/lib/popularPosts';
+import { popularPosts } from '@/lib/popularPosts';
 import { Search, Heart, MessageCircle, Copy, X, ChevronDown } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -55,7 +55,7 @@ function ExploreContent() {
   const creators = useMemo(() => discoverCreators(posts), [posts]);
 
   // 100% Real Community Posts - Zero Mock Photos
-  const combinedPhotos = useMemo(() => (activeTag === 'Popular' ? recentPopularPosts(posts) : posts).flatMap((p) =>
+  const combinedPhotos = useMemo(() => (activeTag === 'Popular' ? popularPosts(posts) : posts).flatMap((p) =>
     p.media.map((m, idx) => ({
       id: `${p.id}_${idx}`,
       postId: p.id,
@@ -142,7 +142,7 @@ function ExploreContent() {
         ))}
       </div>
 
-      {activeTag === 'Popular' && <p className="mb-3 text-xs text-neutral-600">Recent photos with engagement, ranked within loaded posts (last 7 days).</p>}
+      {activeTag === 'Popular' && <p className="mb-3 text-xs text-neutral-600">Photos with likes or comments, ranked by likes and recency within loaded posts, including older photos.</p>}
       {/* Real-time Matching Creators (Direct from Supabase Profiles) */}
       {searchQuery.trim() && !exactTag && matchedCreators.length > 0 && (
         <div className="mb-6 bg-neutral-900/60 border border-neutral-800 rounded-2xl p-4">
@@ -230,7 +230,7 @@ function ExploreContent() {
           <p className="text-xs text-neutral-400 mt-1.5">
             {searchQuery
               ? `No results matching "${searchQuery}". Try another hashtag or tag.`
-              : 'Be the first creator to share an HD photo on Photogram!'}
+              : activeTag === 'Popular' ? 'No loaded photos have likes or comments yet.' : 'Be the first creator to share an HD photo on Photogram!'}
           </p>
           <Link
             href="/"
