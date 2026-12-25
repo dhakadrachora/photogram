@@ -15,6 +15,11 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: 'en',
     dir: 'ltr',
     categories: ['social', 'photo', 'lifestyle'],
+    shortcuts:[
+      {name:'Explore',url:'/explore',description:'Explore photos and creators'},
+      {name:'Friend Battles',url:'/battle',description:'Open Friend Battles'},
+      {name:'Inbox',url:'/direct',description:'Open private chats after sign-in'},
+    ],
     icons: [
       {
         src: '/icon-192.png',

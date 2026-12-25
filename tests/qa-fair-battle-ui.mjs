@@ -19,6 +19,8 @@ const rewardFiles=(await readdir(fixture)).filter(name=>/_(?:photogram_push_scop
 assert.equal(rewardFiles.length,2);
 const migrations = [...coreFiles, ...fairFiles,...rewardFiles];
 const worldMessages = [];
+let rejectNextCaraVote=true;
+let releaseRejectedVote;
 const people = ['alice', 'bob', 'cara', 'outsider'].map((username, i) => ({
   id: `00000000-0000-4000-8000-00000000000${i + 1}`, username,
   full_name: username[0].toUpperCase() + username.slice(1),
@@ -115,6 +117,9 @@ async function open(person, mobile = false) {
     const name = target.pathname.replace('/rest/v1/rpc/','');
     if (!Object.hasOwn(rpcArgs,name)) return send([]);
     const params = JSON.parse(request.postData() || '{}');
+    if(name==='photogram_battle_vote'&&person?.username==='cara'&&rejectNextCaraVote){
+      rejectNextCaraVote=false;releaseRejectedVote=()=>send({message:'fixture rejection'},400);return;
+    }
     try {
       const value = await db.transaction(async tx => {
         await tx.exec('set local role authenticated');
@@ -184,6 +189,27 @@ try {
     await page.waitForFunction((sel,side)=>[...document.querySelectorAll(sel)].some(b=>!b.disabled && /vote|switch/i.test(b.textContent+' '+b.getAttribute('aria-label')) && (b.textContent+' '+b.getAttribute('aria-label')).toLowerCase().includes(side)),{},sel,side);
     await page.$$eval(sel,(buttons,side)=>buttons.find(b=>!b.disabled && /vote|switch/i.test(b.textContent+' '+b.getAttribute('aria-label')) && (b.textContent+' '+b.getAttribute('aria-label')).toLowerCase().includes(side)).click(),side);
   };
+  // Generic poster has no member names or scores; no external sharing is performed in QA.
+  await cara.evaluate(()=>{
+    Object.defineProperty(navigator,'share',{value:undefined,configurable:true});
+    const original=HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click=function(){if(this.download==='photogram-battle-invite.png'){window.__fixturePoster=this.href;return;}return original.call(this);};
+    window.open=(href)=>{window.__fixtureShare=href;return null;};
+  });
+  await click(cara,'Share VS poster');
+  const png=await cara.evaluate(async()=>{const blob=await(await fetch(window.__fixturePoster)).blob(),im=await createImageBitmap(blob);return {mime:blob.type,width:im.width,height:im.height,bytes:blob.size};});
+  assert.equal(png.mime,'image/png');assert.equal(png.width,1080);assert.equal(png.height,1080);assert(png.bytes>1000);
+  await click(cara,'WhatsApp');
+  const share=await cara.evaluate(()=>window.__fixtureShare);
+  assert(share.includes('api.whatsapp.com'));assert(decodeURIComponent(share).includes('/battle?match='+id));assert(!decodeURIComponent(share).includes('alice'));assert(!decodeURIComponent(share).includes('bob'));
+  await clickSide(cara,'alice');
+  await seen(cara,'Sending your selection');
+  assert.equal(await getResultBar(cara),null,'no vote totals before server confirmation');
+  assert.equal((await db.query('select count(*)::int n from photogram_battle_private.votes where battle_id=$1',[id])).rows[0].n,0);
+  for(let n=0;n<50&&!releaseRejectedVote;n++)await new Promise(r=>setTimeout(r,50));
+  assert.ok(releaseRejectedVote);releaseRejectedVote();
+  await seen(cara,'Could not complete that action');
+  assert.equal(await getResultBar(cara),null,'failed vote never unlocks totals');
   await clickSide(cara,'alice');
   await seen(cara,'You voted for @alice');
   await cara.waitForSelector(process.env.PHOTOGRAM_FAIR_RESULT_SELECTOR || 'section[aria-label="Fair voting"] [role=progressbar]');

@@ -235,7 +235,7 @@ export function CreateModal({ isOpen, onClose, initialHashtag = '' }: CreateModa
               </p>
               <span className="text-xs text-emerald-800 font-medium mb-4 flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Up to 10 photos, 2 MB each · optimized for faster loading</span>
+                <span>Up to 10 photos, 2 MB each · WebP, max 1080 px, ≤110 KiB per prepared photo</span>
               </span>
 
               <button

@@ -3,7 +3,7 @@
 // Fully Compliant with PWABuilder Offline, Sync & Push Standards
 // ============================================================
 
-const CACHE_NAME = 'photogram-pwa-v13';
+const CACHE_NAME = 'photogram-pwa-v14';
 const OFFLINE_URL = '/offline.html';
 
 // The offline page is self-contained. Browsers fetch install icons from
@@ -57,6 +57,7 @@ self.addEventListener('fetch', (event) => {
   if (
     url.origin !== self.location.origin ||
     url.pathname.startsWith('/api/') ||
+    request.headers.has('Authorization') ||
     request.headers.has('RSC') ||
     url.searchParams.has('_rsc')
   ) {
@@ -76,12 +77,13 @@ self.addEventListener('fetch', (event) => {
   }
 
   // B. Hashed static bundles -> Cache-First
-  if (url.pathname.startsWith('/_next/static/')) {
+  if (url.pathname.startsWith('/_next/static/') && !url.searchParams.has('token')) {
     event.respondWith(
       caches.match(request).then((cachedResponse) => {
         if (cachedResponse) return cachedResponse;
         return fetch(request).then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
+          const directives = networkResponse?.headers.get('cache-control') || '';
+          if (networkResponse && networkResponse.status === 200 && !/\b(?:private|no-store|no-cache)\b/i.test(directives)) {
             const copy = networkResponse.clone();
             event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => { }));
           }

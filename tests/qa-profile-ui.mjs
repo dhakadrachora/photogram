@@ -60,7 +60,7 @@ try {
    await page.waitForSelector('.pg-feed-heading');
    assert.match(await page.$eval('.pg-feed-heading h1',el=>el.textContent),/Photo feed/);
    const labels=await page.$eval('.pg-studio-dock',el=>el.textContent);
-   assert.match(labels,/HomeExplorePostInboxProfile/);
+   assert.match(labels,/HomeExploreUpload(?:Battles|Inbox)Profile/);
    assert.equal(await page.$eval('.pg-studio-sidebar', el=>getComputedStyle(el).display),'none');
    assert.notEqual(await page.$eval('.pg-studio-dock', el=>getComputedStyle(el).display),'none');
    await page.setViewport({width:980,height:1400,isMobile:true,hasTouch:true});

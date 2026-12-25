@@ -39,6 +39,11 @@
       "description": "Explore trending photos and creators"
     },
     {
+      "name": "Friend Battles",
+      "url": "/battle",
+      "description": "Open Friend Battles"
+    },
+    {
       "name": "Direct Messages",
       "url": "/direct",
       "description": "Open private chats"

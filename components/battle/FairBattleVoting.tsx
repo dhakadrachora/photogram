@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Clock3, Share2 } from 'lucide-react';
+import { Clock3, Share2, MessageCircle } from 'lucide-react';
 import { battleAvatar, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
 
 export const fairDurations = [{minutes: 60, label: '1 hour'}, {minutes: 360, label: '6 hours'}, {minutes: 1440, label: '24 hours'}] as const;
@@ -33,14 +33,12 @@ const ownLabel = 'Your side · No self-vote';
 const voteAction = 'min-h-12 w-full rounded-xl border px-2 py-2 text-xs font-bold leading-tight break-words focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-800 disabled:cursor-not-allowed sm:text-sm';
 const validCount = (count: unknown): count is number => typeof count === 'number' && Number.isSafeInteger(count) && count >= 0;
 
-function Side({ player, own, chosen, mayVote, busy, count, percent, tone, onVote, switching }: {
-  player: BattleProfile; own: boolean; chosen: boolean; mayVote: boolean; busy: boolean;
-  count: number | null; percent: number | null; tone: 'cyan' | 'violet'; onVote: () => void; switching: boolean;
+function Side({ player, count, percent, tone }: {
+  player: BattleProfile; count: number | null; percent: number | null; tone: 'cyan' | 'violet';
 }) {
   const colors = tone === 'cyan'
     ? { fill: 'bg-cyan-700', foreground: 'bg-cyan-800 hover:bg-cyan-900 text-white border-cyan-800', light: 'bg-cyan-50 border-cyan-100' }
     : { fill: 'bg-violet-700', foreground: 'bg-violet-800 hover:bg-violet-900 text-white border-violet-800', light: 'bg-violet-50 border-violet-100' };
-  const active = mayVote && !own && !chosen;
   return <div className={`pg-battle-side min-w-0 space-y-3 rounded-2xl border p-3 text-center sm:p-4 ${colors.light}`}>
     {/* Existing participant avatar; not included in shared result images. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -55,15 +53,60 @@ function Side({ player, own, chosen, mayVote, busy, count, percent, tone, onVote
         <div className={`h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none ${colors.fill}`} style={{width: `${percent}%`}} />
       </div>
     </div>}
-    <button type="button" onClick={onVote} disabled={busy || !active}
-      aria-label={own ? `${ownLabel}: @${player.username}` : chosen ? `Voted for @${player.username}` : `${switching ? 'Switch vote to' : 'Vote for'} @${player.username}`}
-      className={`${voteAction} ${active ? colors.foreground : 'border-neutral-200 bg-white text-neutral-700'}`}>
-      {own ? ownLabel : chosen ? 'Voted ✓' : switching ? 'Switch vote' : 'Vote'}
-    </button>
+
   </div>;
 }
 
-export function FairBattleVoting({ match, userId, busy, onVote }: { match: FriendBattle; userId: string; busy: boolean; onVote: (playerId: string) => void }) {
+function VoteButton({player,own,chosen,mayVote,busy,pending,switching,tone,onVote}:{player:BattleProfile;own:boolean;chosen:boolean;mayVote:boolean;busy:boolean;pending:boolean;switching:boolean;tone:'cyan'|'violet';onVote:()=>void}) {
+ const active=mayVote&&!own&&!chosen;
+ const label=own?ownLabel:pending?'Sending vote…':chosen?'Voted ✓':switching?'Switch vote':'Vote';
+ return <button type="button" onClick={onVote} disabled={busy||!active} aria-busy={pending}
+  aria-label={own?`${ownLabel}: @${player.username}`:pending?`Sending vote for @${player.username}`:chosen?`Voted for @${player.username}`:`${switching?'Switch vote to':'Vote for'} @${player.username}`}
+  className={`${voteAction} ${active? tone==='cyan'?'bg-cyan-800 hover:bg-cyan-900 text-white border-cyan-800':'bg-violet-800 hover:bg-violet-900 text-white border-violet-800':'border-neutral-200 bg-white text-neutral-700'}`}>
+  <span className="block">{label}</span><span className="block truncate text-[11px]">@{player.username}</span>
+ </button>;
+}
+
+function PublicBattleShare({matchId}:{matchId:string}) {
+ const [message,setMessage]=useState('');
+ const href='/battle?match='+encodeURIComponent(matchId)+'&utm_source=photogram&utm_medium=share&utm_campaign=battle';
+ const destination=()=>new URL(href,window.location.origin).href;
+ const poster=async()=>{
+   setMessage('');
+   try{
+    const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1080;
+    const ctx=canvas.getContext('2d');if(!ctx)throw Error('Poster unavailable');
+    const bg=ctx.createLinearGradient(0,0,1080,1080);bg.addColorStop(0,'#10395a');bg.addColorStop(1,'#45316c');ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1080);
+    ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='bold 58px system-ui';ctx.fillText('PHOTOGRAM',540,170);
+    ctx.font='bold 68px system-ui';ctx.fillText('FRIEND BATTLE',540,290);
+    for(const [x,color] of [[290,'#0e7490'],[790,'#6d28d9']] as const){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,490,170,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle='#fff';ctx.font='bold 100px system-ui';ctx.fillText('VS',540,525);
+    ctx.font='bold 48px system-ui';ctx.fillText('Challenge friends. Cast a vote.',540,785,940);
+    ctx.font='34px system-ui';ctx.fillText('Sign in to view the Battle',540,860,940);
+    ctx.font='bold 34px system-ui';ctx.fillText('photogramweb.online',540,970);
+    // Synchronous encoding keeps native sharing inside the explicit click gesture.
+    const bytes=Uint8Array.from(atob(canvas.toDataURL('image/png').split(',')[1]),c=>c.charCodeAt(0));
+    const file=new File([bytes],'photogram-battle-invite.png',{type:'image/png'});
+    const share={title:'Photogram Friend Battle',text:'Join this Friend Battle. Sign in to view and vote if eligible.',url:destination()};
+    if(navigator.share){
+      const rich={...share,files:[file]};
+      await navigator.share(navigator.canShare?.(rich)?rich:share);
+    }else{
+      const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+      setMessage('Generic Battle poster downloaded. Use WhatsApp or copy the Battle link to share it.');
+    }
+   }catch(error){if(!(error instanceof DOMException&&error.name==='AbortError'))setMessage('Poster sharing unavailable. Use the WhatsApp or copy-link option.');}
+ };
+ const whatsapp=()=>{const text='Join this Photogram Friend Battle. Sign in to view and vote if eligible. '+destination();window.open('https://api.whatsapp.com/send?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');};
+ return <div className="flex flex-wrap gap-2 items-center justify-center text-xs" aria-label="Share this public-to-members Battle">
+  <button type="button" className="pg-secondary-action inline-flex gap-1.5" onClick={()=>void poster()}><Share2 size={15} aria-hidden="true"/> Share VS poster</button>
+  <button type="button" className="pg-secondary-action inline-flex gap-1.5" onClick={whatsapp}><MessageCircle size={15} aria-hidden="true"/> WhatsApp</button>
+  <p className="w-full text-center text-xs text-neutral-700">Shares a generic poster and link, not players’ photos, names or votes. Sign-in required.</p>
+  {message&&<p className="w-full text-center" role="status">{message}</p>}
+ </div>;
+}
+
+export function FairBattleVoting({ match, userId, busy, pendingPlayer, onVote }: { match: FriendBattle; userId: string; busy: boolean; pendingPlayer?:string; onVote: (playerId: string) => void }) {
   // The server masks these too. Fail closed if a stale or malformed payload includes live totals.
   const show = match.results_visible === true && !!match.my_vote && validCount(match.challenger_votes) && validCount(match.opponent_votes);
   const left = show ? match.challenger_votes as number : null;
@@ -75,14 +118,22 @@ export function FairBattleVoting({ match, userId, busy, onVote }: { match: Frien
   const reason = ineligible ? 'Voting is available to verified accounts or accounts at least 1 hour old.' : 'Your account isn’t eligible to vote in this Battle.';
   return <section className="space-y-2" aria-label="Fair voting">
     <div className="pg-battle-versus grid grid-cols-2 gap-2 sm:gap-4">
-      <Side player={match.challenger} count={left} percent={leftPercent} own={userId === match.challenger.id} chosen={match.my_vote === match.challenger.id} mayVote={match.can_vote} busy={busy} tone="cyan" onVote={() => onVote(match.challenger.id)} switching={!!match.my_vote} />
-      <Side player={match.opponent} count={right} percent={rightPercent} own={userId === match.opponent.id} chosen={match.my_vote === match.opponent.id} mayVote={match.can_vote} busy={busy} tone="violet" onVote={() => onVote(match.opponent.id)} switching={!!match.my_vote} />
+      <Side player={match.challenger} count={left} percent={leftPercent} tone="cyan" />
+      <Side player={match.opponent} count={right} percent={rightPercent} tone="violet" />
     </div>
     <div className="flex flex-wrap justify-between gap-2 text-xs text-neutral-600">
       {total !== null ? <p className="font-semibold tabular-nums">{total} total {total === 1 ? 'vote' : 'votes'}</p> : <p>Results stay hidden until you vote or the Battle ends.</p>}
       {match.can_vote && <p>One vote. Switch sides before time runs out.</p>}
     </div>
     {!match.can_vote && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950">{reason}</p>}
+    <div className="pg-battle-sticky-actions space-y-2 rounded-xl border border-neutral-200 bg-white p-2">
+      <div className="grid grid-cols-2 gap-2">
+        <VoteButton player={match.challenger} own={userId===match.challenger.id} chosen={match.my_vote===match.challenger.id} pending={pendingPlayer===match.challenger.id} mayVote={match.can_vote} busy={busy} tone="cyan" switching={!!match.my_vote} onVote={()=>onVote(match.challenger.id)}/>
+        <VoteButton player={match.opponent} own={userId===match.opponent.id} chosen={match.my_vote===match.opponent.id} pending={pendingPlayer===match.opponent.id} mayVote={match.can_vote} busy={busy} tone="violet" switching={!!match.my_vote} onVote={()=>onVote(match.opponent.id)}/>
+      </div>
+      {pendingPlayer&&<p className="text-xs text-center text-neutral-700" role="status">Sending your selection. Results remain hidden until the server confirms your vote.</p>}
+      {match.visibility==='public'&&match.status==='active'&&<PublicBattleShare matchId={match.id}/>}
+    </div>
   </section>;
 }
 
