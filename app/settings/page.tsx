@@ -315,7 +315,8 @@ export default function SettingsPage() {
                 <p className="text-sm text-neutral-600">Request deletion of your account and associated personal data. The team verifies account ownership before processing a request.</p>
                 <Link href="/report#account-deletion" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50"><Trash2 size={16} aria-hidden="true" /> Request account deletion</Link>
               </section>
-              <BackgroundPushControls mode="manage" />
+              <Link href="/settings/public-sharing" prefetch={false} className="block rounded-xl border border-neutral-200 p-4 text-sm font-semibold">Optional public creator page &amp; Battle sharing <span className="block text-xs font-normal text-neutral-600">Private until you explicitly opt in</span></Link>
+                <BackgroundPushControls mode="manage" />
               <section className="space-y-3 rounded-xl border border-neutral-200 bg-white p-4 text-neutral-900">
                 <h4 className="font-semibold">Foreground announcement notifications</h4><p className="text-sm text-neutral-600">Separate from background alerts: optional device alerts while Photogram is open. Manage or revoke browser notification permission in your browser settings.</p>
                 <button type="button" onClick={enableAlerts} className="rounded-lg bg-sky-700 px-3 py-2 text-sm font-semibold text-white">Enable alerts</button>

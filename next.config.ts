@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
       {key:'Strict-Transport-Security',value:'max-age=31536000'},
       {key:'Referrer-Policy',value:'strict-origin-when-cross-origin'},
       {key:'Permissions-Policy',value:'payment=(), usb=(), geolocation=(), microphone=(), display-capture=()'},
-    ] }];
+    ] },{source:'/public/:path*',headers:[{key:'Cache-Control',value:'no-store, max-age=0'},{key:'Referrer-Policy',value:'no-referrer'}]},{source:'/sitemap.xml',headers:[{key:'Cache-Control',value:'no-store, max-age=0'}]}];
   },
   reactStrictMode: true,
   env: { NEXT_PUBLIC_PHOTOGRAM_BUILD: process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA || "local" },

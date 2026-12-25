@@ -7,10 +7,11 @@ import { weeklyBattles } from '@/lib/weeklyActivity';
 import { useSearchParams } from 'next/navigation';
 import PublicBattleIntro from '@/components/battle/PublicBattleIntro';
 import BattleRules from '@/components/battle/BattleRules';
+import PublicBattleSharing from '@/components/public-share/PublicBattleSharing';
 import WorldChat from '@/components/world/WorldChat';
 import BattleComments from '@/components/battle/BattleComments';
 import RewardClaimControls from '@/components/battle/RewardClaimControls';
-import { BattleCountdown, FairBattleVoting, ShareBattleResult, battleDurationLabel, fairDurations, type FairDuration } from '@/components/battle/FairBattleVoting';
+import { BattleCountdown, FairBattleVoting, battleDurationLabel, fairDurations, type FairDuration } from '@/components/battle/FairBattleVoting';
 import { ArrowUpRight, Gift, Globe2, Link2, LockKeyhole, RefreshCw, ShieldCheck, Swords, Trophy } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
@@ -82,8 +83,8 @@ function BattleResultCard({ match, viewerId }: { match: FriendBattle; viewerId: 
       </div>)}
     </div>
     <MysteryBoxReward match={match} viewerId={viewerId} />
-    {match.visibility === 'public' && match.rules_version === 2 && winner?.id === viewerId && typeof match.challenger_votes === 'number' && typeof match.opponent_votes === 'number' &&
-      <ShareBattleResult left={match.challenger_votes} right={match.opponent_votes} winnerName={winner.full_name?.trim() || winner.username} matchId={match.id} />}
+    {match.visibility === 'public' && match.rules_version === 2 && [match.challenger.id,match.opponent.id].includes(viewerId) &&
+      <PublicBattleSharing key={viewerId+':'+match.id} matchId={match.id} />}
   </div>;
 }
 
