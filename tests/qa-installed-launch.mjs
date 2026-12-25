@@ -33,7 +33,7 @@ try {
         window.__publicHomePaints = 0;
         const inspect = () => {
           const heading = Array.from(document.querySelectorAll('h1')).find(
-            (e) => e.textContent.includes('photo-sharing social app'),
+            (e) => e.textContent.includes('Photogram Web Online: photo sharing'),
           );
           if (heading && heading.getClientRects().length > 0) ++window.__publicHomePaints;
           requestAnimationFrame(inspect);
@@ -49,7 +49,7 @@ try {
           'the web marketing homepage must not paint during installed app startup');
       } else {
         await page.waitForFunction(() => Array.from(document.querySelectorAll('h1')).some(
-          (e) => e.getClientRects().length > 0 && e.textContent.includes('photo-sharing social app'),
+          (e) => e.getClientRects().length > 0 && e.textContent.includes('Photogram Web Online: photo sharing'),
         ));
         assert.equal(new URL(page.url()).pathname, '/');
       }

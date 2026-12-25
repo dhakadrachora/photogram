@@ -640,7 +640,7 @@ function LoginFormContent() {
                   ) : (
                     /* Inline Instant Password Reset Form */
                     <form onSubmit={handleUpdatePassword} className="w-full space-y-2.5 mt-1 border-t border-[#262626] pt-3">
-                      <p className="text-xs font-semibold text-[#0095f6] flex items-center gap-1.5">
+                      <p className="text-xs font-semibold text-sky-700 flex items-center gap-1.5">
                         <KeyRound className="w-3.5 h-3.5" />
                         <span>Enter New Password:</span>
                       </p>
@@ -725,7 +725,7 @@ function LoginFormContent() {
                   <button
                     type="button"
                     onClick={() => switchMode('login')}
-                    className="font-semibold text-[#0095f6] hover:underline"
+                    className="font-semibold text-sky-700 hover:underline"
                   >
                     Log in
                   </button>

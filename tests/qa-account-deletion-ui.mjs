@@ -12,6 +12,7 @@ const browser=await puppeteer.launch({executablePath:process.env.CHROME_BIN||'/u
 async function open(auth){
   const context=await browser.createBrowserContext();
   const page=await context.newPage();
+  await page.setBypassServiceWorker(true);
   await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
   await page.setRequestInterception(true);
   page.on('request',r=>{

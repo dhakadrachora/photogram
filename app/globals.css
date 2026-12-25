@@ -455,6 +455,8 @@ html[data-pg-app-launch="1"] .pg-home-pending .pg-returning-loader,
 .pg-auth-primary:not(:disabled):hover { background:var(--pg-action-hover); }
 .pg-public-home { background:var(--pg-paper); }
 .pg-public-surface { color:var(--pg-ink); }
+/* Keep white action text legible on the dark green challenge share button. */
+.pg-challenge-share { color: #fff; }
 .pg-mobile-sheet,.pg-notification-sheet,.pg-mobile-drawer { border-color:var(--pg-line); }
 .pg-loading-screen { min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; background:var(--pg-paper); color:#525252; font-size:14px; }
 .pg-loading-spinner { width:26px; height:26px; border:3px solid var(--pg-line); border-top-color:#262626; border-radius:50%; animation:pg-studio-spin .75s linear infinite; }
