@@ -3,7 +3,7 @@ import type { BeforeSendEvent } from '@vercel/analytics/next';
 const PUBLIC_OR_APP_PATHS = new Set([
   '/', '/about', '/announcements', '/battle', '/direct', '/explore', '/help',
   '/instagram-alternative', '/invite', '/kota-photo', '/login', '/privacy',
-  '/profile', '/report', '/settings', '/terms', '/world',
+  '/photo-challenge-ideas', '/profile', '/report', '/settings', '/terms', '/world',
 ]);
 
 // Only count navigation between known app sections. The provider receives no

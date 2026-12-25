@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { anonymizePageview } from '../lib/analyticsPrivacy.ts';
 const origin = 'https://photogramweb.online';
 for (const [input, expected] of [
-  ['/','/'], ['/battle?match=private-id#rules','/battle'],
+  ['/','/'], ['/photo-challenge-ideas?theme=private#start','/photo-challenge-ideas'], ['/battle?match=private-id#rules','/battle'],
   ['/profile/user-123?ref=private','/profile'], ['/settings/rewards','/settings'],
   ['/direct?thread=private','/direct'], ['/login?next=%2Fdirect','/login'],
   ['/accounts/password/reset?token=secret',null], ['/auth/callback?code=secret',null],
