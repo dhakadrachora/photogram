@@ -6,6 +6,7 @@ import React, { useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Post } from '@/lib/types';
+import { mentionMatches, insertMention } from '@/lib/weeklyActivity';
 import { usePosts } from '@/context/PostsContext';
 import { useAuth } from '@/context/AuthContext';
 import SafetyActions from '@/components/safety/SafetyActions';
@@ -22,10 +23,16 @@ interface PostCardProps {
 }
 
 export function PostCard({ post, priority = false }: PostCardProps) {
-  const { toggleLike, addComment, toggleSave, deletePost } = usePosts();
+  const { posts, toggleLike, addComment, toggleSave, deletePost } = usePosts();
   const { user, updateProfile } = useAuth();
   const router = useRouter();
   const commentInput = useRef<HTMLInputElement>(null);
+  const drawerInput = useRef<HTMLInputElement>(null);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLElement|null>(null);
+  const [drawerOpen,setDrawerOpen]=useState(false);
+  const drawerId=useId();
+
   const commentsPanelId = useId();
   const commentReturn = '/#'+encodeURIComponent(post.id);
   const [activeMediaIdx, setActiveMediaIdx] = useState(0);
@@ -59,6 +66,11 @@ export function PostCard({ post, priority = false }: PostCardProps) {
       router.push('/login?next='+encodeURIComponent(commentReturn));
       return;
     }
+    if(window.matchMedia('(max-width: 639px)').matches&&drawer.current?.showModal){
+      trigger.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
+      drawer.current.showModal();setDrawerOpen(true);drawerInput.current?.focus({preventScroll:true});
+      return;
+    }
     setShowAllComments(true);
     // Focus inside the same user's tap (important for mobile keyboards). The input
     // is already mounted even when this photo has no comments.
@@ -72,6 +84,24 @@ export function PostCard({ post, priority = false }: PostCardProps) {
       }
     });
   };
+
+  const closeDrawer=()=>{
+    if(drawer.current?.open)drawer.current.close();
+    setDrawerOpen(false);trigger.current?.focus({preventScroll:true});trigger.current=null;
+  };
+  const mentionOptions=mentionMatches(posts,commentText);
+  const chooseMention=(username:string,ref:React.RefObject<HTMLInputElement|null>)=>{
+    setCommentText(insertMention(commentText,username).slice(0,2200));ref.current?.focus();
+  };
+  const renderComments=()=>post.comments?.length ? post.comments.map(comment=><p key={comment.id} className="text-sm text-neutral-700 break-words"><Link href={'/profile/'+encodeURIComponent(comment.user.username)} className="mr-1.5 font-semibold text-neutral-900 hover:underline">{comment.user.username}{comment.user.is_verified===true&&<VerifiedBadge small/>}</Link><FormattedText text={comment.text}/></p>) : <p className="text-xs text-neutral-600">{post.comments_count?'Comments are not available.':'No comments yet. Start the conversation.'}</p>;
+  const renderForm=(ref:React.RefObject<HTMLInputElement|null>)=><div className="space-y-1">
+    <form onSubmit={handleCommentSubmit} className="flex items-center gap-2 pt-2 border-t border-neutral-300">
+      <Smile aria-hidden="true" className="w-4 h-4 text-neutral-500"/>
+      <input ref={ref} type="text" aria-label="Add a comment" placeholder="Add a comment..." value={commentText} maxLength={2200} onChange={e=>setCommentText(e.target.value)} className="min-w-0 flex-1 bg-transparent text-base sm:text-sm text-neutral-900 placeholder-neutral-500 outline-none py-2"/>
+      {commentText.trim()&&<button type="submit" disabled={isCommenting} className="text-sm font-semibold text-sky-700 min-h-11">Post</button>}
+    </form>
+    {mentionOptions.length>0&&<div className="flex flex-wrap gap-1" aria-label="Suggested mentions from loaded photos">{mentionOptions.map(username=><button type="button" key={username} onClick={()=>chooseMention(username,ref)} className="min-h-11 rounded-lg border border-neutral-200 px-3 text-sm text-sky-700">@{username}</button>)}</div>}
+  </div>;
 
   const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,8 +189,8 @@ export function PostCard({ post, priority = false }: PostCardProps) {
         onToggleLike={() => void handleReaction(() => toggleLike(post.id))}
         onToggleSave={() => void handleReaction(() => toggleSave(post.id))}
         onOpenComments={openComments}
-        commentsPanelId={commentsPanelId}
-        commentsOpen={showAllComments}
+        commentsPanelId={drawerOpen?drawerId:commentsPanelId}
+        commentsOpen={showAllComments||drawerOpen}
         onShare={handleShare}
         onShareWhatsApp={handleShareWhatsApp}
       />
@@ -187,7 +217,7 @@ export function PostCard({ post, priority = false }: PostCardProps) {
         {post.comments_count > 0 && (
           <button
             type="button" aria-expanded={showAllComments} aria-controls={commentsPanelId}
-            onClick={() => setShowAllComments((prev) => !prev)}
+            onClick={() => {if(window.matchMedia('(max-width: 639px)').matches)openComments();else setShowAllComments(prev=>!prev);}}
             className="text-neutral-500 text-[11px] hover:underline block pt-0.5"
           >
             {showAllComments
@@ -197,36 +227,17 @@ export function PostCard({ post, priority = false }: PostCardProps) {
         )}
 
         <div id={commentsPanelId} hidden={!showAllComments} className="space-y-1 pt-1 border-t border-neutral-800/50">
-            {showAllComments && post.comments?.map((comment) => (
-              <p key={comment.id} className="text-sm text-neutral-600">
-                <Link href={`/profile/${encodeURIComponent(comment.user.username)}`} className="font-semibold text-white mr-1.5 hover:underline">
-                  {comment.user.username} {comment.user.is_verified === true && <VerifiedBadge small />}
-                </Link>
-                <FormattedText text={comment.text} />
-              </p>
-            ))}
-            {showAllComments && !post.comments_count && <p className="text-xs text-neutral-600">No comments yet. Start the conversation.</p>}
+            {showAllComments && renderComments()}
           </div>
-
-        {/* Comment input form */}
-        {user ? <form onSubmit={handleCommentSubmit} className="flex items-center gap-2 pt-2 border-t border-neutral-800/40">
-          <Smile className="w-4 h-4 text-neutral-500" />
-          <input
-            ref={commentInput}
-            type="text"
-            aria-label="Add a comment" placeholder="Add a comment..."
-            value={commentText}
-            maxLength={2200}
-            onChange={(e) => setCommentText(e.target.value)}
-            className="flex-1 bg-transparent text-sm text-neutral-900 placeholder-neutral-500 outline-none py-2"
-          />
-          {commentText.trim() && (
-            <button type="submit" disabled={isCommenting} className="text-xs font-semibold text-[#0095f6] hover:text-sky-400">
-              Post
-            </button>
-          )}
-        </form> : <Link href={'/login?next='+encodeURIComponent(commentReturn)} className="block py-2 text-sm font-medium text-sky-700 underline">Sign in to comment</Link>}
+        {user ? renderForm(commentInput) : <Link href={'/login?next='+encodeURIComponent(commentReturn)} className="block py-2 text-sm font-medium text-sky-700 underline">Sign in to comment</Link>}
       </div>
+      {user && <dialog ref={drawer} id={drawerId} aria-label="Post comments" onClose={closeDrawer} onCancel={()=>setDrawerOpen(false)} className="fixed inset-x-0 bottom-0 top-auto m-0 w-full max-w-none max-h-[85dvh] rounded-t-2xl border-none bg-white p-0 text-neutral-900 backdrop:bg-black/50">
+        <div className="flex max-h-[85dvh] flex-col">
+          <header className="flex min-h-12 items-center justify-between border-b border-neutral-200 px-4"><h2 className="font-semibold">Comments</h2><button type="button" aria-label="Close comments" onClick={closeDrawer} className="grid size-11 place-items-center"><X aria-hidden="true" size={22}/></button></header>
+          <div className="min-h-16 overflow-y-auto px-4 py-3 space-y-2">{renderComments()}</div>
+          <div className="border-t border-neutral-200 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">{renderForm(drawerInput)}{notice&&<p role="status" className="text-xs text-red-700">{notice}</p>}<p className="text-xs text-neutral-600">Type @username to mention a member. Suggestions come from loaded photos; no extra notification is sent.</p></div>
+        </div>
+      </dialog>}
 
       {/* Instagram Post Action Menu Modal */}
       {isMenuOpen && (
