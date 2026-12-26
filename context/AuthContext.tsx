@@ -96,9 +96,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const projection = 'id,username,full_name,avatar_url,bio,website,is_verified';
     // AbortSignal.timeout is unavailable on some older Android WebViews.
     // Use a normal AbortController, with a bounded timeout per request.
-    const readProfile = async () => {
+    const readProfile = async (timeoutMs = 12000) => {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 12000);
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
         return await supabase.from('profiles').select(projection)
           .eq('id', authUser.id).abortSignal(controller.signal).maybeSingle();
@@ -120,7 +120,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return profile;
     };
     try {
-      let result = await readProfile();
+      let result = await readProfile(4500);
       if (!isCurrent()) return null;
       // Retry once on transient network/service errors, not permission denials.
       if (result.error && (result.status === 0 || result.status === 408 || result.status >= 500)) {
@@ -187,6 +187,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     let active = true;
     let revision = 0;
+    // Bound the first session restore, even if the auth library never sends INITIAL_SESSION.
+    // Late, valid responses can still recover without forcing a sign-out.
+    const restoreDeadline = window.setTimeout(() => {
+      if (!active) return;
+      setSessionError(true);
+      setIsLoading(false);
+    }, 10000);
     let syncedUserId: string | undefined;
     let syncTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -221,13 +228,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           clearLegacyLocalSession();
           setUser(null);
         }
-        if (isCurrent()) setIsLoading(false);
+        if (isCurrent()) {
+          window.clearTimeout(restoreDeadline);
+          setIsLoading(false);
+        }
       }, 0);
     });
 
     return () => {
       active = false;
       clearTimeout(syncTimer);
+      window.clearTimeout(restoreDeadline);
       subscription.unsubscribe();
     };
   }, [sessionAttempt]);

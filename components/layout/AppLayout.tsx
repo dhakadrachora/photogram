@@ -7,7 +7,9 @@ import { useAuth } from '@/context/AuthContext';
 import { DesktopSidebar } from './DesktopSidebar';
 import { MobileTopNav } from './MobileTopNav';
 import { MobileBottomNav } from './MobileBottomNav';
-const CreateModal = dynamic(() => import('@/components/modals/CreateModal').then(m => m.CreateModal));
+const CreateModal = dynamic(() => import('@/components/modals/CreateModal').then(m => m.CreateModal), {
+  loading: () => <div role="status" className="fixed inset-x-3 bottom-24 z-40 mx-auto max-w-xs rounded-xl bg-neutral-900 p-3 text-center text-sm text-white">Opening upload…</div>,
+});
 import { NotificationsModal } from '@/components/modals/NotificationsModal';
 const SearchDrawer = dynamic(() => import('@/components/modals/SearchDrawer').then(m => m.SearchDrawer));
 import PublicHome from './PublicHome';
@@ -49,10 +51,12 @@ export function AppLayout({ children }: AppLayoutProps) {
       document.referrer.startsWith('android-app://online.photogramweb.twa/')
     );
     sync();
-    installed.addEventListener('change', sync);
+    if (installed.addEventListener) installed.addEventListener('change', sync);
+    else installed.addListener(sync);
     window.addEventListener('popstate', sync);
     return () => {
-      installed.removeEventListener('change', sync);
+      if (installed.removeEventListener) installed.removeEventListener('change', sync);
+      else installed.removeListener(sync);
       window.removeEventListener('popstate', sync);
     };
   }, [pathname]);
@@ -74,6 +78,18 @@ export function AppLayout({ children }: AppLayoutProps) {
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
+  useEffect(() => {
+    // Fetch code only, in parallel with session restoration. No account data is cached.
+    if (pathname === '/' && isLoading && document.documentElement.dataset.pgReturning === '1') {
+      void import('@/components/feed/MemberHome').catch(() => {});
+    }
+  }, [pathname, isLoading]);
+
+  useEffect(() => {
+    setIsNotificationsOpen(false);
+    setIsSearchOpen(false);
+  }, [pathname]);
+
   // Authentication Guard: If not logged in and not on public/auth page, redirect to /login
   useEffect(() => {
     if (isLoading || sessionError || user || isPublicPage) return;
@@ -89,7 +105,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     }
   }, [user, isLoading, sessionError, isPublicPage, pathname, router, appLaunch]);
 
-  if (!isPublicPage && !user && sessionError && !isLoading) {
+  if (!user && sessionError && !isLoading && (!isPublicPage || pathname === '/battle')) {
     return (
       <main className="grid min-h-dvh place-items-center bg-white px-6 text-center text-neutral-900">
         <div className="max-w-sm space-y-4" role="alert">
@@ -147,7 +163,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       {/* Main Content Area */}
       <main className="pg-main md:pl-18 xl:pl-60" id="pg-main">
         {user && pathname === '/' && <AnnouncementAlerts showPushPrompt />}
-        <FeatureErrorBoundary name="Page Content">
+        <FeatureErrorBoundary key={pathname} name="Page Content">
           {children}
         </FeatureErrorBoundary>
       </main>

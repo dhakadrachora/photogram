@@ -88,13 +88,31 @@ export default function RootLayout({
                   var width = Math.round(screen.width);
                   var phone = width >= 280 && width <= 600 && screen.height > width
                     && (/Android|iPhone|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 0);
-                  if (!phone || window.innerWidth <= width * 1.35) return;
+                  if (window.visualViewport && window.visualViewport.scale > 1.05) return;
+                  if (!phone || window.innerWidth <= width * 1.35) {
+                    var previous = document.querySelector('meta[name="viewport"][data-pg-fit]');
+                    if (previous && screen.width > screen.height) {
+                      previous.content = 'width=device-width, initial-scale=1, viewport-fit=cover';
+                      previous.removeAttribute('data-pg-fit');
+                    }
+                    return;
+                  }
                   var vp = document.querySelector('meta[name="viewport"]');
                   if (!vp) return;
                   var content = 'width=' + width + ', initial-scale=1, viewport-fit=cover';
-                  if (vp.content !== content) vp.content = content;
+                  if (vp.content !== content) {
+                    vp.setAttribute('data-pg-fit', '1');
+                    vp.content = content;
+                  }
                 } catch (_) {}
               }
+              var pendingFit;
+              function schedulePhoneFit() {
+                clearTimeout(pendingFit);
+                pendingFit = setTimeout(fitPhoneViewport, 120);
+              }
+              window.addEventListener('orientationchange', schedulePhoneFit);
+              window.addEventListener('resize', schedulePhoneFit);
               fitPhoneViewport();
               if (document.readyState === 'loading') {
                 document.addEventListener('DOMContentLoaded', fitPhoneViewport, { once: true });
