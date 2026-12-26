@@ -431,7 +431,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
       <nav aria-label="Battle shortcuts" className="flex flex-wrap gap-2">
         <a href="#battle-rules" className="pg-battle-hero-link"><ShieldCheck size={17} aria-hidden="true" /> Rules</a>
         <a href="#battle-leaderboard" className="pg-battle-hero-link"><Trophy size={17} aria-hidden="true" /> Leaderboard</a>
-        <a href="#world-chat" className="pg-battle-hero-link"><Globe2 size={17} aria-hidden="true" /> World Chat</a>
+        <a href="#battle-chat" className="pg-battle-hero-link"><Globe2 size={17} aria-hidden="true" /> World Chat</a>
       </nav>
     </header>
     <aside className="pg-battle-reward flex items-center gap-3 rounded-2xl border border-violet-200 bg-violet-50 p-4 text-violet-950" aria-label="Mystery Box reward">
@@ -611,7 +611,7 @@ function DeferredChat() {
   const container = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (!container.current || !('IntersectionObserver' in window)) { setReady(true); return; }
+    if (window.location.hash === "#world-chat" || !container.current || !('IntersectionObserver' in window)) { setReady(true); return; }
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) {
         setReady(true);
@@ -621,7 +621,7 @@ function DeferredChat() {
     observer.observe(container.current);
     return () => observer.disconnect();
   }, []);
-  return <div ref={container}>{ready ? <WorldChat embedded /> :
+  return <div id="battle-chat" className="min-h-16 scroll-mt-24" ref={container}>{ready ? <WorldChat embedded /> :
     <button className={button} type="button" onClick={() => setReady(true)}>Open World Chat</button>}</div>;
 }
 
