@@ -27,6 +27,7 @@ export default function PublicBattleIntro({returnTo = '/battle'}: {returnTo?: st
         <Link href={loginHref} className="pg-battle-hero-link">Sign in to join Battles</Link>
       </div>
       <p className="mt-3 text-sm leading-relaxed">Play in your browser on mobile or desktop. No app-store download needed.</p>
+      {returnTo.startsWith('/battle?match=') && <p className="mt-3 rounded-xl border border-white/30 bg-white/10 p-3 text-sm font-semibold">You've opened a shared Battle link. Sign in to return to that exact match, see both consenting players' profiles and vote if eligible.</p>}
     </header>
     <section className="grid gap-3 sm:grid-cols-2" aria-label="How Battles work">
       <article className="pg-battle-panel rounded-2xl border p-5"><Clock3 className="mb-3 text-indigo-700" aria-hidden="true" /><h2 className="font-bold text-lg">Live countdowns</h2><p className="mt-2 text-sm leading-relaxed text-neutral-700">Choose a 1, 6 or 24 hour round. Voting begins when both friends agree and closes when the timer expires.</p></article>
@@ -52,6 +53,7 @@ export default function PublicBattleIntro({returnTo = '/battle'}: {returnTo?: st
     </section>
     <section className="pg-battle-panel rounded-2xl border p-5"><h2 className="text-lg font-bold">Need a theme for your photo competition?</h2><p className="mt-2 text-sm leading-relaxed text-neutral-700">Choose from eight portrait challenges and prepare an invitation to share with a friend before you start a round.</p><Link href="/photo-challenge-ideas" className="mt-3 inline-block font-semibold underline">Photo challenge ideas with friends</Link></section>
     <BattleRules />
+    <section className="pg-battle-panel rounded-2xl border p-5" aria-labelledby="shared-battle-question"><h2 id="shared-battle-question" className="text-lg font-bold">How do shared photo contest links work?</h2><p className="mt-2 text-sm leading-relaxed text-neutral-700">Share the link to a live Battle through WhatsApp or by copying it. Friends sign in to open the exact match and can tap either player's photo or name to visit their member profile. Private invitations never become public through sharing, and the preview does not expose member photos or names.</p></section>
     <p className="text-sm text-neutral-600">Live matches, votes and member profiles require sign-in. <Link className="underline" href="/privacy">Privacy policy</Link> · <Link className="underline" href="/terms">Terms</Link> · <Link className="underline" href="/about">About Photogram</Link></p>
   </main>;
 }

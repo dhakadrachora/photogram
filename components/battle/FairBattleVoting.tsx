@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Clock3, Share2, MessageCircle } from 'lucide-react';
 import { battleAvatar, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
 
@@ -40,6 +41,7 @@ function Side({ player, count, percent, tone }: {
     ? { fill: 'bg-cyan-700', foreground: 'bg-cyan-800 hover:bg-cyan-900 text-white border-cyan-800', light: 'bg-cyan-50 border-cyan-100' }
     : { fill: 'bg-violet-700', foreground: 'bg-violet-800 hover:bg-violet-900 text-white border-violet-800', light: 'bg-violet-50 border-violet-100' };
   return <div className={`pg-battle-side min-w-0 space-y-3 rounded-2xl border p-3 text-center sm:p-4 ${colors.light}`}>
+    <Link href={`/profile/${encodeURIComponent(player.username)}`} prefetch={false} aria-label={`View profile @${player.username}`} className="block min-w-0 space-y-2 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 hover:underline">
     {/* Existing participant avatar; not included in shared result images. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img src={battleAvatar(player.avatar_url)} className="mx-auto aspect-square w-full max-w-40 rounded-2xl bg-white object-cover ring-2 ring-white sm:max-w-48" width={112} height={112} referrerPolicy="no-referrer" alt="" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
@@ -47,6 +49,7 @@ function Side({ player, count, percent, tone }: {
       <p className="truncate text-sm font-bold text-neutral-950 sm:text-base" title={player.full_name?.trim() || player.username}>{player.full_name?.trim() || player.username}</p>
       <p className="truncate text-xs text-neutral-600" title={`@${player.username}`}>@{player.username}</p>
     </div>
+    </Link>
     {count !== null && percent !== null && <div className="space-y-1 text-sm font-bold tabular-nums">
       <div className="flex flex-wrap justify-between gap-x-2 gap-y-1"><span>{percent}%</span><span>{count} {count === 1 ? 'vote' : 'votes'}</span></div>
       <div role="progressbar" aria-label={`@${player.username} vote share`} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-white">

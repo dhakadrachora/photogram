@@ -29,11 +29,13 @@ const primary = 'pg-battle-primary min-h-11 rounded-xl bg-neutral-700 px-4 py-2 
 
 function Player({ person, count, side }: { person: BattleProfile; count?: number; side: 'left' | 'right' }) {
   return <div className={`flex min-w-0 flex-1 flex-col items-center gap-2 rounded-2xl px-2 py-4 text-center ${side === 'left' ? 'bg-slate-50' : 'bg-neutral-50/90'}`}>
+    <Link href={`/profile/${encodeURIComponent(person.username)}`} prefetch={false} aria-label={`View profile @${person.username}`} className="flex w-full min-w-0 flex-col items-center gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 hover:underline">
     {/* The avatar URL comes from the participant's existing profile, not from an invite payload. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img width={64} height={64} className="size-16 rounded-full bg-white object-cover shadow-sm ring-2 ring-white" src={battleAvatar(person.avatar_url)} referrerPolicy="no-referrer" alt="" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
     <span className="w-full truncate text-sm font-bold">{person.full_name?.trim() || person.username}</span>
     <span className="w-full truncate text-xs text-neutral-600">@{person.username}</span>
+    </Link>
     {count !== undefined && <span className="mt-1 rounded-full bg-white px-3 py-1 text-xs font-bold tabular-nums shadow-sm">{count} {count === 1 ? 'vote' : 'votes'}</span>}
   </div>;
 }
@@ -92,12 +94,13 @@ const battlePageSize = 25;
 type BattleCursor = { created_at: string; id: string };
 type BattlePage = { items: FriendBattle[]; has_more: boolean };
 
-async function readBattlePage(cursor?: BattleCursor, pageSize = battlePageSize) {
-  const response = await supabase.rpc('photogram_battle_page', {
+async function readBattlePage(cursor?: BattleCursor, pageSize = battlePageSize, signal?: AbortSignal) {
+  const query = supabase.rpc('photogram_battle_page', {
     p_before: cursor?.created_at ?? null,
     p_before_id: cursor?.id ?? null,
     p_page_size: pageSize,
   });
+  const response = await (signal ? query.abortSignal(signal) : query);
   const data = response.data as BattlePage | null;
   if (response.error || !data || !Array.isArray(data.items) || typeof data.has_more !== 'boolean') throw new Error('Battle page unavailable');
   return data;
@@ -174,7 +177,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
   useEffect(() => {
     void refreshLeaderboard();
     const visible = () => { if (document.visibilityState === 'visible') void refreshLeaderboard(); };
-    const timer = window.setInterval(visible, 15_000);
+    const timer = window.setInterval(visible, 60_000);
     document.addEventListener('visibilitychange', visible);
     return () => { ++leaderboardRequest.current; leaderboardBusy.current = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
   }, [refreshLeaderboard]);
@@ -190,6 +193,42 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
   const [linkReady, setLinkReady] = useState<FriendBattle | null>(null);
   const [copiedMatch, setCopiedMatch] = useState('');
   const [friends, setFriends] = useState<BattleProfile[]>([]);
+  const [friendsState, setFriendsState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const friendsRequest = useRef<AbortController | null>(null);
+  const lastFriendsRead = useRef(0);
+  const refreshFriends = useCallback(async (force = false) => {
+    if (friendsRequest.current || (!force && Date.now() - lastFriendsRead.current < 60_000)) return;
+    const controller = new AbortController();
+    friendsRequest.current = controller;
+    const timeout = window.setTimeout(() => controller.abort(), 10_000);
+    try {
+      const { data, error } = await supabase.rpc('photogram_battle_friends').abortSignal(controller.signal);
+      if (friendsRequest.current !== controller) return;
+      if (error || !Array.isArray(data)) throw Error('Friend list unavailable');
+      setFriends(data);
+      setFriendsState('ready');
+      lastFriendsRead.current = Date.now();
+    } catch {
+      if (friendsRequest.current === controller) setFriendsState('error');
+    } finally {
+      window.clearTimeout(timeout);
+      if (friendsRequest.current === controller) friendsRequest.current = null;
+    }
+  }, []);
+  useEffect(() => {
+    void refreshFriends(true);
+    const onVisible = () => { if (!document.hidden) void refreshFriends(); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    const interval = window.setInterval(onVisible, 60_000);
+    return () => {
+      friendsRequest.current?.abort();
+      friendsRequest.current = null;
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
+  }, [refreshFriends]);
   const [sendConsent, setSendConsent] = useState(false);
   const [duration, setDuration] = useState<FairDuration>(1440);
   const [acceptConsent, setAcceptConsent] = useState<Record<string, boolean>>({});
@@ -208,19 +247,28 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
 
   const working = useRef(false);
   const requestId = useRef(0);
-  const cancelRefresh = useCallback(() => { ++requestId.current; }, []);
+  const battleRequest = useRef<AbortController | null>(null);
+  const cancelRefresh = useCallback(() => {
+    ++requestId.current;
+    battleRequest.current?.abort();
+    battleRequest.current = null;
+  }, []);
 
   const refresh = useCallback(async (quiet = false) => {
+    // Never starve a slow response with an overlapping background poll.
+    if (quiet && battleRequest.current) return;
+    battleRequest.current?.abort();
+    const controller = new AbortController();
+    battleRequest.current = controller;
+    const timeout = window.setTimeout(() => controller.abort(), 12_000);
     const request = ++requestId.current;
     if (!quiet) { setLoading(true); setError(''); setPageError(''); }
     try {
-      const [matches, targets, focus] = await Promise.all([
-        readBattlePage(),
-        supabase.rpc('photogram_battle_friends'),
-        matchId ? supabase.rpc('photogram_battle_get', { p_battle: matchId }) : Promise.resolve(null),
+      const [matches, focus] = await Promise.all([
+        readBattlePage(undefined, battlePageSize, controller.signal),
+        matchId ? supabase.rpc('photogram_battle_get', { p_battle: matchId }).abortSignal(controller.signal) : Promise.resolve(null),
       ]);
       if (request !== requestId.current) return;
-      if (focus?.error) throw new Error('Match could not be read');
       // The RPC is the authority. Do not display a pending invite even if a malformed response leaks it.
       const belongsToViewer = (match: FriendBattle) => match.status !== 'pending' || [match.challenger.id, match.opponent.id].includes(userId);
       const rows = matches.items.filter(belongsToViewer);
@@ -228,13 +276,17 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
       hasOlderPages.current = false;
       setMoreAvailable(matches.has_more && !!cursor.current);
       const focused: FriendBattle | null = focus?.data && belongsToViewer(focus.data) ? focus.data : null;
-      setFocusFound(!!focused);
+      // A failed focused lookup must not imply the match is forbidden or hide the arena.
+      const direct = focused ?? rows.find(row => row.id === matchId) ?? null;
+      setFocusFound(focus?.error && !direct ? null : !!direct);
       setNow(Date.now());
-      setBattles(focused ? [focused, ...rows.filter(row => row.id !== focused.id)] : rows);
-      if (!targets.error) setFriends(Array.isArray(targets.data) ? targets.data : []);
+      setBattles(direct ? [direct, ...rows.filter(row => row.id !== direct.id)] : rows);
+      if (focus?.error && !direct && !quiet) setError('Could not open the shared Battle. Tap Refresh to retry.');
     } catch {
       if (!quiet && request === requestId.current) setError('Could not load Friend Battles. Tap Refresh to try again.');
     } finally {
+      window.clearTimeout(timeout);
+      if (battleRequest.current === controller) battleRequest.current = null;
       if (request === requestId.current) setLoading(false);
     }
   }, [matchId, userId]);
@@ -274,7 +326,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
   }, [matchId, focusFound]);
 
   const candidate = draft ?? preferred;
-  const selected = friends.some(friend => friend.id === candidate) ? candidate : '';
+  const selected = friendsState === 'ready' && friends.some(friend => friend.id === candidate) ? candidate : '';
   const incoming = battles?.filter(match => match.status === 'pending' && match.viewer_role === 'opponent') ?? [];
   const focusedMatch = battles?.find(match => match.id === matchId);
   const filter = selectedFilter ?? (focusedMatch && battleMatchesFilter(focusedMatch, 'ended', now) ? 'ended' : 'open');
@@ -283,6 +335,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
   async function loadOlder() {
     const before = cursor.current;
     if (!moreAvailable || !before || working.current || loading) return;
+    cancelRefresh();
     working.current = true;
     const request = ++requestId.current;
     setLoadingMore(true);
@@ -398,8 +451,8 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <div className="min-w-0 flex-1">
             <label htmlFor="battle-friend" className="block text-sm font-medium">Mutual friend</label>
-            <select id="battle-friend" className="mt-1 min-h-11 w-full rounded-xl border border-neutral-300 bg-white px-3 text-sm" value={selected} disabled={busy || !friends.length} onChange={e => { setDraft(e.target.value); setSendConsent(false); }}>
-              <option value="">{battles === null ? 'Loading friends…' : friends.length ? 'Choose a friend' : 'No mutual friends yet'}</option>
+            <select id="battle-friend" className="mt-1 min-h-11 w-full rounded-xl border border-neutral-300 bg-white px-3 text-sm" value={selected} disabled={busy || friendsState !== 'ready' || !friends.length} onChange={e => { setDraft(e.target.value); setSendConsent(false); }}>
+              <option value="">{friendsState === 'loading' ? 'Loading friends…' : friendsState === 'error' ? 'Could not load friends' : friends.length ? 'Choose a friend' : 'No mutual friends yet'}</option>
               {friends.map(friend => <option key={friend.id} value={friend.id}>@{friend.username}</option>)}
             </select>
           </div>
@@ -419,7 +472,8 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
           <span>I agree to share our names, profile photos and scores with signed-in members once accepted, even after voting ends. Until then the invite is private.</span>
         </label>}
       </form>
-      {battles !== null && !friends.length && <p className="text-sm text-neutral-600">Follow each other to send an invite.</p>}
+      {friendsState === 'ready' && !friends.length && <p className="text-sm text-neutral-600">Follow each other to send an invite.</p>}
+      {friendsState === 'error' && <p role="alert" className="text-sm text-neutral-700">Friend list unavailable. <button type="button" className="font-semibold underline" onClick={() => void refreshFriends(true)}>Retry friends</button></p>}
       <div role="status" aria-live="polite">{notice && <p className="text-sm font-semibold text-emerald-800">{notice}</p>}</div>
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
     </section>
@@ -427,7 +481,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
     <section aria-labelledby="battle-list">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 id="battle-list" className="text-lg font-bold text-neutral-900">Battle arena</h2>
-        <button type="button" onClick={() => void refresh()} disabled={loading || busy || loadingMore} className={button}><RefreshCw size={14} aria-hidden="true" className="mr-1 inline" /> Refresh</button>
+        <button type="button" onClick={() => { void refresh(); void refreshFriends(true); }} disabled={loading || busy || loadingMore} className={button}><RefreshCw size={14} aria-hidden="true" className="mr-1 inline" /> Refresh</button>
       </div>
       <div className="mb-3 grid grid-cols-4 gap-1 rounded-2xl border border-neutral-200 bg-neutral-100 p-1" role="group" aria-label="Filter battles">
         {filters.map(option => <button key={option.value} type="button" aria-pressed={filter === option.value} onClick={() => setFilter(option.value)} className={`min-h-11 rounded-xl px-1 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-700 sm:text-sm ${filter === option.value ? 'bg-neutral-700 text-white' : 'text-neutral-700 hover:bg-white'}`}>{option.label}</button>)}
