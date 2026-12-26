@@ -21,6 +21,8 @@ const migrations = [...coreFiles, ...fairFiles,...rewardFiles];
 const worldMessages = [];
 let rejectNextCaraVote=true;
 let releaseRejectedVote;
+let releaseCaraFriends;
+let holdCaraFriends=true;
 const people = ['alice', 'bob', 'cara', 'outsider'].map((username, i) => ({
   id: `00000000-0000-4000-8000-00000000000${i + 1}`, username,
   full_name: username[0].toUpperCase() + username.slice(1),
@@ -117,6 +119,10 @@ async function open(person, mobile = false) {
     const name = target.pathname.replace('/rest/v1/rpc/','');
     if (!Object.hasOwn(rpcArgs,name)) return send([]);
     const params = JSON.parse(request.postData() || '{}');
+    if(name==='photogram_battle_friends'&&person?.username==='cara'&&holdCaraFriends){
+      holdCaraFriends=false;
+      await new Promise(resolve=>{releaseCaraFriends=resolve;});
+    }
     if(name==='photogram_battle_vote'&&person?.username==='cara'&&rejectNextCaraVote){
       rejectNextCaraVote=false;releaseRejectedVote=()=>send({message:'fixture rejection'},400);return;
     }
@@ -181,6 +187,12 @@ try {
   assert.ok(duration > 3540 && duration <= 3600,'chosen 1-hour round starts at acceptance');
   await cara.goto(battleUrl);
   await cara.waitForFunction(()=>[...document.querySelectorAll('article button')].some(b=>/vote/i.test(b.textContent)&&!b.disabled));
+  assert.ok(releaseCaraFriends,'independent friend request has not returned yet');
+  const profileLinks=await cara.$$eval('section[aria-label="Fair voting"] a[aria-label^="View profile"]',links=>links.map(link=>[link.getAttribute('href'),link.getAttribute('aria-label')]));
+  assert.deepEqual(profileLinks,[['/profile/alice','View profile @alice'],['/profile/bob','View profile @bob']]);
+  assert.ok(await cara.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'both accessible profile links fit mobile');
+  releaseCaraFriends();
+  console.log('PASS: shared Battle rendered before a slow friend-list RPC; both member profiles have direct accessible links.');
   const getResultBar=page=>page.$(process.env.PHOTOGRAM_FAIR_RESULT_SELECTOR || 'section[aria-label="Fair voting"] [role=progressbar]');
   assert.equal(await getResultBar(cara),null,'totals hidden until first vote');
   const clickSide=async (page,side)=> {
