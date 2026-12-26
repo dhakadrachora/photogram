@@ -176,11 +176,12 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
     }
   }, []);
   useEffect(() => {
+    const requests = leaderboardRequest;
     void refreshLeaderboard();
     const visible = () => { if (document.visibilityState === 'visible') void refreshLeaderboard(); };
     const timer = window.setInterval(visible, 60_000);
     document.addEventListener('visibilitychange', visible);
-    return () => { ++leaderboardRequest.current; leaderboardBusy.current = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
+    return () => { ++requests.current; leaderboardBusy.current = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
   }, [refreshLeaderboard]);
   function loadOlderLeaderboard() {
     if (!leaderboardMore || leaderboardBusy.current) return;
