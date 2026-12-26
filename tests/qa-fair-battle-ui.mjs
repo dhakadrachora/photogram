@@ -150,11 +150,22 @@ const seen = async (page, value) => {
   try { await page.waitForFunction(text => document.body.innerText.toLowerCase().includes(text.toLowerCase()), {}, value); }
   catch (error) { throw new Error(`Expected ${value} at ${page.url()}: ${(await page.$eval('body', node => node.innerText)).slice(0,650)}`, { cause:error }); }
 };
+const hit = async (page,el) => {
+  await page.bringToFront();
+  await el.evaluate(node => node.scrollIntoView({behavior:'instant',block:'center'}));
+  await new Promise(r=>setTimeout(r,350));
+  const [x,y,valid] = await el.evaluate(node => {
+    const rect=node.getBoundingClientRect(), x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+    return [x,y,node.contains(document.elementFromPoint(x,y))];
+  });
+  assert.ok(valid, 'The control must be visible and unobstructed');
+  await page.mouse.click(x,y);
+};
 const click = async (page, text) => {
   await page.bringToFront();
   const el = await page.waitForFunction(label => [...document.querySelectorAll('button,a')].find(x => x.innerText.trim() === label && x.getClientRects().length && !x.disabled), {}, text);
   await el.evaluate(node => node.scrollIntoView({block:'center', inline:'center'}));
-  await el.asElement().click();
+  await hit(page,el);
 };
 
 
@@ -172,14 +183,14 @@ try {
   await alice.select('#battle-friend', people[1].id);
   await click(alice,'1 hour');
   await alice.waitForSelector('button[data-battle-duration="60"][aria-pressed="true"]');
-  await alice.click('#battle-public-send-consent');
+  await hit(alice,await alice.$('#battle-public-send-consent'));
   await click(alice,'Send public Battle invite');
   await seen(alice,'Waiting for acceptance');
   const [{id}] = (await db.query("select id from photogram_battle_private.battles where status='pending'")).rows;
   const battleUrl=new URL('/battle?match='+id,origin).href;
   await bob.goto(battleUrl);
   await bob.waitForSelector('article input[type=checkbox]');
-  await bob.click('article input[type=checkbox]');
+  await hit(bob,await bob.$('article input[type=checkbox]'));
   await click(bob,'Accept public Battle');
   await bob.waitForSelector('section[aria-label="Fair voting"]');
   await bob.waitForSelector('time[aria-label^="Time left:"]');
@@ -201,6 +212,12 @@ try {
     await page.waitForFunction((sel,side)=>[...document.querySelectorAll(sel)].some(b=>!b.disabled && /vote|switch/i.test(b.textContent+' '+b.getAttribute('aria-label')) && (b.textContent+' '+b.getAttribute('aria-label')).toLowerCase().includes(side)),{},sel,side);
     await page.$$eval(sel,(buttons,side)=>buttons.find(b=>!b.disabled && /vote|switch/i.test(b.textContent+' '+b.getAttribute('aria-label')) && (b.textContent+' '+b.getAttribute('aria-label')).toLowerCase().includes(side)).click(),side);
   };
+  await cara.evaluate(()=>Object.defineProperty(navigator,'share',{value:async data=>{window.__nativeShare=data;},configurable:true}));
+  await click(cara,'Share link');
+  const nativeShare=await cara.evaluate(()=>window.__nativeShare);
+  assert.equal(nativeShare.url,origin.origin+'/battle?match='+id);
+  assert.doesNotMatch(JSON.stringify(nativeShare),/alice|bob/i);
+  console.log('PASS native share points to the exact match without exposing names');
   // Generic poster has no member names or scores; no external sharing is performed in QA.
   await cara.evaluate(()=>{
     Object.defineProperty(navigator,'share',{value:undefined,configurable:true});
@@ -323,4 +340,3 @@ try {
 } finally {
   await browser.close(); await db.close();
 }
-

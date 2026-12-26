@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import ShareMatchLink from './ShareMatchLink';
 import { Clock3, Share2, MessageCircle } from 'lucide-react';
 import { battleAvatar, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
 
@@ -15,7 +16,7 @@ export function battleDurationLabel(minutes?: number | null) {
 export function BattleCountdown({ endsAt }: { endsAt: string }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const refresh = () => setNow(Date.now());
+    const refresh = () => { if (!document.hidden) setNow(Date.now()); };
     refresh();
     const timer = window.setInterval(refresh, 1000);
     document.addEventListener('visibilitychange', refresh);
@@ -44,7 +45,7 @@ function Side({ player, count, percent, tone }: {
     <Link href={`/profile/${encodeURIComponent(player.username)}`} prefetch={false} aria-label={`View profile @${player.username}`} className="block min-w-0 space-y-2 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 hover:underline">
     {/* Existing participant avatar; not included in shared result images. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={battleAvatar(player.avatar_url)} className="mx-auto aspect-square w-full max-w-40 rounded-2xl bg-white object-cover ring-2 ring-white sm:max-w-48" width={112} height={112} referrerPolicy="no-referrer" alt="" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
+    <img decoding="async" src={battleAvatar(player.avatar_url)} className="mx-auto aspect-square w-full max-w-40 rounded-2xl bg-white object-cover ring-2 ring-white sm:max-w-48" width={112} height={112} referrerPolicy="no-referrer" alt="" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
     <div className="min-w-0">
       <p className="truncate text-sm font-bold text-neutral-950 sm:text-base" title={player.full_name?.trim() || player.username}>{player.full_name?.trim() || player.username}</p>
       <p className="truncate text-xs text-neutral-600" title={`@${player.username}`}>@{player.username}</p>
@@ -102,6 +103,7 @@ function PublicBattleShare({matchId}:{matchId:string}) {
  };
  const whatsapp=()=>{const text='Join this Photogram Friend Battle. Sign in to view and vote if eligible. '+destination();window.open('https://api.whatsapp.com/send?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');};
  return <div className="flex flex-wrap gap-2 items-center justify-center text-xs" aria-label="Share this public-to-members Battle">
+  <ShareMatchLink matchId={matchId} />
   <button type="button" className="pg-secondary-action inline-flex gap-1.5" onClick={()=>void poster()}><Share2 size={15} aria-hidden="true"/> Share VS poster</button>
   <button type="button" className="pg-secondary-action inline-flex gap-1.5" onClick={whatsapp}><MessageCircle size={15} aria-hidden="true"/> WhatsApp</button>
   <p className="w-full text-center text-xs text-neutral-700">Shares a generic poster and link, not players’ photos, names or votes. Sign-in required.</p>
