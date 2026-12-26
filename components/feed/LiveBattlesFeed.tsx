@@ -1,5 +1,6 @@
 'use client';
 
+import ShareMatchLink from '@/components/battle/ShareMatchLink';
 import Link from 'next/link';
 import { ArrowUpRight, Clock3, Swords } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -19,13 +20,14 @@ function showable(battle: FriendBattle, now: number) {
 }
 
 function Player({ player }: { player: BattleProfile }) {
-  return <Link href={`/profile/${encodeURIComponent(player.username)}`} prefetch={false} aria-label={`View profile @${player.username}`} className="flex min-w-0 items-center gap-2 rounded-xl focus-visible:outline-2 hover:underline">
+  return <Link href={`/profile/${encodeURIComponent(player.username)}`} prefetch={false} aria-label={`View profile @${player.username}`} className="flex min-w-0 flex-col items-center gap-1 rounded-2xl bg-neutral-50 px-2 py-3 text-center focus-visible:outline-2 hover:underline">
     {/* The photo is public to members for this battle, not a private attachment. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={battleAvatar(player.avatar_url)} width={36} height={36} loading="lazy" referrerPolicy="no-referrer"
-      className="size-9 shrink-0 rounded-full bg-neutral-100 object-cover" alt=""
+    <img src={battleAvatar(player.avatar_url)} decoding="async" width={72} height={72} loading="lazy" referrerPolicy="no-referrer"
+      className="size-16 sm:size-[72px] shrink-0 rounded-full bg-neutral-100 object-cover" alt=""
       onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
-    <span className="min-w-0 truncate text-sm font-semibold text-neutral-950">@{player.username}</span>
+    <span className="w-full truncate text-sm font-semibold text-neutral-950">{player.full_name?.trim() || player.username}</span>
+    <span className="w-full truncate text-xs text-neutral-600 underline underline-offset-2">@{player.username}</span>
   </Link>;
 }
 
@@ -103,9 +105,12 @@ function MemberLiveBattlesFeed({ viewerId }: { viewerId: string }) {
         <span className="text-xs font-bold text-neutral-500">VS</span>
         <Player player={battle.opponent} />
       </div>
-      <Link href={`/battle?match=${encodeURIComponent(battle.id)}`} className="pg-primary-action">
+      <div className="flex flex-wrap items-center gap-2">
+      <Link href={`/battle?match=${encodeURIComponent(battle.id)}`} className="pg-primary-action flex-1">
         {battle.can_vote && !battle.my_vote ? 'View & vote' : 'View Battle'} <ArrowUpRight size={15} aria-hidden="true" />
       </Link>
+      <ShareMatchLink matchId={battle.id} />
+      </div>
     </article>)}
   </section>;
 }

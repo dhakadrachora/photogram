@@ -5,9 +5,15 @@ import { Clock3, Gift, Swords, Trophy } from 'lucide-react';
 export default function PublicBattleIntro({returnTo = '/battle'}: {returnTo?: string}) {
   const signupHref = '/login?mode=signup&next=' + encodeURIComponent(returnTo);
   const loginHref = '/login?next=' + encodeURIComponent(returnTo);
+  const questions = [
+    ['When can I see the score?', 'In a new round, vote to see the totals or wait for voting to close.'],
+    ['Can I vote twice?', 'Each eligible account has one vote per match. Switching sides before the deadline moves your vote. You cannot vote for yourself.'],
+    ['What happens when the timer ends?', 'Voting closes. Open Past to see the final score once the result is confirmed. A tie has no winner.'],
+  ];
   const schema = {
     '@context': 'https://schema.org',
-    '@type': 'WebPage',
+    '@type': 'FAQPage',
+    mainEntity: questions.map(([name, text]) => ({'@type':'Question', name, acceptedAnswer:{'@type':'Answer', text}})),
     '@id': 'https://photogramweb.online/battle#page',
     url: 'https://photogramweb.online/battle',
     name: 'Online Photo Contest Voting: 1v1 Battles | Photogram',
@@ -52,6 +58,10 @@ export default function PublicBattleIntro({returnTo = '/battle'}: {returnTo?: st
       <Link href={signupHref} className="mt-3 inline-block text-sm font-semibold underline">फोटो बैटल शुरू करें</Link>
     </section>
     <section className="pg-battle-panel rounded-2xl border p-5"><h2 className="text-lg font-bold">Need a theme for your photo competition?</h2><p className="mt-2 text-sm leading-relaxed text-neutral-700">Choose from eight portrait challenges and prepare an invitation to share with a friend before you start a round.</p><Link href="/photo-challenge-ideas" className="mt-3 inline-block font-semibold underline">Photo challenge ideas with friends</Link></section>
+    <section className="pg-battle-panel space-y-4 rounded-2xl border p-5">
+      <h2 className="text-lg font-bold">Battle questions</h2>
+      {questions.map(([q,a]) => <div key={q}><h3 className="font-semibold">{q}</h3><p className="mt-1 text-sm leading-relaxed">{a}</p></div>)}
+    </section>
     <BattleRules />
     <section className="pg-battle-panel rounded-2xl border p-5" aria-labelledby="shared-battle-question"><h2 id="shared-battle-question" className="text-lg font-bold">How do shared photo contest links work?</h2><p className="mt-2 text-sm leading-relaxed text-neutral-700">Share the link to a live Battle through WhatsApp or by copying it. Friends sign in to open the exact match and can tap either player's photo or name to visit their member profile. Private invitations never become public through sharing, and the preview does not expose member photos or names.</p></section>
     <p className="text-sm text-neutral-600">Live matches, votes and member profiles require sign-in. <Link className="underline" href="/privacy">Privacy policy</Link> · <Link className="underline" href="/terms">Terms</Link> · <Link className="underline" href="/about">About Photogram</Link></p>

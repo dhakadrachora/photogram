@@ -8,9 +8,10 @@ import { useSearchParams } from 'next/navigation';
 import PublicBattleIntro from '@/components/battle/PublicBattleIntro';
 import BattleRules from '@/components/battle/BattleRules';
 import PublicBattleSharing from '@/components/public-share/PublicBattleSharing';
-import WorldChat from '@/components/world/WorldChat';
-import BattleComments from '@/components/battle/BattleComments';
-import RewardClaimControls from '@/components/battle/RewardClaimControls';
+import dynamic from 'next/dynamic';
+const WorldChat = dynamic(() => import('@/components/world/WorldChat'));
+const BattleComments = dynamic(() => import('@/components/battle/BattleComments'));
+const RewardClaimControls = dynamic(() => import('@/components/battle/RewardClaimControls'));
 import { BattleCountdown, FairBattleVoting, battleDurationLabel, fairDurations, type FairDuration } from '@/components/battle/FairBattleVoting';
 import { ArrowUpRight, Gift, Globe2, Link2, LockKeyhole, RefreshCw, ShieldCheck, Swords, Trophy } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -594,7 +595,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
         })}</div>}
       {leaderboardMore && <button type="button" className={`${button} w-full`} disabled={leaderboardLoading} onClick={loadOlderLeaderboard}>{leaderboardLoading ? 'Checking older results…' : 'Find older qualifying winners'}</button>}
     </section>
-    <WorldChat embedded />
+    <DeferredChat />
     </div>
     <aside className="pg-side-rail pg-battle-panel space-y-3 rounded-2xl border bg-white p-4" aria-labelledby="battle-rail-title">
       <h2 id="battle-rail-title" className="flex items-center gap-2 text-base font-bold text-neutral-950"><Swords size={18} aria-hidden="true" /> Live Battles</h2>
@@ -606,12 +607,30 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
   </div>;
 }
 
+function DeferredChat() {
+  const container = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!container.current || !('IntersectionObserver' in window)) { setReady(true); return; }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        setReady(true);
+        observer.disconnect();
+      }
+    }, {rootMargin:'400px'});
+    observer.observe(container.current);
+    return () => observer.disconnect();
+  }, []);
+  return <div ref={container}>{ready ? <WorldChat embedded /> :
+    <button className={button} type="button" onClick={() => setReady(true)}>Open World Chat</button>}</div>;
+}
+
 function FriendBattlesRoute() {
   const { user } = useAuth();
   const params = useSearchParams();
   const preferred = params.get('friend') ?? '';
   const requested = params.get('match') ?? '';
-  const matchId = matchIdPattern.test(requested) ? requested : '';
+  const matchId = matchIdPattern.test(requested) ? requested.toLowerCase() : '';
   const liveTab = !matchId && params.get('tab') === 'live';
   if (!user) return <PublicBattleIntro returnTo={matchId ? `/battle?match=${encodeURIComponent(matchId)}` : preferred ? `/battle?friend=${encodeURIComponent(preferred)}` : liveTab ? '/battle?tab=live' : '/battle'} />;
   return <BattleHub key={user.id + ':' + matchId + ':' + liveTab} preferred={preferred} matchId={matchId} userId={user.id} liveTab={liveTab} />;
@@ -620,4 +639,3 @@ function FriendBattlesRoute() {
 export default function FriendBattlesPage() {
   return <Suspense fallback={<PublicBattleIntro />}><FriendBattlesRoute /></Suspense>;
 }
-

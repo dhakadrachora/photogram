@@ -201,6 +201,12 @@ try {
     await page.waitForFunction((sel,side)=>[...document.querySelectorAll(sel)].some(b=>!b.disabled && /vote|switch/i.test(b.textContent+' '+b.getAttribute('aria-label')) && (b.textContent+' '+b.getAttribute('aria-label')).toLowerCase().includes(side)),{},sel,side);
     await page.$$eval(sel,(buttons,side)=>buttons.find(b=>!b.disabled && /vote|switch/i.test(b.textContent+' '+b.getAttribute('aria-label')) && (b.textContent+' '+b.getAttribute('aria-label')).toLowerCase().includes(side)).click(),side);
   };
+  await cara.evaluate(()=>Object.defineProperty(navigator,'share',{value:async data=>{window.__nativeShare=data;},configurable:true}));
+  await click(cara,'Share link');
+  const nativeShare=await cara.evaluate(()=>window.__nativeShare);
+  assert.equal(nativeShare.url,origin.origin+'/battle?match='+id);
+  assert.doesNotMatch(JSON.stringify(nativeShare),/alice|bob/i);
+  console.log('PASS native share points to the exact match without exposing names');
   // Generic poster has no member names or scores; no external sharing is performed in QA.
   await cara.evaluate(()=>{
     Object.defineProperty(navigator,'share',{value:undefined,configurable:true});
@@ -323,4 +329,3 @@ try {
 } finally {
   await browser.close(); await db.close();
 }
-
