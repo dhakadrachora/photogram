@@ -19,14 +19,14 @@ function showable(battle: FriendBattle, now: number) {
 }
 
 function Player({ player }: { player: BattleProfile }) {
-  return <div className="flex min-w-0 items-center gap-2">
+  return <Link href={`/profile/${encodeURIComponent(player.username)}`} prefetch={false} aria-label={`View profile @${player.username}`} className="flex min-w-0 items-center gap-2 rounded-xl focus-visible:outline-2 hover:underline">
     {/* The photo is public to members for this battle, not a private attachment. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img src={battleAvatar(player.avatar_url)} width={36} height={36} loading="lazy" referrerPolicy="no-referrer"
       className="size-9 shrink-0 rounded-full bg-neutral-100 object-cover" alt=""
       onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
     <span className="min-w-0 truncate text-sm font-semibold text-neutral-950">@{player.username}</span>
-  </div>;
+  </Link>;
 }
 
 function MemberLiveBattlesFeed({ viewerId }: { viewerId: string }) {
