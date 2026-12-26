@@ -7,7 +7,8 @@ import type { ReactNode } from 'react';
 const AppProviders = dynamic(() => import('./AppProviders'));
 
 export default function Providers({ children }: { children: ReactNode }) {
-  // Keep the demo outside Auth, Posts, service-worker registration and app chrome.
-  if (usePathname() === '/demo') return <>{children}</>;
+  // Dedicated public pages never boot member Auth/Posts or member chrome.
+  const path=usePathname()||'';
+  if (path==='/demo'||/^\/public\/(creator|result)\/[^/]+$/.test(path)) return <>{children}</>;
   return <AppProviders>{children}</AppProviders>;
 }
