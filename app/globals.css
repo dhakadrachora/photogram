@@ -345,7 +345,7 @@ html[data-pg-app-launch="1"] .pg-home-pending .pg-returning-loader,
 
 /* Keep phones on the native-looking mobile shell even when an Android browser
    or embedded WebView initially reports a desktop-sized layout viewport. */
-@media (max-width: 767px), (orientation: portrait) and (max-device-width: 600px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
+@media (max-width: 767px), (orientation: portrait) and (max-device-width: 600px), (pointer: coarse) and (max-width: 1100px), (hover: none) and (max-device-height: 600px) and (max-width: 1100px) {
   .pg-shell > .pg-studio-sidebar { display: none !important; }
   .pg-shell > .pg-studio-top, .pg-shell > .pg-studio-dock { display: flex !important; }
   .pg-shell > .pg-main { padding-left: 0 !important; padding-right: 0; padding-bottom: var(--pg-bottom); width: 100%; max-width: 100%; min-height: calc(100dvh - var(--pg-header)); }
@@ -505,8 +505,8 @@ html[data-pg-app-launch="1"] .pg-home-pending .pg-returning-loader,
   .pg-side-rail { display: block; position: sticky; top: 20px; max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior-y: contain; }
 }
 
-/* Follow the same coarse-portrait fallback as the mobile navigation shell. */
-@media (max-width: 767px), (orientation: portrait) and (max-device-width: 600px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
+/* Follow the same touch fallback as the mobile navigation shell. */
+@media (max-width: 767px), (orientation: portrait) and (max-device-width: 600px), (pointer: coarse) and (max-width: 1100px), (hover: none) and (max-device-height: 600px) and (max-width: 1100px) {
   .pg-page-frame { padding-inline:12px; }
   .pg-studio-feed { max-width:100%; }
   .pg-with-rail { grid-template-columns: minmax(0, 1fr); }
@@ -533,8 +533,21 @@ html[data-pg-app-launch="1"] .pg-home-pending .pg-returning-loader,
 .pg-battle-versus::after { content:'VS'; position:absolute; left:50%; top:clamp(44px,10vw,90px); transform:translate(-50%,-50%); width:34px; height:34px; display:grid; place-items:center; border:2px solid white; background:#27314c; color:white; border-radius:50%; font-size:11px; font-weight:800; pointer-events:none; }
 
 /* Mobile feed media reaches the viewport edge; the content inside cards remains padded. */
-@media (max-width: 767px), (orientation: portrait) and (max-device-width: 600px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
+@media (max-width: 767px), (orientation: portrait) and (max-device-width: 600px), (pointer: coarse) and (max-width: 1100px), (hover: none) and (max-device-height: 600px) and (max-width: 1100px) {
   .pg-studio-feed .pg-post { width:calc(100% + 24px); margin-inline:-12px; border-inline:0; border-radius:0; }
 }
 
 @media(max-width:767px){.pg-battle-sticky-actions{position:sticky;bottom:calc(var(--pg-bottom) + 5px);z-index:10;box-shadow:0 -3px 14px #17171718;}}
+
+.pg-shell :is(button, a, summary, [role=button]) { touch-action: manipulation; }
+.pg-studio-dock > .pg-studio-nav-item { position:relative; height:100%; }
+.pg-studio-dock > .pg-studio-nav-item:active, .pg-studio-top .pg-studio-icon:active { background:var(--pg-selection); }
+.pg-route-pending { position:absolute; inset:0; border-radius:12px; box-shadow:inset 0 -3px var(--pg-action); pointer-events:none; }
+.pg-main { scroll-padding-block:var(--pg-header) var(--pg-bottom); }
+.pg-shell :is(input,textarea,button,a) { scroll-margin-block:var(--pg-header) var(--pg-bottom); }
+@media (pointer:coarse) and (max-width:1100px) and (max-height:520px) {
+  .pg-shell { --pg-header:calc(48px + env(safe-area-inset-top,0px)); --pg-bottom:calc(50px + env(safe-area-inset-bottom,0px)); }
+  .pg-studio-dock .pg-studio-nav-item { flex-direction:row; gap:5px; }
+  .pg-studio-dock, .pg-studio-top { padding-inline:max(8px, env(safe-area-inset-left,0px)) max(8px, env(safe-area-inset-right,0px)); }
+  .pg-battle-sticky-actions { position:static; }
+}
