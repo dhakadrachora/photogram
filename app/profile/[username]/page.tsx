@@ -12,7 +12,7 @@ import { friendBattlesEnabled } from '@/lib/friendBattles';
 import { useAuth } from '@/context/AuthContext';
 import { useProfileStats } from '@/hooks/useProfileStats';
 import { usePosts } from '@/context/PostsContext';
-const FollowingListModal = dynamic(() => import('@/components/profile/ProfileModals').then(m => m.FollowingListModal));
+const FollowingListModal = dynamic(() => import('@/components/profile/ProfileModals').then(m => m.FollowingListModal), { loading: () => <p role="status" className="p-4">Opening people list…</p> });
 const EditProfileModal = dynamic(() => import('@/components/modals/EditProfileModal').then(m => m.EditProfileModal), { loading: () => <p role="status" className="p-4">Opening editor…</p> });
 import Link from 'next/link';
 import {

@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useRouteWarmup } from '@/hooks/useRouteWarmup';
 import { useAuth } from '@/context/AuthContext';
@@ -13,7 +13,7 @@ const SearchDrawer = dynamic(() => import('@/components/modals/SearchDrawer').th
 import { GoogleSignIn } from '@/components/auth/GoogleSignIn';
 import { takeGoogleReturn } from '@/lib/googleSignInReturn';
 import PhotogramMark from './PhotogramMark';
-const AnnouncementAlerts = dynamic(() => import('./AnnouncementAlerts'));
+const AnnouncementAlerts = dynamic(() => import('./AnnouncementAlerts'), { loading: () => null });
 import { FeatureErrorBoundary } from '@/components/common/FeatureErrorBoundary';
 
 interface AppLayoutProps {
@@ -107,7 +107,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       <main className="pg-main md:pl-18 xl:pl-60" id="pg-main">
         {backgroundReady && pathname === '/' && <AnnouncementAlerts showPushPrompt />}
         <FeatureErrorBoundary key={pathname} name="Page Content">
-          {children}
+          <Suspense fallback={<p className="pg-page-frame py-6 text-sm text-neutral-600" role="status">Opening page…</p>}>{children}</Suspense>
         </FeatureErrorBoundary>
       </main>
 
@@ -116,20 +116,33 @@ export function AppLayout({ children }: AppLayoutProps) {
 
       {/* Global Modals & Drawers */}
       <FeatureErrorBoundary name="Notifications">
+        <Suspense fallback={isNotificationsOpen ? <PanelLoading label="Notifications" onClose={() => setIsNotificationsOpen(false)} /> : null}>
         {(backgroundReady || isNotificationsOpen) && <NotificationsModal onUnread={setUnread} onBattlePending={setPendingBattles}
           isOpen={isNotificationsOpen}
           onClose={() => setIsNotificationsOpen(false)}
         />}
+        </Suspense>
       </FeatureErrorBoundary>
 
       <FeatureErrorBoundary name="Search">
+        <Suspense fallback={isSearchOpen ? <PanelLoading label="Search" onClose={() => setIsSearchOpen(false)} /> : null}>
         {isSearchOpen && <SearchDrawer
           isOpen={isSearchOpen}
           onClose={() => setIsSearchOpen(false)}
         />}
+        </Suspense>
       </FeatureErrorBoundary>
     </div>
   );
+}
+
+// Keep the signed-in shell visible while an on-demand modal bundle arrives.
+function PanelLoading({label,onClose}:{label:string;onClose:()=>void}) {
+  return <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/25 p-4 pt-20" role="status" aria-label={`Opening ${label}`}>
+    <div className="w-full max-w-sm rounded-xl border border-neutral-200 bg-white p-4 shadow-lg text-neutral-900 flex items-center justify-between gap-2">
+      <span>Opening {label}…</span><button type="button" className="rounded-lg border border-neutral-300 px-3 py-2 text-sm" onClick={onClose}>Cancel</button>
+    </div>
+  </div>;
 }
 
 export default AppLayout;

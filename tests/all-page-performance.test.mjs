@@ -31,3 +31,10 @@ test('people, inbox and world chat distinguish loading/errors and retain retry p
  assert.match(inbox,/retryInbox/);
  assert.match(read('components/world/WorldChat.tsx'),/abortSignal\(controller.signal\)/);
 });
+
+test('on-demand modal imports cannot hide the authenticated app shell',()=>{
+ const layout=read('components/layout/AppLayout.tsx');
+ assert.match(layout,/Suspense fallback=\{isSearchOpen \? <PanelLoading/);
+ assert.match(layout,/Suspense fallback=\{isNotificationsOpen \? <PanelLoading/);
+ assert.match(layout,/AnnouncementAlerts.*loading: \(\) => null/);
+});

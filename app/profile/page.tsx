@@ -9,8 +9,8 @@ import React, { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useProfileStats } from '@/hooks/useProfileStats';
 const EditProfileModal = dynamic(() => import('@/components/modals/EditProfileModal').then(m => m.EditProfileModal), { loading: () => <p role="status" className="p-4">Opening editor…</p> });
-const ProfileQrModal = dynamic(() => import('@/components/profile/ProfileModals').then(m => m.ProfileQrModal));
-const FollowingListModal = dynamic(() => import('@/components/profile/ProfileModals').then(m => m.FollowingListModal));
+const ProfileQrModal = dynamic(() => import('@/components/profile/ProfileModals').then(m => m.ProfileQrModal), { loading: () => <p role="status" className="p-4">Opening QR code…</p> });
+const FollowingListModal = dynamic(() => import('@/components/profile/ProfileModals').then(m => m.FollowingListModal), { loading: () => <p role="status" className="p-4">Opening people list…</p> });
 import { FeatureErrorBoundary } from '@/components/common/FeatureErrorBoundary';
 import Link from 'next/link';
 import {
