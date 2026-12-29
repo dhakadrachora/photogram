@@ -1,7 +1,9 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
+import { useRouter } from 'next/navigation';
+import { canWarmRoute } from '@/hooks/useRouteWarmup';
 import Image from 'next/image';
 import { LucideIcon } from 'lucide-react';
 import { Profile } from '@/lib/types';
@@ -18,6 +20,11 @@ interface SidebarItemProps {
   user?: Profile | null;
 }
 
+function NavigationProgress() {
+  const { pending } = useLinkStatus();
+  return pending ? <span className="pg-route-pending" role="status"><span className="sr-only">Opening page…</span></span> : null;
+}
+
 export function SidebarItem({
   label,
   href,
@@ -29,6 +36,8 @@ export function SidebarItem({
   isProfile = false,
   user,
 }: SidebarItemProps) {
+  const router = useRouter();
+  const warm = () => { if (href && !isActive && canWarmRoute()) router.prefetch(href); };
   const content = (
     <div
       className={`pg-nav-row group flex items-center gap-3 px-3 py-3 rounded-xl transition-colors ${
@@ -85,12 +94,14 @@ export function SidebarItem({
       <Link
         href={href}
         prefetch={href === '/' || href === '/battle' ? undefined : false}
+        onMouseEnter={warm}
+        onFocus={warm}
         aria-label={label}
         aria-current={isActive ? 'page' : undefined}
         data-testid={`nav-${label.toLowerCase()}`}
-        className="block"
+        className="relative block"
       >
-        {content}
+        {content}<NavigationProgress />
       </Link>
     );
   }

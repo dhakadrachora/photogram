@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import React, { useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { useRouteWarmup } from '@/hooks/useRouteWarmup';
 import { useAuth } from '@/context/AuthContext';
 import { DesktopSidebar } from './DesktopSidebar';
 import { MobileTopNav } from './MobileTopNav';
@@ -36,6 +37,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [backgroundReady, setBackgroundReady] = useState(false);
   const viewerId = user?.id;
+  useRouteWarmup(viewerId, !isLoading && !isAuthPage && !sessionError);
   // Give session and the active page a head start over background traffic.
   // Explicitly opening notifications bypasses this delay.
   useEffect(() => {

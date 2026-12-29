@@ -46,6 +46,8 @@ function DirectInbox() {
   const targetUserId = params.get('user');
   const targetUsername = params.get('username');
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [inboxStatus,setInboxStatus] = useState<'loading'|'ready'|'error'>('loading');
+  const [inboxAttempt, retryInbox] = useState(0);
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
   const targetRequest = useRef(0);
   const selectConversation = (id: string | null) => {
@@ -165,7 +167,13 @@ function DirectInbox() {
     if (!user?.id || !isSupabaseConfigured() || user.id === 'usr_me') return;
 
     let disposed = false;
+    const controller = new AbortController();
+    setInboxStatus("loading");
     const fetchLiveMessages = async () => {
+      const request = new AbortController();
+      const abort = () => request.abort();
+      controller.signal.addEventListener('abort', abort, {once:true});
+      const timeout = window.setTimeout(abort, 18000);
       try {
         const { data, error } = await supabase
           .from('messages')
@@ -181,10 +189,18 @@ function DirectInbox() {
             created_at
           `)
           .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
-          .order('created_at', { ascending: false });
+          .order('created_at', { ascending: false })
+          .abortSignal(request.signal);
+        if (error) throw error;
+        if (disposed) return;
 
-        if (!disposed && !error && data && data.length > 0) {
+        if (data && data.length > 0) {
           data.reverse();
+          // Fetch conversation partners in parallel with local message decryption.
+          const partnerIds = [...new Set(data.map(row => row.sender_id === user.id ? row.receiver_id : row.sender_id))];
+          const partnerRequest = supabase.from('profiles')
+            .select('id, username, full_name, avatar_url, is_verified, bio')
+            .in('id', partnerIds).abortSignal(request.signal).then(result=>result, error=>({data:null,error}));
           const myKeys = await getOrCreateDeviceKeyPair(user.id);
           const newHistory: Record<string, Message[]> = {};
 
@@ -225,18 +241,9 @@ function DirectInbox() {
             });
 
             // Ensure every remote conversation partner appears in conversations list
-            const partnerIds = Array.from(
-              new Set(
-                (data as any[]).map((row) =>
-                  row.sender_id === user.id ? row.receiver_id : row.sender_id
-                )
-              )
-            );
             if (partnerIds.length > 0) {
-              const { data: partnerProfiles } = await supabase
-                .from('profiles')
-                .select('id, username, full_name, avatar_url, is_verified, bio')
-                .in('id', partnerIds);
+              const { data: partnerProfiles, error: partnerError } = await partnerRequest;
+              if (partnerError) throw partnerError;
 
               if (partnerProfiles && !disposed) {
                 setConversations((prev) => {
@@ -273,8 +280,13 @@ function DirectInbox() {
             }
           }
         }
+        if (!disposed) setInboxStatus('ready');
       } catch (err) {
+        if (!disposed) setInboxStatus('error');
         console.warn('Could not fetch live Supabase messages:', err);
+      } finally {
+        window.clearTimeout(timeout);
+        controller.signal.removeEventListener('abort', abort);
       }
     };
 
@@ -328,9 +340,10 @@ function DirectInbox() {
 
     return () => {
       disposed = true;
+      controller.abort();
       void supabase.removeChannel(channel);
     };
-  }, [user?.id]);
+  }, [user?.id, inboxAttempt]);
 
   const activeConv = conversations.find((c) => c.id === activeConvId);
   const activeMessages = useMemo(() => {
@@ -614,6 +627,11 @@ function DirectInbox() {
                 </div>
               );
             })
+          ) : inboxEmpty && inboxStatus !== 'ready' ? (
+            <div role="status" className="flex flex-1 flex-col items-center justify-center p-6 text-center text-neutral-600">
+              <p>{inboxStatus === 'loading' ? 'Loading conversations…' : 'Could not load conversations.'}</p>
+              {inboxStatus === 'error' && <button type="button" className="pg-secondary-action mt-3" onClick={()=>retryInbox(n=>n+1)}>Retry</button>}
+            </div>
           ) : inboxEmpty ? (
             <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
               <span className="mb-4 grid size-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-800"><Send className="size-6" aria-hidden="true" /></span>

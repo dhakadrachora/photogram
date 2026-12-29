@@ -1,4 +1,5 @@
 'use client';
+import dynamic from 'next/dynamic';
 import { safeProfileWebsite } from '@/lib/safeProfileWebsite';
 
 import SafetyActions from '@/components/safety/SafetyActions';
@@ -11,8 +12,8 @@ import { friendBattlesEnabled } from '@/lib/friendBattles';
 import { useAuth } from '@/context/AuthContext';
 import { useProfileStats } from '@/hooks/useProfileStats';
 import { usePosts } from '@/context/PostsContext';
-import { FollowingListModal } from '@/components/profile/ProfileModals';
-import { EditProfileModal } from '@/components/modals/EditProfileModal';
+const FollowingListModal = dynamic(() => import('@/components/profile/ProfileModals').then(m => m.FollowingListModal));
+const EditProfileModal = dynamic(() => import('@/components/modals/EditProfileModal').then(m => m.EditProfileModal), { loading: () => <p role="status" className="p-4">Opening editor…</p> });
 import Link from 'next/link';
 import {
   Settings,
@@ -165,7 +166,7 @@ export default function UserProfilePage() {
   if (!profileData) {
     return (
       <div className="w-full max-w-md mx-auto px-4 py-20 text-center select-none">
-        <h2 className="text-xl font-bold text-white mb-2">Sorry, this page isn&apos;t available.</h2>
+        <h2 className="text-xl font-bold text-neutral-900 mb-2">Sorry, this page isn&apos;t available.</h2>
         <p className="text-xs text-neutral-400 mb-6">
           The link you followed may be broken, or the user @{targetUsername} may have been removed.
         </p>

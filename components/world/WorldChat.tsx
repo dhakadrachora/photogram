@@ -20,9 +20,13 @@ async function readWorldPage(before?: Row) {
   let query = supabase.from('world_messages').select(fields)
     .gte('created_at',new Date(Date.now()-day).toISOString());
   if (before) query = query.or(`created_at.lt.${before.created_at},and(created_at.eq.${before.created_at},id.lt.${before.id})`);
-  const {data,error} = await query.order('created_at',{ascending:false}).order('id',{ascending:false}).limit(pageSize);
-  if (error) throw error;
-  return (data ?? []) as unknown as Row[];
+  const controller=new AbortController();
+  const timeout=window.setTimeout(()=>controller.abort(),12000);
+  try {
+    const {data,error} = await query.order('created_at',{ascending:false}).order('id',{ascending:false}).limit(pageSize).abortSignal(controller.signal);
+    if (error) throw error;
+    return (data ?? []) as unknown as Row[];
+  } finally {window.clearTimeout(timeout);}
 }
 
 export default function WorldChat({ embedded = false }: { embedded?: boolean }) {

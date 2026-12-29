@@ -1,4 +1,5 @@
 'use client';
+import dynamic from 'next/dynamic';
 import { safeProfileWebsite } from '@/lib/safeProfileWebsite';
 
 import { ProfileCompletionCard } from '@/components/profile/ProfileCompletion';
@@ -7,8 +8,9 @@ import BattleVoterBadge from '@/components/battle/BattleVoterBadge';
 import React, { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useProfileStats } from '@/hooks/useProfileStats';
-import { EditProfileModal } from '@/components/modals/EditProfileModal';
-import { ProfileQrModal, FollowingListModal } from '@/components/profile/ProfileModals';
+const EditProfileModal = dynamic(() => import('@/components/modals/EditProfileModal').then(m => m.EditProfileModal), { loading: () => <p role="status" className="p-4">Opening editor…</p> });
+const ProfileQrModal = dynamic(() => import('@/components/profile/ProfileModals').then(m => m.ProfileQrModal));
+const FollowingListModal = dynamic(() => import('@/components/profile/ProfileModals').then(m => m.FollowingListModal));
 import { FeatureErrorBoundary } from '@/components/common/FeatureErrorBoundary';
 import Link from 'next/link';
 import {
@@ -55,7 +57,7 @@ export default function ProfilePage() {
         <div className="pg-owner-body">
           <div className="pg-owner-identity">
             <button type="button" onClick={() => setIsEditModalOpen(true)} aria-label="Change profile photo" className="pg-owner-photo">
-              <Image src={user.avatar_url || '/avatar-default.svg'} alt="" width={84} height={84} className="h-full w-full rounded-full object-cover"/>
+              <Image src={user.avatar_url || '/avatar-default.svg'} alt="" width={84} height={84} priority className="h-full w-full rounded-full object-cover"/>
               <span className="pg-photo-edit"><Camera size={13} /></span>
             </button>
             <div className="min-w-0">
@@ -97,13 +99,13 @@ export default function ProfilePage() {
       <section className="mt-4 rounded-2xl border border-neutral-200 p-4"><h2 className="font-bold">My Battle DP</h2><p className="mt-2 text-sm text-neutral-600">Use one real photo of yourself. No AI-generated faces, stock photos or someone else’s image.</p><Link href="/battle" className="pg-primary-action mt-3">Go to Battles</Link></section>
       {/* QR Profile Code Modal */}
       <FeatureErrorBoundary name="Profile QR">
-        <ProfileQrModal
+        {isQrModalOpen && <ProfileQrModal
           isOpen={isQrModalOpen}
           onClose={() => setIsQrModalOpen(false)}
           user={user}
           copiedLink={copiedLink}
           onCopyLink={handleShareProfile}
-        />
+        />}
       </FeatureErrorBoundary>
 
       {/* Edit Profile Modal */}
@@ -114,14 +116,14 @@ export default function ProfilePage() {
 
       {/* Following Modal */}
       <FeatureErrorBoundary name="Following List">
-        <FollowingListModal
+        {peopleMode && <FollowingListModal
           key={`${user?.id ?? ''}:${peopleMode ?? 'closed'}`}
           isOpen={peopleMode !== null}
           mode={peopleMode ?? 'following'}
           onClose={() => setPeopleMode(null)}
           userId={user?.id}
           onUnfollowed={refreshStats}
-        />
+        />}
       </FeatureErrorBoundary>
     </div>
   );
