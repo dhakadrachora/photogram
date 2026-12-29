@@ -1,5 +1,6 @@
 import { MAX_PHOTO_BYTES, checkUploadPermission, isPhotoFileType, UploadCategory } from '@/lib/uploadPermissions';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { withDeadline } from '@/lib/requestDeadline';
 import { compressImageToWebP, FEED_MAX_PHOTO_DIMENSION, FEED_TARGET_PHOTO_BYTES } from '@/lib/photoCompression';
 export { compressImageToWebP } from '@/lib/photoCompression';
 
@@ -103,7 +104,7 @@ export async function uploadToCloudinary(
   // STRATEGY 1: Real Cloudinary Upload (if keys exist in .env.local)
   // ==============================================================
   const avatar = category === 'allow_profile_photos';
-  const compressed = await compressImageToWebP(file, avatar ? 768 : FEED_MAX_PHOTO_DIMENSION, avatar ? 95 * 1024 : FREE_TIER_LIMITS.TARGET_COMPRESSED_IMAGE_BYTES);
+  const compressed = await withDeadline(compressImageToWebP(file, avatar ? 768 : FEED_MAX_PHOTO_DIMENSION, avatar ? 95 * 1024 : FREE_TIER_LIMITS.TARGET_COMPRESSED_IMAGE_BYTES), 15000, "Photo preparation timed out. Choose a smaller photo and retry.");
   if (compressed.blob.size > MAX_PHOTO_BYTES) throw new Error('Photo exceeds 2 MB.');
   if (!avatar && isCloudinaryAvailable && CLOUD_NAME && UPLOAD_PRESET) {
     try {
@@ -179,7 +180,7 @@ export async function uploadToCloudinary(
       let reusable = false;
       if (!window.crypto?.subtle) throw new Error('Open Photogram in a secure browser to upload your DP.');
       if (avatar) {
-        const { data: { session } } = await supabase.auth.getSession();
+        const { data: { session } } = await withDeadline(supabase.auth.getSession(), 10000, "Could not confirm your session. Try again.");
         if (!session) throw new Error('Sign in again before uploading.');
         const digest = await crypto.subtle.digest('SHA-256', await compressed.blob.arrayBuffer());
         folder += '/' + session.user.id;
@@ -187,18 +188,18 @@ export async function uploadToCloudinary(
         reusable = true;
       }
       const filePath = folder + '/' + filename;
-      const { data: uploadData, error: uploadError } = await supabase.storage
+      const { data: uploadData, error: uploadError } = await withDeadline(supabase.storage
         .from('media')
         .upload(filePath, compressed.blob, {
           cacheControl: '31536000',
           contentType: 'image/webp',
           upsert: false,
-        });
+        }), 25000, 'Could not confirm photo upload. Retry the same photo.');
 
       let reused = false;
       if (uploadError && reusable) {
         // A conflict or lost response alone is insufficient. Check owner-visible metadata.
-        const existing = await supabase.storage.from('media').list(folder, {search: filename, limit: 2});
+        const existing = await withDeadline(supabase.storage.from('media').list(folder, {search: filename, limit: 2}), 10000, 'Could not confirm the upload. Retry the same photo.');
         reused = !!existing.data?.some(row => row.name === filename &&
           Number(row.metadata?.size) === compressed.blob.size && row.metadata?.mimetype === 'image/webp');
       }
@@ -225,6 +226,7 @@ export async function uploadToCloudinary(
       }
     } catch (sbErr) {
       console.warn('Supabase media bucket fallback note:', sbErr);
+      if (sbErr instanceof Error) throw sbErr;
     }
   }
 

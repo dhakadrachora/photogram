@@ -289,7 +289,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      const { data, error } = await supabase.rpc('photogram_username_available', { p_username: clean });
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 10000);
+      const { data, error } = await Promise.resolve(supabase.rpc('photogram_username_available', { p_username: clean }).abortSignal(controller.signal)).finally(() => clearTimeout(timer));
       if (error || typeof data !== 'boolean') {
         return { available: false, reason: 'Could not verify username availability right now.' };
       }
@@ -532,13 +534,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       updated = { ...updated, username: cleanNewUser };
     }
 
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
     try {
       const { data: sbData, error: sbErr } = await supabase
         .from('profiles')
         .update({ ...updated, updated_at: new Date().toISOString() })
         .eq('id', user.id)
         .select('id,username,full_name,avatar_url,bio,website,is_verified')
+        .abortSignal(controller.signal)
         .maybeSingle();
+
+      if (controller.signal.aborted) return { success:false, error:'Could not confirm profile changes. Try again or reopen your profile.' };
 
       if (sbErr) {
         if (sbErr.message.includes('unique') || sbErr.code === '23505') {
@@ -553,8 +560,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSessionCookie();
       return { success: true };
     } catch (err: any) {
-      return { success: false, error: err?.message || 'Failed to update profile.' };
-    }
+      return { success: false, error: controller.signal.aborted ? 'Could not confirm profile changes. Try again or reopen your profile.' : err?.message || 'Failed to update profile.' };
+    } finally { clearTimeout(timer); }
   };
 
   return (

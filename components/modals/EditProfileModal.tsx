@@ -14,6 +14,7 @@ interface EditProfileModalProps {
 export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
   const { user, updateProfile, checkUsernameAvailability } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const saveLock = useRef(false);
 
   const [username, setUsername] = useState(user?.username || '');
   const [name, setName] = useState(user?.full_name || '');
@@ -53,61 +54,66 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saveLock.current || saveSuccess) return;
+    saveLock.current = true;
     setUsernameError(null);
     setIsSaving(true);
+    try {
+      const cleanUser = username.toLowerCase().trim();
+      if (!cleanUser || cleanUser.length < 3) {
+        setUsernameError('Username must be at least 3 characters.');
+        return;
+      }
 
-    const cleanUser = username.toLowerCase().trim();
-    if (!cleanUser || cleanUser.length < 3) {
+      // Check if another user already owns this username
+      if (cleanUser !== user?.username?.toLowerCase()) {
+        const check = await checkUsernameAvailability(cleanUser, user?.id);
+        if (!check.available) {
+          setUsernameError(check.reason || 'This username is already taken. Please choose another.');
+          return;
+        }
+      }
+
+      let savedAvatar = avatarUrl;
+      if (pendingPhoto) {
+        if (!confirmedReal) {setUsernameError("Confirm this is a real photo of yourself.");return;}
+        setIsUploading(true);
+        try {
+          savedAvatar = (await uploadToCloudinary(pendingPhoto, undefined, 'allow_profile_photos')).secure_url;
+          setAvatarUrl(savedAvatar);
+          setPendingPhoto(null);
+        } catch (err) {
+          setUsernameError(err instanceof Error ? err.message : 'Photo upload failed.');
+          return;
+        } finally {
+          setIsUploading(false);
+        }
+      }
+      const res = await updateProfile({
+        username: cleanUser,
+        full_name: name.trim(),
+        bio,
+        website,
+        avatar_url: savedAvatar,
+      });
+
+      if (!res.success) {
+        setUsernameError(res.error || 'Failed to update profile.');
+        return;
+      }
+
+      setSaveSuccess(true);
+      setTimeout(() => {
+        setSaveSuccess(false);
+        onClose();
+      }, 600);
+    } catch (error) {
+      setUsernameError(error instanceof Error ? error.message : 'Could not save your profile. Try again.');
+    } finally {
+      saveLock.current = false;
       setIsSaving(false);
-      setUsernameError('Username must be at least 3 characters.');
-      return;
+      setIsUploading(false);
     }
-
-    // Check if another user already owns this username
-    if (cleanUser !== user?.username?.toLowerCase()) {
-      const check = await checkUsernameAvailability(cleanUser, user?.id);
-      if (!check.available) {
-        setIsSaving(false);
-        setUsernameError(check.reason || 'This username is already taken. Please choose another.');
-        return;
-      }
-    }
-
-    let savedAvatar = avatarUrl;
-    if (pendingPhoto) {
-      if (!confirmedReal) {setUsernameError("Confirm this is a real photo of yourself.");setIsSaving(false);return;}
-      setIsUploading(true);
-      try {
-        savedAvatar = (await uploadToCloudinary(pendingPhoto, undefined, 'allow_profile_photos')).secure_url;
-        setAvatarUrl(savedAvatar);
-        setPendingPhoto(null);
-      } catch (err) {
-        setUsernameError(err instanceof Error ? err.message : 'Photo upload failed.');
-        setIsSaving(false);
-        return;
-      } finally {
-        setIsUploading(false);
-      }
-    }
-    const res = await updateProfile({
-      username: cleanUser,
-      full_name: name.trim(),
-      bio,
-      website,
-      avatar_url: savedAvatar,
-    });
-
-    setIsSaving(false);
-    if (!res.success) {
-      setUsernameError(res.error || 'Failed to update profile.');
-      return;
-    }
-
-    setSaveSuccess(true);
-    setTimeout(() => {
-      setSaveSuccess(false);
-      onClose();
-    }, 600);
   };
 
   return (
@@ -260,7 +266,7 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
             </button>
             <button
               type="submit"
-              disabled={isSaving || isUploading}
+              disabled={isSaving || isUploading || saveSuccess}
               className="pg-primary-action"
             >
               {isSaving ? 'Saving...' : 'Save changes'}
