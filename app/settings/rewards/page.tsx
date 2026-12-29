@@ -5,9 +5,10 @@ import { useEffect,useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { prizeForTier } from '@/lib/friendBattles';
+import { normalizeInstagramReel } from '@/lib/instagramReel';
 
 type QueueStatus='requested'|'delivered';
-type Reward={battle_id:string;username:string;winner_votes:number;other_votes:number;prize_tier:number|null;requested_at:string;status:QueueStatus;delivered_at:string|null};
+type Reward={battle_id:string;username:string;winner_votes:number;other_votes:number;prize_tier:number|null;reel_url:string|null;requested_at:string;status:QueueStatus;delivered_at:string|null};
 
 function OwnerQueue(){
   const [status,setStatus]=useState<QueueStatus>('requested');
@@ -50,25 +51,26 @@ function OwnerQueue(){
     {loading&&<p role="status">Loading reward requests…</p>}
     {allowed===false&&<p>You are not authorized to manage Battle rewards.</p>}
     {allowed===true&&<>
-      <p className="text-sm text-neutral-700">Review verified Battle wins and arrange gifts. Mark a request delivered only after you have actually fulfilled it.</p>
+      <p className="text-sm text-neutral-700">Review verified Battle wins and open each submitted Reel. Confirm the winner owns the public Reel before arranging genuine promotion. Mark delivered only after actual fulfillment.</p>
       <div className="flex flex-wrap gap-2" aria-label="Reward filters">
         {(['requested','delivered'] as const).map(value=><button type="button" key={value} aria-pressed={status===value} disabled={!!active} onClick={()=>{setStatus(value);setOffset(0);setConfirmId(null);setNotice('');}} className={`min-h-11 rounded-xl border px-4 font-semibold ${status===value?'bg-neutral-900 text-white':'border-neutral-200 bg-white'}`}>{value==='requested'?'Pending':'Delivered'}</button>)}
         <button type="button" disabled={loading||!!active} onClick={()=>setRevision(r=>r+1)} className="min-h-11 rounded-xl border border-neutral-200 px-4">Refresh</button>
       </div>
       {!loading&&!rows.length&&!error&&<p className="text-sm text-neutral-700">No {status==='requested'?'pending':'delivered'} reward requests.</p>}
       <ul className="space-y-3">
-        {rows.map(row=><li key={row.battle_id} className="space-y-2 rounded-xl border border-neutral-200 bg-white p-4">
+        {rows.map(row=>{const reel=normalizeInstagramReel(row.reel_url);const ready=!!reel||row.prize_tier===null;return <li key={row.battle_id} className="space-y-2 rounded-xl border border-neutral-200 bg-white p-4">
           <p className="font-semibold">@{row.username}</p>
           <p className="text-sm font-bold">{prizeForTier(row.prize_tier)?.title ?? "Legacy reward"}</p>
           <p className="text-sm text-neutral-800">{row.winner_votes}–{row.other_votes} votes · Margin {row.winner_votes-row.other_votes}</p>
           <p className="text-xs text-neutral-600">Requested: {new Date(row.requested_at).toLocaleString()}</p>
           {row.delivered_at&&<p className="text-xs text-neutral-600">Delivered: {new Date(row.delivered_at).toLocaleString()}</p>}
+          {reel?<a href={reel} target="_blank" rel="noopener noreferrer" className="block break-all text-sm font-semibold text-sky-700 underline">Open Instagram Reel</a>:row.prize_tier!==null&&<p className="text-sm text-amber-800">Waiting for winner’s Reel link.</p>}
           <Link href={`/battle?match=${encodeURIComponent(row.battle_id)}`} className="block text-sm font-semibold text-sky-700 underline">Review Battle result</Link>
-          {row.status==='requested'&&(confirmId===row.battle_id?<div className="space-y-2 rounded-lg bg-neutral-50 p-3">
-            <p className="text-sm font-medium">Confirm only if the gift has actually been delivered to this winner.</p>
+          {row.status==='requested'&&ready&&(confirmId===row.battle_id?<div className="space-y-2 rounded-lg bg-neutral-50 p-3">
+            <p className="text-sm font-medium">Confirm only if the winner owns the Reel and you have actually fulfilled the promotion reward.</p>
             <div className="flex flex-wrap gap-2"><button type="button" disabled={!!active} onClick={()=>void delivered(row.battle_id)} className="min-h-11 rounded-lg bg-neutral-900 px-3 py-2 text-sm font-semibold text-white">Confirm delivery</button><button type="button" disabled={!!active} onClick={()=>setConfirmId(null)} className="min-h-11 rounded-lg border px-3 py-2 text-sm">Cancel</button></div>
           </div>:<button type="button" disabled={!!active} onClick={()=>setConfirmId(row.battle_id)} className="min-h-11 rounded-lg border border-neutral-200 px-3 text-sm font-semibold">Mark delivered</button>)}
-        </li>)}
+        </li>})}
       </ul>
       {(more||offset>0)&&<div className="flex gap-2"><button type="button" disabled={!offset||loading||!!active} onClick={()=>setOffset(o=>Math.max(0,o-50))} className="min-h-11 rounded-lg border px-3 disabled:opacity-50">Previous</button><button type="button" disabled={!more||loading||!!active} onClick={()=>setOffset(o=>o+50)} className="min-h-11 rounded-lg border px-3 disabled:opacity-50">Next</button></div>}
     </>}
