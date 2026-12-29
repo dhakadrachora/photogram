@@ -6,13 +6,6 @@ import ShareMatchLink from './ShareMatchLink';
 import { Clock3, Share2, MessageCircle } from 'lucide-react';
 import { battleAvatar, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
 
-export const fairDurations = [{minutes: 60, label: '1 hour'}, {minutes: 360, label: '6 hours'}, {minutes: 1440, label: '24 hours'}] as const;
-export type FairDuration = typeof fairDurations[number]['minutes'];
-
-export function battleDurationLabel(minutes?: number | null) {
-  return fairDurations.find(option => option.minutes === minutes)?.label ?? '24 hours';
-}
-
 export function BattleCountdown({ endsAt }: { endsAt: string }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {

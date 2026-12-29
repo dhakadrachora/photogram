@@ -9,14 +9,14 @@ export const themes = [
   { name: 'Same pose, different place', prompt: 'Agree on one simple pose and take portraits in different safe locations. Avoid exposing anyone’s home address.', criterion: 'Most imaginative interpretation' },
 ] as const;
 
-export function challengeInvitation(index: number, duration: '1' | '6' | '24') {
+export function challengeInvitation(index: number) {
   const theme = themes[index] ?? themes[0];
   return [
     'Let’s try a photo challenge!',
     'Theme: ' + theme.name,
     theme.prompt,
     'Judge: ' + theme.criterion,
-    'Round: ' + duration + (duration === '1' ? ' hour' : ' hours') + ' after we both accept.',
+    'Round: 24 hours after we both accept.',
     'Use a photo you own and agree to share. Join Photogram in your browser and follow me back so we can start a Battle:',
     'https://photogramweb.online/battle',
   ].join('\n');

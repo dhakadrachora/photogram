@@ -551,3 +551,40 @@ html[data-pg-app-launch="1"] .pg-home-pending .pg-returning-loader,
   .pg-studio-dock, .pg-studio-top { padding-inline:max(8px, env(safe-area-inset-left,0px)) max(8px, env(safe-area-inset-right,0px)); }
   .pg-battle-sticky-actions { position:static; }
 }
+
+/* Photogram Arena: crisp white surfaces, ink typography and understated indigo. */
+:root {
+  --pg-paper:#f7f8fa; --pg-line:#e4e7ec; --pg-ink:#181b22; --pg-muted:#5c636f;
+  --pg-action:#202431; --pg-action-hover:#373d4d; --pg-selection:#eef0f4;
+  --pg-card-shadow:0 2px 6px #20243106,0 10px 30px #20243107;
+}
+.pg-battle-hero {
+  background:radial-gradient(ellipse at 100% 0%,#eae6ff 0%,transparent 48%),linear-gradient(145deg,#fff,#f5f4ff);
+  color:#242039;border:1px solid #e1dff0;box-shadow:var(--pg-card-shadow);
+}
+.pg-battle-hero h1{color:#201d31}
+.pg-battle-hero p{color:#52526a}
+.pg-battle-hero-link{background:#ffffffbd;color:#322a54;border-color:#dedbed}
+.pg-battle-hero-link:hover{background:#eae6fb}
+.pg-home-hero a:first-child{background:#28223f;color:white}
+.pg-home-hero a:nth-child(2){background:#fff;color:#332955;border-color:#dedbed}
+.pg-hero-duration,.pg-duration-icon{background:#eae5fb;color:#493580}
+.pg-battle-duration{background:#faf9ff;border-color:#e3def4}
+.pg-battle-reward{background:linear-gradient(145deg,#fff,#f9f6ff);border-color:#e8e1f3;box-shadow:var(--pg-card-shadow)}
+.pg-prize-tier{border-color:#e6e1ef;box-shadow:0 3px 12px #29204405}
+.pg-prize-tier:last-child{background:#f2edff;border-color:#d9cef8}
+.pg-battle-match{border-color:#e3e5ec!important;box-shadow:var(--pg-card-shadow)!important}
+.pg-battle-page .pg-battle-primary,.pg-battle-page [aria-label="Filter battles"] button[aria-pressed="true"]{background:#302749!important}
+.pg-battle-page .pg-battle-primary:not(:disabled):hover{background:#483963!important}
+.pg-battle-countdown{background:#f1eef9;color:#45356e}
+.pg-battle-countdown-urgent{background:#fff0d9;color:#8a3d0b}
+.pg-battle-empty{min-height:100px;display:flex;align-items:center;justify-content:center;text-align:center}
+.pg-owner-banner{background:linear-gradient(110deg,#f1f1f6,#e9e6f7)}
+.pg-owner-card,.pg-profile-head,.pg-settings-card,.pg-battle-panel{box-shadow:var(--pg-card-shadow)}
+.pg-auth-screen{background:radial-gradient(ellipse at 50% 15%,#e9e6f6,transparent 50%),#f7f8fa}
+.pg-auth-card{box-shadow:0 18px 70px #28223f0e}
+@media(max-width:480px){
+  .pg-battle-hero-link{padding:8px 10px;font-size:12px}
+  .pg-battle-page .pg-battle-panel{padding:14px}
+  .pg-home-hero a{min-height:44px}
+}

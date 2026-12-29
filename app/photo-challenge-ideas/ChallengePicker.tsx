@@ -5,9 +5,8 @@ import { challengeInvitation, themes } from './themes';
 
 export default function ChallengePicker() {
   const [themeIndex, setThemeIndex] = useState(0);
-  const [duration, setDuration] = useState<'1' | '6' | '24'>('6');
   const [notice, setNotice] = useState('');
-  const invitation = challengeInvitation(themeIndex, duration);
+  const invitation = challengeInvitation(themeIndex);
 
   async function copy() {
     try {
@@ -19,18 +18,16 @@ export default function ChallengePicker() {
   }
   return <section className="space-y-4 rounded-3xl border border-neutral-200 bg-neutral-50 p-5 sm:p-7" aria-labelledby="challenge-picker">
     <h2 id="challenge-picker" className="text-xl font-bold text-neutral-900">Make a challenge invitation</h2>
-    <p className="text-sm leading-relaxed">Choose a theme and a round length, then send the invitation to a friend. This prepares a message only; it does not create a Battle or cast any votes.</p>
+    <p className="text-sm leading-relaxed">Choose a theme for a 24-hour Battle, then send the invitation to a friend. This prepares a message only; it does not create a Battle or cast any votes.</p>
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="space-y-1 text-sm font-semibold">Theme
         <select className="block w-full rounded-xl border border-neutral-300 bg-white p-3 text-neutral-900" value={themeIndex} onChange={e=>{setThemeIndex(Number(e.target.value));setNotice('');}}>
           {themes.map((item,i)=><option value={i} key={item.name}>{item.name}</option>)}
         </select>
       </label>
-      <label className="space-y-1 text-sm font-semibold">Voting duration
-        <select className="block w-full rounded-xl border border-neutral-300 bg-white p-3 text-neutral-900" value={duration} onChange={e=>{setDuration(e.target.value as '1' | '6' | '24');setNotice('');}}>
-          <option value="1">1 hour</option><option value="6">6 hours</option><option value="24">24 hours</option>
-        </select>
-      </label>
+      <div className="space-y-1 text-sm font-semibold">Voting duration
+        <p className="rounded-xl border border-neutral-200 bg-white p-3 text-neutral-900">24 hours after acceptance</p>
+      </div>
     </div>
     <textarea aria-label="Challenge invitation" readOnly value={invitation} onFocus={e=>e.currentTarget.select()} rows={8} className="w-full rounded-xl border border-neutral-300 bg-white p-3 text-sm text-neutral-800" />
     <div className="flex flex-wrap gap-2">

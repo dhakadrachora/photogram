@@ -12,12 +12,12 @@ import dynamic from 'next/dynamic';
 const PublicBattleSharing = dynamic(() => import('@/components/public-share/PublicBattleSharing'));
 const WorldChat = dynamic(() => import('@/components/world/WorldChat'));
 const RewardClaimControls = dynamic(() => import('@/components/battle/RewardClaimControls'));
-import { BattleCountdown, FairBattleVoting, battleDurationLabel, fairDurations, type FairDuration } from '@/components/battle/FairBattleVoting';
-import { ArrowUpRight, Gift, Globe2, Link2, LockKeyhole, RefreshCw, ShieldCheck, Swords, Trophy } from 'lucide-react';
+import { BattleCountdown, FairBattleVoting } from '@/components/battle/FairBattleVoting';
+import { ArrowUpRight, Clock3, Gift, Globe2, Link2, LockKeyhole, RefreshCw, ShieldCheck, Swords, Trophy } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { isUploadedDp } from '@/lib/profilePhoto';
-import { battleAvatar, battleMatchesFilter, battleResult, battleVotingOpen, leaderboardMinVotes, leaderboardResult, battlePrizes, battlePrize, type BattleFilter, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
+import { BATTLE_DURATION_MINUTES, battleDurationLabel, battleAvatar, battleMatchesFilter, battleResult, battleVotingOpen, leaderboardMinVotes, leaderboardResult, battlePrizes, battlePrize, type BattleFilter, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
 
 const filters = [
   { value: 'open', label: 'Open battles' },
@@ -119,7 +119,7 @@ const safeBattleErrors = new Set([
   'This vote is unavailable.',
   'You cannot vote for your own side.',
   'Verify your email or phone, or wait until your account is one hour old.',
-  'Choose a 1 hour, 6 hour, or 24 hour Battle.',
+  'New Battles must last 24 hours. Refresh Photogram to continue.',
 ]);
 const matchIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -260,7 +260,6 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
     };
   }, [refreshFriends]);
   const [sendConsent, setSendConsent] = useState(false);
-  const [duration, setDuration] = useState<FairDuration>(1440);
   const [acceptConsent, setAcceptConsent] = useState<Record<string, boolean>>({});
   const [now, setNow] = useState(() => Date.now());
   const [draft, setDraft] = useState<string | null>(null);
@@ -408,7 +407,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
     setNotice('');
     try {
       const reply = action === 'invite'
-        ? await supabase.rpc('photogram_battle_invite_fair', { p_friend: id, p_duration_minutes: duration })
+        ? await supabase.rpc('photogram_battle_invite_fair', { p_friend: id, p_duration_minutes: BATTLE_DURATION_MINUTES })
         : action === 'accept-public'
           ? await supabase.rpc('photogram_battle_accept_public', { p_battle: id })
         : action === 'respond'
@@ -425,7 +424,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
         setNow(Date.now());
       }
       if (action === 'respond' && choice === true) setFilter('active');
-      setNotice(action === 'invite' ? 'Invite sent. Your friend can open it from Notifications or the Invites tab.' : action === 'cancel' ? 'Invite withdrawn.' : action === 'vote' ? (match?.my_vote ? 'Vote switched.' : 'Vote recorded.') : action === 'accept-public' ? `Battle is live. Voting is open for ${battleDurationLabel(match?.duration_minutes)}.` : choice ? 'Battle accepted.' : 'Invite declined.');
+      setNotice(action === 'invite' ? 'Invite sent. Your friend can open it from Notifications or the Invites tab.' : action === 'cancel' ? 'Invite withdrawn.' : action === 'vote' ? (match?.my_vote ? 'Vote switched.' : 'Vote recorded.') : action === 'accept-public' ? 'Battle is live. Voting is open for 24 hours.' : choice ? 'Battle accepted.' : 'Invite declined.');
       if (action !== 'vote') window.dispatchEvent(new Event('photogram-battle-activity'));
 
       await refresh();
@@ -458,39 +457,22 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
 
   return <div className="pg-page-frame pg-with-rail pg-battle-page pb-8 pt-5 md:pt-8">
     <div className="min-w-0 space-y-4">
-    <header className="pg-battle-hero flex flex-wrap items-center justify-between gap-3 rounded-3xl p-4 sm:p-5">
-      <div className="min-w-0"><h1 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight sm:text-4xl"><Swords size={27} aria-hidden="true" /> Friend Battles</h1><p className="mt-2 text-sm">Challenge friends. Cast your vote. Celebrate the winner.</p></div>
+    <header className="pg-battle-hero flex flex-col items-start justify-between gap-5 rounded-3xl p-5 sm:p-7">
+      <div className="min-w-0"><h1 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight sm:text-4xl"><Swords size={27} aria-hidden="true" /> Friend Battles</h1><p className="mt-2 text-sm">24 hours. Two real profile photos. One winner.</p></div>
       <nav aria-label="Battle shortcuts" className="flex flex-wrap gap-2">
+        <a href="#battle-list" className="pg-battle-hero-link"><Swords size={17} aria-hidden="true" /> Arena</a>
         <a href="#battle-prizes" className="pg-battle-hero-link"><Gift size={17} aria-hidden="true" /> Prizes</a>
         <a href="#battle-rules" className="pg-battle-hero-link"><ShieldCheck size={17} aria-hidden="true" /> Rules</a>
         <a href="#battle-leaderboard" onClick={()=>setLeaderboardStarted(true)} className="pg-battle-hero-link"><Trophy size={17} aria-hidden="true" /> Leaderboard</a>
         <a href="#battle-chat" className="pg-battle-hero-link"><Globe2 size={17} aria-hidden="true" /> World Chat</a>
       </nav>
     </header>
-    <section id="battle-prizes" className="pg-battle-reward scroll-mt-24 space-y-3 rounded-2xl border border-violet-200 bg-violet-50 p-4 text-violet-950" aria-labelledby="battle-prizes-title">
-      <div className="flex items-center gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-violet-700 text-white"><Gift size={25} aria-hidden="true" /></span>
-        <div><h2 id="battle-prizes-title" className="text-lg font-bold">Battle Prize List</h2><p className="text-xs">Win by the required vote margin. Claim your highest qualifying prize.</p></div>
-      </div>
-      <div className="grid gap-2 sm:grid-cols-3">
-        {battlePrizes.map(prize => <div key={prize.margin} className="rounded-xl border border-violet-200 bg-white p-3">
-          <p className="text-xs font-bold text-violet-800">Win by {prize.margin.toLocaleString('en-IN')}+ votes</p>
-          <p className="mt-1 text-2xl font-extrabold tracking-tight text-neutral-950">{prize.views}</p>
-          <p className="text-sm font-semibold text-neutral-800">Instagram Reels views</p>
-          {prize.likes && <p className="mt-1 text-sm font-bold text-violet-800">+ {prize.likes} likes</p>}
-        </div>)}
-      </div>
-      <p className="text-xs leading-relaxed">Valid public Fair Battles only. Promotion targets are reviewed and fulfilled manually through genuine promotion; exact engagement is not guaranteed. No bots, payment, password or OTP.</p>
-    </section>
-
-    <BattleRules />
-
     {incoming.length > 0 && !matchId && <aside className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 bg-neutral-50 p-3" aria-label="Incoming Battle invites">
       <p className="font-semibold text-neutral-950">{incoming.length === 1 ? `@${incoming[0].challenger.username} challenged you to a Battle` : `${incoming.length} friends challenged you to a Battle`}</p>
       <Link prefetch={false} href={`/battle?match=${encodeURIComponent(incoming[0].id)}`} className={`${primary} inline-flex items-center`}>Review invite</Link>
     </aside>}
 
-    <section className="pg-battle-panel space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 text-neutral-900" aria-labelledby="challenge-friend">
+    <section id="challenge-friend-panel" className="pg-battle-panel scroll-mt-24 space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5 text-neutral-900" aria-labelledby="challenge-friend">
       <h2 id="challenge-friend" className="text-lg font-bold">Challenge a friend</h2>
       {!hasDp && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">Upload your real Battle DP first. <Link href="/profile" className="font-bold underline">Upload DP</Link></p>}
       {selected && chosenFriend && !isUploadedDp(chosenFriend.avatar_url,chosenFriend.id) && <p className="text-sm text-amber-800">Your friend must upload their own real DP before you can challenge them.</p>}
@@ -505,15 +487,10 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
           </div>
           <button className={primary} disabled={!canInvite || !sendConsent || busy} type="submit">Send public Battle invite</button>
         </div>
-        {selected && <fieldset className="space-y-2" disabled={busy}>
-          <legend className="text-sm font-medium">Voting duration after acceptance</legend>
-          <div className="grid grid-cols-3 gap-2">
-            {fairDurations.map(choice => <button key={choice.minutes} type="button" aria-pressed={duration === choice.minutes} data-battle-duration={choice.minutes} onClick={() => setDuration(choice.minutes)}
-              className={`min-h-11 min-w-0 rounded-xl border px-1 text-center text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 ${duration === choice.minutes ? 'border-neutral-800 bg-neutral-800 text-white' : 'border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-50'}`}>
-              {choice.label}
-            </button>)}
-          </div>
-        </fieldset>}
+        <div className="pg-battle-duration flex items-center gap-3 rounded-xl border p-3" data-battle-duration="1440">
+          <span className="pg-duration-icon grid size-10 shrink-0 place-items-center rounded-xl"><Clock3 size={21} aria-hidden="true" /></span>
+          <div><p className="text-sm font-bold">24-hour Battle</p><p className="text-xs text-neutral-600">Voting starts when your friend accepts and closes automatically.</p></div>
+        </div>
         {selected && <label className="flex min-h-11 items-start gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm">
           <input id="battle-public-send-consent" type="checkbox" checked={sendConsent} disabled={!selected || busy} onChange={e => setSendConsent(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-neutral-700" />
           <span>I agree to share our names, profile photos and scores with signed-in members once accepted, even after voting ends. Until then the invite is private.</span>
@@ -535,7 +512,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
       </div>
       {matchId && focusFound === false && <p className="mb-2 text-sm text-neutral-600">This match is not available to your account.</p>}
       {visible === undefined ? <p className="text-sm text-neutral-600">{loading ? 'Loading battles…' : 'No battle information available.'}</p>
-        : !visible.length ? <p className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm text-neutral-600">{filter === 'open' ? 'No open battles or invites.' : moreAvailable ? 'No matches here yet.' : 'No battles in this view.'}</p>
+        : !visible.length ? <p className="pg-battle-empty rounded-2xl border border-neutral-200 bg-white p-5 text-sm text-neutral-600">{filter === 'open' ? 'No open battles or invites.' : moreAvailable ? 'No matches here yet.' : 'No battles in this view.'}</p>
         : <div className="space-y-3">{visible.map((match, index) => {
           const votingOpen = battleVotingOpen(match, now);
           const scored = votingOpen || match.status === 'completed';
@@ -599,6 +576,24 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
       {moreAvailable && <button type="button" className={`${button} mt-3 w-full bg-white`} disabled={loading || busy || loadingMore} onClick={() => void loadOlder()}>{loadingMore ? 'Loading older battles…' : 'Load more battles'}</button>}
       {pageError && <p role="alert" className="mt-2 text-sm text-red-800">{pageError}</p>}
     </section>
+    <section id="battle-prizes" className="pg-battle-reward scroll-mt-24 space-y-3 rounded-2xl border border-violet-200 bg-violet-50 p-4 text-violet-950" aria-labelledby="battle-prizes-title">
+      <div className="flex items-center gap-3">
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-violet-700 text-white"><Gift size={25} aria-hidden="true" /></span>
+        <div><h2 id="battle-prizes-title" className="text-lg font-bold">Battle Prize List</h2><p className="text-xs">Win by the required vote margin. Claim your highest qualifying prize.</p></div>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {battlePrizes.map(prize => <div key={prize.margin} className="pg-prize-tier rounded-xl border border-violet-200 bg-white p-3">
+          <p className="text-xs font-bold text-violet-800">Win by {prize.margin.toLocaleString('en-IN')}+ votes</p>
+          <p className="mt-1 text-2xl font-extrabold tracking-tight text-neutral-950">{prize.views}</p>
+          <p className="text-sm font-semibold text-neutral-800">Instagram Reels views</p>
+          {prize.likes && <p className="mt-1 text-sm font-bold text-violet-800">+ {prize.likes} likes</p>}
+        </div>)}
+      </div>
+      <p className="text-xs leading-relaxed">Valid public Fair Battles only. Promotion targets are reviewed and fulfilled manually through genuine promotion; exact engagement is not guaranteed. No bots, payment, password or OTP.</p>
+    </section>
+
+    <BattleRules />
+
     <section aria-labelledby="weekly-battles" className="pg-battle-panel space-y-3 rounded-2xl border border-neutral-200 bg-white p-4">
       <h2 id="weekly-battles" className="text-lg font-bold text-neutral-900">Weekly top Battles</h2>
       <p className="text-xs text-neutral-600">Completed public-to-members Battles from the last 7 days, ranked by total votes among loaded results only. Separate from reward eligibility and the Battle Leaderboard.</p>

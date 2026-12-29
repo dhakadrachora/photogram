@@ -1,8 +1,9 @@
 'use client';
 
+import { BattleCountdown } from '@/components/battle/FairBattleVoting';
 import ShareMatchLink from '@/components/battle/ShareMatchLink';
 import Link from 'next/link';
-import { ArrowUpRight, Clock3, Swords } from 'lucide-react';
+import { ArrowUpRight, Swords } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { battleAvatar, friendBattlesEnabled, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
@@ -91,20 +92,18 @@ function MemberLiveBattlesFeed({ viewerId }: { viewerId: string }) {
     };
   }, [viewerId]);
 
-  if (!loaded) return <section className="rounded-2xl border border-neutral-200 p-4" aria-busy="true"><h2 className="font-bold">Live Battles</h2><div className="mt-3 h-16 animate-pulse rounded-xl bg-neutral-100" role="status" aria-label="Loading live Battles" /></section>;
-  if (!battles.length) return <section className="rounded-2xl border border-neutral-200 p-4"><h2 className="font-bold">Live Battles</h2><p className="mt-2 text-sm text-neutral-600">{failed?'Could not load live Battles. Retrying shortly…':'No live Battles are showing right now.'}</p><Link href="/battle" className="mt-2 inline-flex font-semibold underline">Open Battle Arena</Link></section>;
+  if (!loaded) return <section className="pg-battle-panel rounded-2xl border border-neutral-200 bg-white p-4" aria-busy="true"><h2 className="font-bold">Live Battles</h2><div className="mt-3 h-16 animate-pulse rounded-xl bg-neutral-100" role="status" aria-label="Loading live Battles" /></section>;
+  if (!battles.length) return <section className="pg-battle-panel rounded-2xl border border-neutral-200 bg-white p-4"><h2 className="font-bold">Live Battles</h2><p className="mt-2 text-sm text-neutral-600">{failed?'Could not load live Battles. Retrying shortly…':'No live Battles are showing right now.'}</p><Link href="/battle" className="mt-2 inline-flex font-semibold underline">Open Battle Arena</Link></section>;
   return <section aria-label="Live Battles" className="mb-4 space-y-2">
     <div className="flex items-center justify-between gap-2">
       <h2 className="flex items-center gap-2 text-base font-bold text-neutral-950"><Swords size={18} aria-hidden="true" /> Live Battles</h2>
       <Link href="/battle?tab=live#battle-list" className="pg-text-action">See all <ArrowUpRight size={15} aria-hidden="true" /></Link>
     </div>
     {battles.map((battle,index) => <article key={battle.id} data-live-battle-id={battle.id}
-      className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-3 shadow-sm sm:p-4">
+      className="pg-battle-match space-y-3 rounded-2xl border border-neutral-200 bg-white p-3 shadow-sm sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="rounded-full bg-neutral-950 px-2.5 py-1 text-xs font-bold text-white pg-live-battle-label">Voting open</span>
-        <span className="inline-flex items-center gap-1 text-xs text-neutral-600"><Clock3 size={14} aria-hidden="true" /> Ends&nbsp;
-          <time dateTime={battle.ends_at!}>{new Intl.DateTimeFormat(undefined, {dateStyle:'medium',timeStyle:'short'}).format(deadline(battle))}</time>
-        </span>
+        <BattleCountdown endsAt={battle.ends_at!} />
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
         <Player priority={index===0} player={battle.challenger} />

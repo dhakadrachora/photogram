@@ -1,6 +1,13 @@
 // The rollout stays off until the matching database migration is deployed and verified.
 export const friendBattlesEnabled = process.env.NEXT_PUBLIC_FRIEND_BATTLES === 'true';
 
+// New invites use one server-enforced window. Historical durations remain readable.
+export const BATTLE_DURATION_MINUTES = 24 * 60;
+
+export function battleDurationLabel(minutes?: number | null) {
+  return minutes === 60 ? '1 hour' : minutes === 360 ? '6 hours' : '24 hours';
+}
+
 export type BattleProfile = {
   id: string;
   username: string;

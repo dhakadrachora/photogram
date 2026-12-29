@@ -34,7 +34,7 @@ export default function PhotoChallengeIdeasPage() {
       <ol className="list-decimal space-y-2 pl-5">
         <li>Choose a theme together. Each participant can use their own portrait or a photo they have permission to share.</li>
         <li>Create or sign in to free Photogram accounts, add the matching profile photos and follow each other.</li>
-        <li>Open <Link href="/battle" className="font-semibold underline">Photo Battles</Link> and invite your mutual friend. Select a 1, 6 or 24 hour round. Voting starts when they accept.</li>
+        <li>Open <Link href="/battle" className="font-semibold underline">Photo Battles</Link> and invite your mutual friend. Each new round lasts 24 hours. Voting starts when they accept.</li>
         <li>Ask friends to judge the photos honestly. Eligible signed-in accounts get one vote; participants cannot vote for their own side. Votes can change before the deadline.</li>
         <li>When the round ends, the higher valid vote total wins. Equal totals are a draw. Check Past to see the result.</li>
       </ol>
