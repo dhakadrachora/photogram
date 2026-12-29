@@ -593,3 +593,36 @@ html[data-pg-app-launch="1"] .pg-home-pending .pg-returning-loader,
 .pg-signin-returning.pg-loading-screen { display: none; }
 html[data-pg-returning="1"] .pg-signin-opening { display: none; }
 html[data-pg-returning="1"] .pg-signin-returning.pg-loading-screen { display: flex; }
+
+/* Premium Battle surfaces: small, responsive and no extra media or runtime dependencies. */
+.pg-premium-hero { position:relative; isolation:isolate; background:radial-gradient(ellipse at 88% 15%,#46405d 0%,transparent 52%),linear-gradient(130deg,#17181f,#242331); border-color:#333342; color:#fff; box-shadow:0 12px 25px #20243122; }
+.pg-premium-hero h1,.light .pg-premium-hero h1{color:#fff}
+.pg-premium-hero p,.light .pg-premium-hero p{color:#d5d3df}
+.pg-premium-hero .pg-battle-hero-link { background:#ffffff12; border-color:#ffffff38; color:#fff; }
+.pg-premium-hero .pg-battle-hero-link:hover{background:#ffffff26}
+.pg-premium-hero-copy{position:relative;z-index:1;max-width:100%}
+.pg-premium-eyebrow { display:inline-flex;align-items:center;gap:7px;min-height:29px;padding:6px 10px;border:1px solid #ffffff38;border-radius:999px;color:#e9e7f1;background:#ffffff0e;font-size:11px;font-weight:750;letter-spacing:.055em; }
+.pg-premium-cta,.pg-premium-ghost { display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:11px 15px;border-radius:13px;font-size:14px;font-weight:700;transition:background-color .16s,transform .16s; }
+.pg-premium-cta{background:#fff;color:#1d1d27;box-shadow:0 3px 10px #0002}
+.pg-premium-cta:hover{background:#eae7f2;transform:translateY(-1px)}
+.pg-premium-ghost{background:#ffffff10;border:1px solid #ffffff30;color:#fff}
+.pg-premium-ghost:hover{background:#ffffff24}
+.pg-premium-emblem{display:none;position:absolute;right:clamp(28px,5vw,68px);top:50%;transform:translateY(-50%);width:190px;height:190px;place-items:center;color:#f7f6fb;pointer-events:none;}
+.pg-premium-emblem-orbit{position:absolute;inset:3px;border:1px solid #ffffff20;border-radius:50%;box-shadow:0 0 0 12px #ffffff05,0 0 0 26px #ffffff03}
+.pg-premium-emblem-inner{display:grid;place-items:center;width:118px;height:118px;border:1px solid #ffffff40;background:linear-gradient(140deg,#ffffff1c,#ffffff05);border-radius:31px;transform:rotate(-10deg);box-shadow:0 15px 40px #0002}
+.pg-premium-emblem-inner svg{width:69px;height:69px;transform:rotate(10deg)}
+.pg-premium-emblem-caption{position:absolute;bottom:0;font-size:9px;letter-spacing:.17em;font-weight:700;color:#d5d3df}
+.pg-premium-emblem-caption span{padding-left:8px;color:#b9b6c3}
+.pg-premium-steps{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 12px;padding:9px 12px;background:white;border:1px solid var(--pg-line);border-radius:16px;box-shadow:var(--pg-card-shadow)}
+.pg-premium-steps span{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--pg-action);font-weight:650;min-height:32px}
+.pg-premium-steps b{font-size:10px;color:#716986;font-variant-numeric:tabular-nums}
+.pg-premium-card{min-width:0;border-color:var(--pg-line);box-shadow:0 3px 16px #20243109}
+.pg-premium-avatar{padding:3px;border:1px solid #cbc6d6;border-radius:50%;box-shadow:0 2px 8px #2024310c}
+.pg-premium-icon{display:grid;place-items:center;width:60px;height:60px;border:1px solid #e3dfeb;border-radius:17px;background:#f2eff6;color:#403952;flex-shrink:0}
+.pg-premium-label{font-size:10px;letter-spacing:.10em;color:#666075;font-weight:800}
+.pg-premium-ready{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:650;color:#16654c}
+.pg-premium-empty{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:#faf9fc;border:1px solid #e9e6ee;border-radius:16px;padding:15px}
+.pg-premium-live-state{font-size:11px;background:#f2f1f5;color:#55505f;border-radius:999px;padding:5px 9px;font-weight:650}
+@media(min-width:950px){.pg-premium-home .pg-premium-hero-copy{max-width:calc(100% - 210px)}.pg-premium-emblem{display:grid}}
+@media(max-width:420px){.pg-premium-steps{gap:3px;padding:7px 10px}.pg-premium-steps span{gap:4px;font-size:11px}.pg-premium-steps span svg{width:14px}.pg-premium-steps b{display:none}.pg-premium-empty>a{width:100%;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.pg-premium-cta,.pg-premium-ghost{transition:none;transform:none}}
