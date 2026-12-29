@@ -1,7 +1,8 @@
 import Link from 'next/link';
+import { memberPage } from '@/lib/pageMetadata';
 import announcements from '@/data/announcements.json';
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Official announcements', robots: { index: false, follow: true } };
+export const metadata = memberPage('Official announcements', 'Photogram news and member notices.');
 export default function AnnouncementsPage() {
   const items = announcements.filter(item => Date.parse(item.publishedAt) <= Date.now()).sort((a,b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   return <main className="mx-auto max-w-xl space-y-4 px-5 py-8 pb-24 text-neutral-900 bg-white min-h-dvh">

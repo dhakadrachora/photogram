@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
     return [
       { source: '/reels/:path*', destination: '/', permanent: true },
       { source: '/daily-photo', destination: '/', permanent: true },
+      { source: '/instagram-alternative', destination: '/battle-guide', permanent: true },
+      { source: '/kota-photo', destination: '/photo-challenge-ideas', permanent: true },
     ];
   },
   eslint: {

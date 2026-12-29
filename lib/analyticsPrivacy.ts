@@ -1,7 +1,7 @@
 import type { BeforeSendEvent } from '@vercel/analytics/next';
 
 const PUBLIC_OR_APP_PATHS = new Set([
-  '/', '/about', '/announcements', '/battle', '/direct', '/explore', '/help',
+  '/', '/about', '/announcements', '/battle', '/battle-guide', '/direct', '/explore', '/help',
   '/instagram-alternative', '/invite', '/kota-photo', '/login', '/privacy',
   '/photo-challenge-ideas', '/profile', '/public/creator', '/public/result', '/report', '/settings', '/terms', '/world',
 ]);
