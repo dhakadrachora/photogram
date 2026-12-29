@@ -457,8 +457,8 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
 
   return <div className="pg-page-frame pg-with-rail pg-battle-page pb-8 pt-5 md:pt-8">
     <div className="min-w-0 space-y-4">
-    <header className="pg-battle-hero flex flex-col items-start justify-between gap-5 rounded-3xl p-5 sm:p-7">
-      <div className="min-w-0"><h1 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight sm:text-4xl"><Swords size={27} aria-hidden="true" /> Friend Battles</h1><p className="mt-2 text-sm">24 hours. Two real profile photos. One winner.</p></div>
+    <header className="pg-battle-hero pg-premium-hero flex flex-col items-start justify-between gap-5 rounded-3xl p-5 sm:p-7">
+      <div className="min-w-0"><span className="pg-premium-eyebrow"><Clock3 size={15} aria-hidden="true"/> THE 24-HOUR ARENA</span><h1 className="mt-3 flex items-center gap-2 text-3xl font-extrabold tracking-tight sm:text-4xl"><Swords size={27} aria-hidden="true" /> Friend Battles</h1><p className="mt-2 text-sm">24 hours. Two real profile photos. One winner.</p></div>
       <nav aria-label="Battle shortcuts" className="flex flex-wrap gap-2">
         <a href="#battle-list" className="pg-battle-hero-link"><Swords size={17} aria-hidden="true" /> Arena</a>
         <a href="#battle-prizes" className="pg-battle-hero-link"><Gift size={17} aria-hidden="true" /> Prizes</a>
@@ -473,7 +473,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
     </aside>}
 
     <section id="challenge-friend-panel" className="pg-battle-panel scroll-mt-24 space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5 text-neutral-900" aria-labelledby="challenge-friend">
-      <h2 id="challenge-friend" className="text-lg font-bold">Challenge a friend</h2>
+      <div className="flex items-center gap-3"><span className="pg-premium-icon" aria-hidden="true"><Swords size={24}/></span><div><span className="pg-premium-label">START HERE</span><h2 id="challenge-friend" className="text-lg font-bold">Challenge a friend</h2></div></div>
       {!hasDp && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">Upload your real Battle DP first. <Link href="/profile" className="font-bold underline">Upload DP</Link></p>}
       {selected && chosenFriend && !isUploadedDp(chosenFriend.avatar_url,chosenFriend.id) && <p className="text-sm text-amber-800">Your friend must upload their own real DP before you can challenge them.</p>}
       <form className="space-y-3" onSubmit={e => { e.preventDefault(); if (selected) void run('invite', selected); }}>
@@ -512,7 +512,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
       </div>
       {matchId && focusFound === false && <p className="mb-2 text-sm text-neutral-600">This match is not available to your account.</p>}
       {visible === undefined ? <p className="text-sm text-neutral-600">{loading ? 'Loading battles…' : 'No battle information available.'}</p>
-        : !visible.length ? <p className="pg-battle-empty rounded-2xl border border-neutral-200 bg-white p-5 text-sm text-neutral-600">{filter === 'open' ? 'No open battles or invites.' : moreAvailable ? 'No matches here yet.' : 'No battles in this view.'}</p>
+        : !visible.length ? <div className="pg-premium-empty rounded-2xl border border-neutral-200 bg-white p-5"><span className="pg-premium-icon" aria-hidden="true"><Swords size={25}/></span><div className="min-w-0 flex-1"><p className="font-bold text-neutral-900">{filter === 'open' ? 'No open battles or invites.' : moreAvailable ? 'No matches here yet.' : 'No battles in this view.'}</p><p className="mt-1 text-sm text-neutral-600">{filter === 'ended' ? 'Finished battles appear here.' : 'Challenge a mutual friend when you’re ready.'}</p></div>{filter !== 'ended' && <a href="#challenge-friend-panel" className="pg-secondary-action shrink-0">Start a Battle <ArrowUpRight size={14} aria-hidden="true"/></a>}</div>
         : <div className="space-y-3">{visible.map((match, index) => {
           const votingOpen = battleVotingOpen(match, now);
           const scored = votingOpen || match.status === 'completed';
