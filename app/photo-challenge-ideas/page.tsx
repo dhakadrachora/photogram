@@ -14,7 +14,7 @@ export default function PhotoChallengeIdeasPage() {
     <nav className="flex flex-wrap items-center justify-between gap-3 text-sm font-semibold"><Link href="/">Photogram</Link><Link className="underline" href="/battle">Play Photo Battles</Link></nav>
     <header className="space-y-4 rounded-3xl border border-neutral-200 bg-neutral-50 p-6 sm:p-9">
       <h1 className="text-3xl font-extrabold tracking-tight text-neutral-900 sm:text-4xl">8 Photo Challenge Ideas With Friends</h1>
-      <p className="leading-relaxed">Pick a portrait theme, agree how to judge it, take one photo each and compare your shots. You can use these creative photo challenge ideas in a group chat or play a timed 1v1 Battle on Photogram, where eligible signed-in members vote. No app-store download is needed.</p>
+      <p className="leading-relaxed">Pick a portrait theme, agree how to judge it, take one photo each and compare your shots. You can use these creative photo challenge ideas in a group chat or play a 24-hour 1v1 Battle on Photogram, where eligible signed-in members vote. No app-store download is needed.</p>
       <Link href="/login?mode=signup&amp;next=%2Fbattle" className="inline-flex rounded-xl bg-neutral-900 px-5 py-3 font-semibold text-white">Start a free photo Battle</Link>
     </header>
     <section aria-labelledby="theme-list" className="space-y-4">
@@ -32,13 +32,13 @@ export default function PhotoChallengeIdeasPage() {
     <section className="space-y-3 leading-relaxed">
       <h2 className="text-2xl font-bold text-neutral-900">How to run a photo challenge online with voting</h2>
       <ol className="list-decimal space-y-2 pl-5">
-        <li>Choose a theme together. Each participant can use their own portrait or a photo they have permission to share.</li>
-        <li>Create or sign in to free Photogram accounts, add the matching profile photos and follow each other.</li>
+        <li>Choose a theme together. Each participant must use one real photo of themselves, not an AI image, stock portrait or another person’s photo.</li>
+        <li>Sign in to free Photogram accounts with Google, add the matching profile photos and follow each other.</li>
         <li>Open <Link href="/battle" className="font-semibold underline">Photo Battles</Link> and invite your mutual friend. Each new round lasts 24 hours. Voting starts when they accept.</li>
         <li>Ask friends to judge the photos honestly. Eligible signed-in accounts get one vote; participants cannot vote for their own side. Votes can change before the deadline.</li>
         <li>When the round ends, the higher valid vote total wins. Equal totals are a draw. Check Past to see the result.</li>
       </ol>
-      <p>Keep the rules fair: don&apos;t buy votes, use fake accounts or pressure people to vote. Check the <Link href="/help#battles" className="font-semibold underline">full Battle rules</Link> and <Link href="/privacy" className="underline">privacy policy</Link> before playing.</p>
+      <p>Keep the rules fair: don&apos;t buy votes, use fake accounts or pressure people to vote. Check the <Link href="/battle-guide" className="font-semibold underline">full Battle rules</Link> and <Link href="/privacy" className="underline">privacy policy</Link> before playing.</p>
     </section>
     <section lang="hi" className="space-y-3 rounded-2xl border border-neutral-200 p-5">
       <h2 className="text-xl font-bold text-neutral-900">दोस्तों के साथ फोटो चैलेंज कैसे करें?</h2>
@@ -51,6 +51,6 @@ export default function PhotoChallengeIdeasPage() {
       <h2 className="text-xl font-bold text-neutral-900">Can I enter a photo contest for cash or Instagram views?</h2>
       <p>This is a friendly photo challenge, not a guaranteed cash-prize or Instagram-views competition. Any eligible Battle prize is subject to Photogram’s Battle rules and manual fulfilment.</p>
     </section>
-    <footer className="flex flex-wrap gap-4 border-t border-neutral-200 pt-5 text-sm font-semibold"><Link className="underline" href="/">Home</Link><Link className="underline" href="/invite">Invite friends</Link><Link className="underline" href="/battle">Battle rules &amp; play</Link><Link className="underline" href="/terms">Community rules</Link></footer>
+    <footer className="flex flex-wrap gap-4 border-t border-neutral-200 pt-5 text-sm font-semibold"><Link className="underline" href="/">Home</Link><Link className="underline" href="/invite">Invite friends</Link><Link className="underline" href="/battle-guide">Battle rules</Link><Link className="underline" href="/terms">Community rules</Link></footer>
   </main>;
 }

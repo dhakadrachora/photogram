@@ -29,6 +29,7 @@ export default function HelpPage() {
         <p>Open Account Privacy in Settings or visit the <Link href="/report#account-deletion" className="text-sky-700 underline">account deletion request page</Link>. You do not need to sign in to email the request. The team must verify ownership before processing it.</p>
       </section>
       <BattleRules sectionId="battles" initiallyOpen />
+      <Link href="/battle-guide" className="block font-medium text-sky-700 underline">Read the 24-hour Battle guide</Link>
       <Link href="/battle" className="block font-medium text-sky-700 underline">Open Friend Battles</Link>
       <Link href="/photo-challenge-ideas" className="block font-medium text-sky-700 underline">Ideas and invitation maker for photo challenges</Link>
       <section id="safety" className="space-y-2 rounded-2xl border border-neutral-200 bg-neutral-50 p-4">

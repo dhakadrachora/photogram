@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: 'Photogram',
     short_name: 'Photogram',
-    description: 'Real profile-photo Battles.',
+    description: '24-hour real profile-photo Battles.',
     start_url: '/?launch=app',
     scope: '/',
     display: 'standalone',

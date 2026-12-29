@@ -1,30 +1,31 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import Providers from './providers';
+import SiteIdentitySchema from '@/components/layout/SiteIdentitySchema';
 import VisitorAnalytics from '@/components/layout/VisitorAnalytics';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://photogramweb.online'),
   title: {
-    default: 'Photogram Web Online | 1v1 DP Battles',
+    default: 'Photogram Web Online | 24-Hour DP Photo Battles',
     template: '%s | Photogram',
   },
-  description: 'Photogram is a free 1v1 profile-photo Battle app. Upload a real DP, challenge friends and vote in live Battles.',
+  description: 'Photogram is a free Made in India photo Battle app. Sign in with Google, upload one real DP, challenge friends in 24-hour 1v1 Battles and vote.',
   alternates: { canonical: '/' },
-  openGraph: { title: 'Photogram Web Online | 1v1 DP Battles', description: 'Upload your real DP, challenge friends in 1v1 Battles and vote in your browser.', url: '/', siteName: 'Photogram', type: 'website', images: [{ url: '/app-logo.png', width: 512, height: 512, alt: 'Photogram app icon' }] },
-  twitter: { card: 'summary_large_image', title: 'Photogram Web Online | 1v1 DP Battles', description: 'Challenge friends in real profile-photo Battles.', images: ['/app-logo.png'] },
+  openGraph: { title: 'Photogram Web Online | 24-Hour DP Photo Battles', description: 'Upload your real DP, challenge friends in 24-hour 1v1 Battles and vote in your browser.', url: '/', siteName: 'Photogram', type: 'website', images: [{ url: '/app-logo.png', width: 512, height: 512, alt: 'Photogram app icon' }] },
+  twitter: { card: 'summary_large_image', title: 'Photogram Web Online | 24-Hour DP Photo Battles', description: 'Challenge friends in 24-hour real profile-photo Battles.', images: ['/app-logo.png'] },
   applicationName: 'Photogram',
   authors: [{ name: 'Photogram Team', url: 'https://photogramweb.online' }],
   generator: 'Next.js',
   keywords: [
     'Photogram',
     'photogramweb.online',
-    'social media app',
+    'DP photo battle',
     'profile photo battle',
     'direct chat',
     'online photo battle voting',
     '1v1 photo contest',
-    'web social network',
+    '24 hour photo contest',
   ],
   creator: 'DhakadRaChora',
   publisher: 'Photogram',
@@ -157,6 +158,7 @@ export default function RootLayout({
         />
       </head>
       <body className="bg-white text-neutral-900 antialiased selection:bg-sky-100 selection:text-sky-950">
+        <SiteIdentitySchema />
         <Providers>{children}</Providers>
         <VisitorAnalytics />
       </body>

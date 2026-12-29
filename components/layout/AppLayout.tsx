@@ -13,6 +13,7 @@ const SearchDrawer = dynamic(() => import('@/components/modals/SearchDrawer').th
 import { GoogleSignIn } from '@/components/auth/GoogleSignIn';
 import { takeGoogleReturn } from '@/lib/googleSignInReturn';
 import PhotogramMark from './PhotogramMark';
+import { SignInOpening } from '@/components/auth/SignInIntro';
 const AnnouncementAlerts = dynamic(() => import('./AnnouncementAlerts'), { loading: () => null });
 import { FeatureErrorBoundary } from '@/components/common/FeatureErrorBoundary';
 
@@ -88,6 +89,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   // Never flash the old marketing homepage while a session is loading.
   if (isLoading) {
+    if (pathname === '/') return <SignInOpening />;
     return <div className="pg-loading-screen" role="status" aria-label="Opening Photogram"><PhotogramMark size={60} /><span className="pg-loading-spinner" aria-hidden="true" /><span>Opening Photogram…</span></div>;
   }
   if (!user) return <GoogleSignIn key={pathname} />;

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
-import PhotogramMark from '@/components/layout/PhotogramMark';
+import { SignInIntro, SignInInformation } from '@/components/auth/SignInIntro';
 import { supabase } from '@/lib/supabase';
 import { safeAuthReturnPath } from '@/lib/authReturnPath';
 import { rememberGoogleReturn, clearGoogleReturn } from '@/lib/googleSignInReturn';
@@ -69,9 +69,7 @@ export function GoogleSignIn({ destination }: { destination?: string }) {
   return (
     <main className="pg-auth-screen flex min-h-dvh flex-col items-center justify-center px-5 py-10 text-neutral-950">
       <div className="pg-auth-card flex w-full max-w-[420px] flex-col items-center p-6 text-center sm:p-9">
-        <PhotogramMark size={78} />
-        <h1 className="mt-6 text-[38px] font-extrabold tracking-[-0.065em]">Photogram</h1>
-        <p className="mt-2 text-sm text-neutral-600">Sign in to play 24-hour 1v1 DP Battles.</p>
+        <SignInIntro />
 
         {embedded ? (
           <p role="status" className="mt-8 rounded-xl border border-neutral-200 p-4 text-sm text-neutral-700">
@@ -95,7 +93,7 @@ export function GoogleSignIn({ destination }: { destination?: string }) {
         <p className="mt-5 max-w-xs text-xs leading-relaxed text-neutral-500">
           By continuing, you agree to our <Link href="/terms" target="_blank" rel="noopener noreferrer" className="font-medium text-neutral-800 underline underline-offset-2">Terms</Link> and <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-medium text-neutral-800 underline underline-offset-2">Privacy Policy</Link>.
         </p>
-        <Link href="/report" className="mt-7 text-xs font-medium text-neutral-700 underline underline-offset-2">Need help?</Link>
+        <SignInInformation />
       </div>
     </main>
   );

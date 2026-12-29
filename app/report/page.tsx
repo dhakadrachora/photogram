@@ -5,8 +5,9 @@ import { getGrievanceContact } from '@/lib/grievanceContact';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Report a safety or privacy concern',
-  description: 'How to report a post, profile, or privacy concern or request deletion of your Photogram account, even when you cannot sign in.',
-  robots: { index: false, follow: true },
+  description: 'How to report a profile, Battle, or privacy concern or request deletion of your Photogram account, even when you cannot sign in.',
+  alternates: { canonical: null },
+  robots: { index: false, follow: true, googleBot: { index: false, follow: true } },
 };
 
 export default function ReportPage() {
@@ -48,9 +49,9 @@ export default function ReportPage() {
       </section>
       <section aria-labelledby="in-app" className="space-y-2">
         <h2 id="in-app" className="text-lg font-semibold">Report from within the app</h2>
-        <p>Open the menu on the post or profile and select Report. On a profile you can also block the account. If someone makes an immediate threat, contact your local emergency services rather than waiting for an app response.</p>
+        <p>Open the menu on a profile and select Report. Use the contact page for concerns about a Battle. On a profile you can also block the account. If someone makes an immediate threat, contact your local emergency services rather than waiting for an app response.</p>
       </section>
-      <p lang="hi">किसी पोस्ट या प्रोफ़ाइल की शिकायत करने के लिए उसका लिंक और समस्या का छोटा विवरण दें। पासवर्ड, OTP या निजी फोटो न भेजें।</p>
+      <p lang="hi">किसी बैटल या प्रोफ़ाइल की शिकायत करने के लिए उसका लिंक और समस्या का छोटा विवरण दें। पासवर्ड, OTP या निजी फोटो न भेजें।</p>
       <nav aria-label="More information" className="flex flex-wrap gap-4 text-sm">
         <Link href="/help#safety" className="text-sky-700 underline">Safety guide</Link>
         <Link href="/privacy" className="text-sky-700 underline">Privacy policy</Link>

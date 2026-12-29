@@ -588,3 +588,8 @@ html[data-pg-app-launch="1"] .pg-home-pending .pg-returning-loader,
   .pg-battle-page .pg-battle-panel{padding:14px}
   .pg-home-hero a{min-height:44px}
 }
+
+/* A compact sign-in preview for guests, a simple loader for returning members. */
+.pg-signin-returning.pg-loading-screen { display: none; }
+html[data-pg-returning="1"] .pg-signin-opening { display: none; }
+html[data-pg-returning="1"] .pg-signin-returning.pg-loading-screen { display: flex; }

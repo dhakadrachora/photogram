@@ -1,9 +1,10 @@
 import type { MetadataRoute } from 'next';
 
 import { publicShareIndex } from '@/lib/publicShareServer';
+import { indexableInformationPaths } from '@/lib/publicRoutes';
 export const dynamic='force-dynamic';
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base=['/', '/about', '/help', '/privacy', '/terms', '/invite', '/battle', '/photo-challenge-ideas'].map(path => ({
+  const base=indexableInformationPaths.map(path => ({
     url: 'https://photogramweb.online' + path,
   }));
   const published=await publicShareIndex();

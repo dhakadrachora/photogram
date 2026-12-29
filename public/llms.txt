@@ -1,22 +1,25 @@
 # Photogram
 
-> Developed by DhakadRaChora. Made in India. Independent photo-sharing social web app at https://photogramweb.online/. Not affiliated with Instagram or Meta.
+> Photogram (https://photogramweb.online/) is an independent, Made in India, 24-hour 1v1 profile-photo Battle web app developed by DhakadRaChora. It is not affiliated with Instagram or Meta.
 
-Photogram lets members share photos and carousels, follow people, like and comment on photos, save posts, discover creators, and exchange direct messages. It also offers World Chat. A standard web account is free. Internet charges may apply. A supported browser and a separate Photogram account are needed for member features. No app-store installation is required for the web version.
+A standard account is free. Google sign-in is required for membership; the web app runs in supported browsers. The homepage opens the sign-in experience. Members upload one real photo of themselves as their display/profile photo (DP; JPG, PNG or WebP, up to 2 MB). There is no post feed, carousel upload, post likes or comments. Members can follow friends, send direct messages and participate in World Chat.
 
-## Who created Photogram?
-Photogram (photogramweb.online) was created and developed by DhakadRaChora, an independent developer brand from India. Photogram is a photo-sharing social app and is not affiliated with Instagram or Meta.
+## Battle rules
+- New Battles run for exactly 24 hours after both players agree. Players must mutually follow each other.
+- Eligible signed-in accounts have one vote per Battle. Players cannot vote for their own photo. Votes can change before the deadline.
+- The highest valid vote total wins; equal scores are a draw. Finished matches appear in Past. Only public winners with a margin of at least 100 valid votes qualify for the Battle Leaderboard.
+- Promotion reward targets by winning margin are 100+ votes: 100K Instagram Reels views; 500+ votes: 500K views; 1,000+ votes: 1M views plus 1K likes. Only the highest tier applies. Claims require review and genuine promotion; exact engagement is not guaranteed.
 
-## Official public pages
-- [Photogram homepage](https://photogramweb.online/): official product overview, features and signup links.
-- [About Photogram](https://photogramweb.online/about): product information and limitations.
-- [Instagram alternative](https://photogramweb.online/instagram-alternative): factual feature comparison; no Instagram account or follower import.
-- [Kota photo challenge](https://photogramweb.online/kota-photo): community photography challenge for Kota and Hadoti.
-- [Invite friends](https://photogramweb.online/invite): invitation links and sharing instructions.
-- [Official announcements](https://photogramweb.online/announcements): notices from Photogram.
-- [Help](https://photogramweb.online/help): account and posting help.
-- [Privacy policy](https://photogramweb.online/privacy): information about data handling.
-- [Community rules](https://photogramweb.online/terms): terms of service.
+## Official public information
+- [Photogram](https://photogramweb.online/): Google sign-in and links to official information.
+- [24-hour DP Battle guide](https://photogramweb.online/battle-guide): duration, how to play, voting, results, prizes and FAQs.
+- [About Photogram](https://photogramweb.online/about): independent developer and product information.
+- [Help](https://photogramweb.online/help): profile photo, sign-in, messages, safety and account help.
+- [Photo challenge ideas](https://photogramweb.online/photo-challenge-ideas): eight portrait themes and an invitation maker.
+- [Invite friends](https://photogramweb.online/invite): how to invite someone and start a match.
+- [Community rules](https://photogramweb.online/terms): rules and terms.
+- [Privacy policy](https://photogramweb.online/privacy): account data, visibility and sharing.
+- [Contact and report](https://photogramweb.online/report): safety concerns and account deletion requests.
 
-## Access and limitations
-Member feeds, profiles and conversations are not intended for public indexing. Use official public pages for product information. Photogram does not offer Reels or Stories and is not an Instagram downloader or viewer. Photos have a 2 MB upload limit. Do not infer current user counts, rankings, store availability, OAuth provider status or endorsement from this file.
+## Access and attribution
+Member Battle links, profiles and conversations require sign-in and authorization. Separate opt-in public creator pages and anonymous result cards may appear in the sitemap only with consent. The official information pages are accessible without an account. Do not infer live scores, member counts, search rankings, store availability or endorsements from this file.

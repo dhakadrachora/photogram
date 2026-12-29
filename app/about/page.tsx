@@ -26,7 +26,7 @@ export default function AboutPage() {
         </div>
         <div>
           <h1 className="text-2xl font-bold font-serif italic">About Photogram</h1>
-          <p className="text-xs text-neutral-400">Capture • Share • Connect</p>
+          <p className="text-xs text-neutral-400">Real profile-photo Battles</p>
           <p className="mt-1 text-xs font-semibold">Developed by DhakadRaChora</p>
           <p className="mt-1 text-xs font-semibold">🇮🇳 Made in India · <a href="https://photogramweb.online/" className="underline">photogramweb.online</a></p>
         </div>
@@ -37,12 +37,12 @@ export default function AboutPage() {
 
         <section className="space-y-2 text-sm"><h2 className="text-base font-semibold text-neutral-900">Who created Photogram?</h2><p>Photogram (photogramweb.online) was created and developed by DhakadRaChora, an independent developer brand from India. Photogram is a profile-photo Battle app and is not affiliated with Instagram or Meta.</p><p lang="hi">Photogram को भारत के स्वतंत्र डेवलपर ब्रांड DhakadRaChora ने बनाया है। इसकी आधिकारिक वेबसाइट photogramweb.online है।</p></section>
         <section className="space-y-2 text-sm">
-          <h2 className="text-base font-semibold text-neutral-900">How is Photogram different?</h2>
+          <h2 className="text-base font-semibold text-neutral-900">How do Photogram Battles work?</h2>
           <p>Photogram is a browser-first Battle app. There is no social photo feed: upload one real image of yourself as your DP, challenge a mutually following friend and let the community vote.</p>
         </section>
         <section className="space-y-2 text-sm">
           <h2 className="text-base font-semibold text-neutral-900">Where should new members start?</h2>
-          <p>Start by creating an account and choosing a username that friends can search for. Visit Explore after signing in to find creators or enter the username of a person you know. To send a message, open their profile and choose Message. Global conversations take place in World Chat; use direct messages instead when a conversation is intended for one other person.</p>
+          <p>Sign in with Google and choose a username that friends can search for. Visit Explore after signing in to find friends or enter the username of a person you know. To send a message, open their profile and choose Message. Global conversations take place in World Chat; use direct messages instead when a conversation is intended for one other person.</p>
           <p>Open Profile → Upload / change DP and choose one real photo of yourself, no larger than 2 MB. Check the preview, confirm it is your own photo and save.</p>
         </section>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
@@ -66,7 +66,7 @@ export default function AboutPage() {
         </div>
         <section className="space-y-2 text-sm">
           <h2 className="text-base font-semibold text-neutral-900">Can I use Photogram instead of Instagram?</h2>
-          <p>Photogram is a separate Battle community. It does not connect to an Instagram account or transfer its followers. For voting rules, read our <Link href="/battle" className="text-sky-700 underline">Battle guide</Link> before creating your account.</p>
+          <p>Photogram is a separate Battle community. It does not connect to an Instagram account or transfer its followers. For voting rules, read our <Link href="/battle-guide" className="text-sky-700 underline">Battle guide</Link> before creating your account.</p>
         </section>
         <section className="space-y-2 text-sm"><h2 className="text-base font-semibold text-neutral-900">Do members have admin privileges?</h2><p>Photogram has no member-facing admin dashboard. Members manage their own profiles; a verified badge is not an admin role. Hosting, database security and service maintenance are separate from ordinary membership.</p></section>
         <nav className="flex flex-wrap gap-4" aria-label="About Photogram">

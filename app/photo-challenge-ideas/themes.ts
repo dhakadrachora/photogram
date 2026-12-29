@@ -5,7 +5,7 @@ export const themes = [
   { name: 'Mirror selfie', prompt: 'Shoot a mirror selfie without showing private documents, addresses or other people in the reflection.', criterion: 'Best framing and composition' },
   { name: 'Everyday style', prompt: 'Choose an everyday outfit and shoot in a safe, familiar setting. Agree that expensive clothing does not earn extra points.', criterion: 'Most original styling' },
   { name: 'Nature portrait', prompt: 'Use a safe garden, park or courtyard as a background. Leave plants and animals undisturbed.', criterion: 'Best relationship between person and setting' },
-  { name: 'Window light', prompt: 'Photograph yourself or a consenting friend beside a window. Try soft light without extra equipment.', criterion: 'Most effective lighting' },
+  { name: 'Window light', prompt: 'Photograph yourself beside a window. Try soft light without extra equipment.', criterion: 'Most effective lighting' },
   { name: 'Same pose, different place', prompt: 'Agree on one simple pose and take portraits in different safe locations. Avoid exposing anyone’s home address.', criterion: 'Most imaginative interpretation' },
 ] as const;
 
@@ -17,7 +17,7 @@ export function challengeInvitation(index: number) {
     theme.prompt,
     'Judge: ' + theme.criterion,
     'Round: 24 hours after we both accept.',
-    'Use a photo you own and agree to share. Join Photogram in your browser and follow me back so we can start a Battle:',
+    'Use one real photo of yourself that you agree to share. Join Photogram in your browser and follow me back so we can start a Battle:',
     'https://photogramweb.online/battle',
   ].join('\n');
 }

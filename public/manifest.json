@@ -1,7 +1,7 @@
 {
   "name": "Photogram",
   "short_name": "Photogram",
-  "description": "Real profile-photo Battles. Upload your own DP and vote.",
+  "description": "24-hour real profile-photo Battles. Upload your own DP and vote.",
   "start_url": "/?launch=app",
   "id": "/",
   "scope": "/",
