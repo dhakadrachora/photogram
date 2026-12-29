@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { dispatchBattleEvent } from '@/lib/battleEventDispatch';
 import { weeklyBattles } from '@/lib/weeklyActivity';
 import { useSearchParams } from 'next/navigation';
-import PublicBattleIntro from '@/components/battle/PublicBattleIntro';
+import PhotogramMark from '@/components/layout/PhotogramMark';
+import { GoogleSignIn } from '@/components/auth/GoogleSignIn';
 import BattleRules from '@/components/battle/BattleRules';
 import PublicBattleSharing from '@/components/public-share/PublicBattleSharing';
 import dynamic from 'next/dynamic';
@@ -634,6 +635,10 @@ function DeferredChat() {
     <button className={button} type="button" onClick={() => setReady(true)}>Open World Chat</button>}</div>;
 }
 
+function BattleLoading() {
+  return <div className="pg-page-frame flex min-h-[50dvh] flex-col items-center justify-center gap-3 text-sm text-neutral-600" role="status" aria-label="Loading Battles"><PhotogramMark size={45} /><span className="pg-loading-spinner" aria-hidden="true" />Loading Battles…</div>;
+}
+
 function FriendBattlesRoute() {
   const { user } = useAuth();
   const params = useSearchParams();
@@ -641,10 +646,10 @@ function FriendBattlesRoute() {
   const requested = params.get('match') ?? '';
   const matchId = matchIdPattern.test(requested) ? requested.toLowerCase() : '';
   const liveTab = !matchId && params.get('tab') === 'live';
-  if (!user) return <PublicBattleIntro returnTo={matchId ? `/battle?match=${encodeURIComponent(matchId)}` : preferred ? `/battle?friend=${encodeURIComponent(preferred)}` : liveTab ? '/battle?tab=live' : '/battle'} />;
+  if (!user) return <GoogleSignIn destination={matchId ? `/battle?match=${encodeURIComponent(matchId)}` : preferred ? `/battle?friend=${encodeURIComponent(preferred)}` : liveTab ? '/battle?tab=live' : '/battle'} />;
   return <BattleHub key={user.id + ':' + matchId + ':' + liveTab} preferred={preferred} matchId={matchId} userId={user.id} liveTab={liveTab} />;
 }
 
 export default function FriendBattlesPage() {
-  return <Suspense fallback={<PublicBattleIntro />}><FriendBattlesRoute /></Suspense>;
+  return <Suspense fallback={<BattleLoading />}><FriendBattlesRoute /></Suspense>;
 }

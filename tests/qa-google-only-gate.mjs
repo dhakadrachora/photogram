@@ -39,6 +39,8 @@ try {
       await page.locator('::-p-text(Continue with Google)').click();
       await page.waitForFunction(()=>location.pathname==='/auth/v1/authorize');
       assert.equal(oauth.searchParams.get('provider'),'google');
+      assert.ok(oauth.searchParams.get('code_challenge'));
+      assert.equal(oauth.searchParams.get('code_challenge_method'),'s256');
       assert.equal(oauth.searchParams.get('redirect_to'),new URL('/',origin).href);
       await page.goto(origin.href,{waitUntil:'domcontentloaded'});
       assert.equal(await page.evaluate(()=>sessionStorage.getItem('pg-google-sign-in-return-v1')),'/battle?match=fixture');

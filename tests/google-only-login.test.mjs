@@ -22,3 +22,19 @@ test('login, signup and forgot links use one OAuth button without a password for
  assert.ok(gate.includes('/terms')&&gate.includes('/privacy'));
  assert.ok(!read('app/settings/page.tsx').includes('type="password"'));
 });
+
+test('battle suspense fallback contains only loading UI, not the public marketing page',()=>{
+ const code=read('app/battle/page.tsx');
+ assert.ok(code.includes('fallback={<BattleLoading />}'));
+ assert.ok(!code.includes('PublicBattleIntro'));
+ assert.ok(code.includes('<GoogleSignIn destination='));
+});
+test('Google OAuth uses PKCE and normalizes hosted aliases to the real callback origin',()=>{
+ const client=read('lib/supabase.ts');
+ const gate=read('components/auth/GoogleSignIn.tsx');
+ assert.ok(client.includes("flowType: 'pkce'"));
+ assert.ok(client.includes('detectSessionInUrl: true'));
+ assert.ok(gate.includes("new URL('/login', 'https://photogramweb.online')"));
+ assert.ok(gate.includes('rememberGoogleReturn(safeDestination)'));
+ assert.ok(gate.includes("query.has('code')"));
+});

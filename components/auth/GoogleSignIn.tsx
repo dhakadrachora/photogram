@@ -18,12 +18,15 @@ export function GoogleSignIn({ destination }: { destination?: string }) {
     setEmbedded(document.documentElement.getAttribute('data-pg-social-browser') === '1');
     const query = new URLSearchParams(window.location.search);
     const fragment = new URLSearchParams(window.location.hash.slice(1));
-    if (query.has('error') || query.has('error_code') || fragment.has('error') || fragment.has('error_code')) {
+    // This screen mounts only after session restoration. Any remaining callback
+    // parameters indicate an incomplete, expired or old-flow sign-in.
+    const failedCallback = query.has('code') || fragment.has('access_token') || fragment.has('refresh_token');
+    if (failedCallback || query.has('error') || query.has('error_code') || fragment.has('error') || fragment.has('error_code')) {
       clearGoogleReturn();
       setError('Google sign-in was not completed. Please try again.');
       // Do not display or retain the provider's error details in the URL.
-      for (const key of ['error', 'error_code', 'error_description']) query.delete(key);
-      window.history.replaceState(null, '', window.location.pathname + (query.size ? '?' + query.toString() : '') + (fragment.has('error') || fragment.has('error_code') ? '' : window.location.hash));
+      for (const key of ['error', 'error_code', 'error_description', 'code', 'sb_flow_id']) query.delete(key);
+      window.history.replaceState(null, '', window.location.pathname + (query.size ? '?' + query.toString() : '') + (failedCallback || fragment.has('error') || fragment.has('error_code') ? '' : window.location.hash));
     }
     const reset = () => { started.current = false; setBusy(false); };
     window.addEventListener('pageshow', reset);
@@ -36,7 +39,17 @@ export function GoogleSignIn({ destination }: { destination?: string }) {
     setBusy(true);
     setError('');
     const requested = destination ?? (window.location.pathname + window.location.search + window.location.hash);
-    rememberGoogleReturn(safeAuthReturnPath(requested));
+    const safeDestination = safeAuthReturnPath(requested);
+    // Deployment aliases may fall back to the canonical Supabase Site URL.
+    // Start Google OAuth on the canonical host so PKCE verifier and the
+    // requested destination are stored on the same origin as the callback.
+    if (window.location.hostname.endsWith('.vercel.app') || window.location.hostname === 'www.photogramweb.online') {
+      const canonical = new URL('/login', 'https://photogramweb.online');
+      if (safeDestination !== '/') canonical.searchParams.set('next', safeDestination);
+      window.location.assign(canonical.href);
+      return;
+    }
+    rememberGoogleReturn(safeDestination);
     try {
       // Use the production homepage callback already registered for Photogram.
       // Deep links are restored in this tab only after a real session loads.
