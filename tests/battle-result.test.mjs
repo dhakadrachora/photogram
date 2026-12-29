@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { battleMatchesFilter, battleVotingOpen, battleResult, leaderboardResult, mysteryBoxWinner } from '../lib/friendBattles.ts';
+import { battleMatchesFilter, battleVotingOpen, battleResult, leaderboardResult, battlePrize, prizeForMargin } from '../lib/friendBattles.ts';
 const challenger={id:'a',username:'alice',full_name:'Alice',avatar_url:null};
 const opponent={id:'b',username:'bob',full_name:'Bob',avatar_url:null};
 const match={id:'fixture',status:'completed',visibility:'public',challenger,opponent,ends_at:'2026-12-21T00:00:00Z',created_at:'2026-12-20T00:00:00Z',challenger_votes:12,opponent_votes:8,my_vote:null,can_vote:false,viewer_role:'spectator'};
@@ -13,25 +13,22 @@ console.log('PASS: winner on either side, vote margin, tie, zero votes and no pr
 assert.equal(battleResult({...match, challenger_votes:null, opponent_votes:null, results_visible:false}), null);
 
 const fair = {...match, rules_version:2, results_visible:true};
-assert.equal(mysteryBoxWinner({...fair,challenger_votes:150,opponent_votes:50}),challenger);
-assert.equal(mysteryBoxWinner({...fair,challenger_votes:50,opponent_votes:150}),opponent);
-assert.equal(mysteryBoxWinner({...fair,challenger_votes:151,opponent_votes:50}),challenger);
-assert.equal(mysteryBoxWinner({...fair,challenger_votes:150,opponent_votes:51}),challenger);
-assert.equal(mysteryBoxWinner({...fair,challenger_votes:100,opponent_votes:25}),challenger);
-assert.equal(mysteryBoxWinner({...fair,challenger_votes:100,opponent_votes:0}),challenger);
-assert.equal(mysteryBoxWinner({...fair,challenger_votes:100,opponent_votes:100}),null);
-for (const status of ['active','pending','declined','expired','cancelled']) assert.equal(mysteryBoxWinner({...fair,status,challenger_votes:150,opponent_votes:50}),null);
-assert.equal(mysteryBoxWinner({...fair,visibility:'private',challenger_votes:150,opponent_votes:50}),null);
-assert.equal(mysteryBoxWinner({...fair,rules_version:1,challenger_votes:150,opponent_votes:50}),null);
-assert.equal(mysteryBoxWinner({...fair,results_visible:false,challenger_votes:150,opponent_votes:50}),null);
-assert.equal(mysteryBoxWinner({...fair,challenger_votes:null,opponent_votes:0}),null);
-assert.equal(mysteryBoxWinner({...fair,challenger_votes:100.5,opponent_votes:0}),null);
-assert.equal(mysteryBoxWinner({...fair,challenger_votes:100,opponent_votes:99}),challenger);
-assert.equal(mysteryBoxWinner({...fair,challenger_votes:99,opponent_votes:100}),opponent);
-assert.equal(mysteryBoxWinner({...fair,challenger_votes:99,opponent_votes:0}),null);
-assert.equal(mysteryBoxWinner({...fair,challenger_votes:1,opponent_votes:101}),opponent);
-assert.equal(mysteryBoxWinner({...fair,challenger_votes:101,opponent_votes:100}),challenger);
-console.log('PASS: Mystery Box final public fair results, threshold, both winners, invalid/private/legacy/hidden/unfinished results.');
+for (const [margin,tier] of [[0,null],[99,null],[100,100],[499,100],[500,500],[999,500],[1000,1000],[1001,1000]]) {
+  assert.equal(prizeForMargin(margin)?.margin ?? null,tier);
+  for (const swap of [false,true]) {
+    const reward=battlePrize({...fair,challenger_votes:swap?25:25+margin,opponent_votes:swap?25+margin:25});
+    assert.equal(reward?.prize.margin ?? null,tier);
+    if (tier) assert.equal(reward.winner,swap?opponent:challenger);
+  }
+}
+assert.equal(prizeForMargin(100.5),null);
+assert.equal(prizeForMargin(Infinity),null);
+assert.equal(prizeForMargin(1000).title,'1M Instagram Reels views + 1K likes');
+for (const patch of [{status:'active'},{status:'pending'},{status:'declined'},{status:'expired'},{status:'cancelled'},{visibility:'private'},{rules_version:1},{results_visible:false},{challenger_votes:null},{challenger_votes:100.5}]) {
+  assert.equal(battlePrize({...fair,challenger_votes:150,opponent_votes:50,...patch}),null);
+}
+assert.equal(battlePrize({...fair,challenger_votes:102,opponent_votes:100}),null);
+console.log('PASS: exact prize boundaries, highest tier only, both player sides, invalid and unofficial results excluded.');
 
 const before = Date.parse('2026-12-20T23:59:59.999Z');
 const atDeadline = Date.parse(match.ends_at);
@@ -63,10 +60,12 @@ assert.equal(leaderboardResult({...fair,challenger_votes:2,opponent_votes:0}),nu
 assert.equal(leaderboardResult({...fair,challenger_votes:99,opponent_votes:0}),null);
 assert.equal(leaderboardResult({...fair,challenger_votes:60,opponent_votes:40}),null);
 assert.equal(leaderboardResult({...fair,challenger_votes:100,opponent_votes:100}),null);
-assert.equal(leaderboardResult({...fair,challenger_votes:100,opponent_votes:99}).winner,challenger);
-assert.equal(leaderboardResult({...fair,challenger_votes:99,opponent_votes:100}).winner,opponent);
-assert.equal(leaderboardResult({...fair,rules_version:1,challenger_votes:101,opponent_votes:100}).winner,challenger);
+assert.equal(leaderboardResult({...fair,challenger_votes:100,opponent_votes:99}),null);
+assert.equal(leaderboardResult({...fair,challenger_votes:150,opponent_votes:50}).winner,challenger);
+assert.equal(leaderboardResult({...fair,challenger_votes:99,opponent_votes:100}),null);
+assert.equal(leaderboardResult({...fair,challenger_votes:50,opponent_votes:150}).winner,opponent);
+assert.equal(leaderboardResult({...fair,rules_version:1,challenger_votes:200,opponent_votes:100}).winner,challenger);
 for (const patch of [{status:'active'},{status:'pending'},{visibility:'private'},{visibility:undefined},{results_visible:false},{results_visible:undefined},{challenger_votes:null},{challenger_votes:100.5}]) {
   assert.equal(leaderboardResult({...fair,challenger_votes:100,opponent_votes:0,...patch}),null);
 }
-console.log('PASS: leaderboard only admits completed visible public winners with 100+ own votes, never ties, private, invalid or under-threshold results.');
+console.log('PASS: leaderboard only admits completed visible public winners with 100+ vote margin, never ties, private, invalid or under-threshold results.');

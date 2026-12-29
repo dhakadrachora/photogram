@@ -67,18 +67,31 @@ export function battleResult(match: FriendBattle) {
     winnerVotes: Math.max(left, right), otherVotes: Math.min(left, right), margin: Math.abs(left - right) };
 }
 
-/** Rewards are only unlocked by final, visible Fair Public Battle results. */
-export const mysteryBoxVotes = 100;
-export function mysteryBoxWinner(match: FriendBattle) {
+/** Only final, visible Fair Public Battle results unlock the highest eligible prize. */
+export const battlePrizes = [
+  { margin: 100, views: '100K', likes: null, title: '100K Instagram Reels views' },
+  { margin: 500, views: '500K', likes: null, title: '500K Instagram Reels views' },
+  { margin: 1000, views: '1M', likes: '1K', title: '1M Instagram Reels views + 1K likes' },
+] as const;
+export function prizeForTier(tier: unknown) {
+  return battlePrizes.find(prize => prize.margin === tier) ?? null;
+}
+export function prizeForMargin(margin: number) {
+  if (!Number.isSafeInteger(margin)) return null;
+  return [...battlePrizes].reverse().find(prize => margin >= prize.margin) ?? null;
+}
+export function battlePrize(match: FriendBattle) {
   if (match.visibility !== 'public' || match.rules_version !== 2 || match.results_visible !== true) return null;
   const result = battleResult(match);
-  return result?.kind === 'winner' && result.winnerVotes >= mysteryBoxVotes ? result.winner : null;
+  if (result?.kind !== 'winner') return null;
+  const prize = prizeForMargin(result.margin);
+  return prize ? { ...result, prize } : null;
 }
 
-/** Only a public final winner with 100 or more votes on their own side is eligible. */
+/** Only a public final winner with a margin of at least 100 votes is eligible. */
 export const leaderboardMinVotes = 100;
 export function leaderboardResult(match: FriendBattle) {
   if (match.visibility !== 'public' || match.results_visible !== true) return null;
   const result = battleResult(match);
-  return result?.kind === 'winner' && result.winnerVotes >= leaderboardMinVotes ? result : null;
+  return result?.kind === 'winner' && result.margin >= leaderboardMinVotes ? result : null;
 }

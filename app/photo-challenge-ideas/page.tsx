@@ -49,7 +49,7 @@ export default function PhotoChallengeIdeasPage() {
       <h2 className="text-xl font-bold text-neutral-900">What if there are more than two friends?</h2>
       <p>Agree on one theme and organise separate 1v1 Battles in pairs. Photogram does not provide a group tournament bracket or anonymous voting poll. You can use the invitation generator to send the same theme to friends and arrange pairings yourselves.</p>
       <h2 className="text-xl font-bold text-neutral-900">Can I enter a photo contest for cash or Instagram views?</h2>
-      <p>This is a friendly photo challenge, not a guaranteed cash-prize or Instagram-views competition. Any eligible Mystery Box reward is subject to Photogram’s Battle rules and manual fulfilment.</p>
+      <p>This is a friendly photo challenge, not a guaranteed cash-prize or Instagram-views competition. Any eligible Battle prize is subject to Photogram’s Battle rules and manual fulfilment.</p>
     </section>
     <footer className="flex flex-wrap gap-4 border-t border-neutral-200 pt-5 text-sm font-semibold"><Link className="underline" href="/">Home</Link><Link className="underline" href="/invite">Invite friends</Link><Link className="underline" href="/battle">Battle rules &amp; play</Link><Link className="underline" href="/terms">Community rules</Link></footer>
   </main>;

@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { useEffect,useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
+import { prizeForTier } from '@/lib/friendBattles';
 
 type QueueStatus='requested'|'delivered';
-type Reward={battle_id:string;username:string;winner_votes:number;other_votes:number;requested_at:string;status:QueueStatus;delivered_at:string|null};
+type Reward={battle_id:string;username:string;winner_votes:number;other_votes:number;prize_tier:number|null;requested_at:string;status:QueueStatus;delivered_at:string|null};
 
 function OwnerQueue(){
   const [status,setStatus]=useState<QueueStatus>('requested');
@@ -58,7 +59,8 @@ function OwnerQueue(){
       <ul className="space-y-3">
         {rows.map(row=><li key={row.battle_id} className="space-y-2 rounded-xl border border-neutral-200 bg-white p-4">
           <p className="font-semibold">@{row.username}</p>
-          <p className="text-sm text-neutral-800">{row.winner_votes}–{row.other_votes} votes</p>
+          <p className="text-sm font-bold">{prizeForTier(row.prize_tier)?.title ?? "Legacy reward"}</p>
+          <p className="text-sm text-neutral-800">{row.winner_votes}–{row.other_votes} votes · Margin {row.winner_votes-row.other_votes}</p>
           <p className="text-xs text-neutral-600">Requested: {new Date(row.requested_at).toLocaleString()}</p>
           {row.delivered_at&&<p className="text-xs text-neutral-600">Delivered: {new Date(row.delivered_at).toLocaleString()}</p>}
           <Link href={`/battle?match=${encodeURIComponent(row.battle_id)}`} className="block text-sm font-semibold text-sky-700 underline">Review Battle result</Link>

@@ -19,11 +19,11 @@ try{
     create table public.profiles(id uuid primary key,username text,full_name text,avatar_url text,is_verified boolean);
     create table public.follows(follower_id uuid,following_id uuid,primary key(follower_id,following_id));
     create table public.user_blocks(blocker_id uuid,blocked_id uuid,primary key(blocker_id,blocked_id));`);
-  const all=[a,b,c,owner,...Array.from({length:200},(_,i)=>uid(i+10))];
+  const all=[a,b,c,owner,...Array.from({length:1200},(_,i)=>uid(i+10))];
   await db.query(`insert into profiles select id,'fixture_'||ord,'Fixture',null,false from unnest($1::uuid[]) with ordinality as x(id,ord)`,[all]);
   await db.query("insert into auth.users select id,'fixture_'||ord||'@example.test',null,now(),null,now()-interval '2 hours' from unnest($1::uuid[]) with ordinality as x(id,ord)",[all]);
   await db.query('insert into follows values($1,$2),($2,$1)',[a,b]);
-  const suffixes=['friend_battles','battle_inbox','battle_pagination','public_battle_voting','battle_leaderboard','battle_live_feed','fair_battle_core','push_scoped','launch_hardening','reward_claims'];
+  const suffixes=['friend_battles','battle_inbox','battle_pagination','public_battle_voting','battle_leaderboard','battle_live_feed','fair_battle_core','push_scoped','launch_hardening','reward_claims','battle_prize_tiers'];
   for(const suffix of suffixes){
     const matching=readdirSync(dir).filter(x=>x.endsWith('_photogram_'+suffix+'.sql'));assert.equal(matching.length,1);
     await db.exec(readFileSync(new URL(matching[0],dir),'utf8'));
@@ -39,21 +39,24 @@ try{
       from unnest($5::uuid[]) with ordinality as x(id,ord)`,[row.id,a,b,left,all.slice(4,4+left+right),valid,row.ends_at]);
     return row.id;
   };
-  const win=await seed(100,99), otherWin=await seed(99,100), low=await seed(99,0),
+  const win=await seed(125,25), otherWin=await seed(25,525), low=await seed(99,0), close=await seed(100,99), top=await seed(1000,0),
     tied=await seed(100,100), old=await seed(100,0,{version:1}),
     privateMatch=await seed(100,0,{visibility:'private',version:1}),
     invalid=await seed(100,0,{valid:false}), live=await seed(100,0,{status:'active',age:-1});
   await identify(a);
   assert.equal((await claim(win)).status,'eligible');
+  assert.equal((await claim(win)).prize_tier,100);
+  assert.equal((await claim(top)).prize_tier,1000);
   assert.equal((await rpc('admin_list','requested',0)).allowed,false);
   await assert.rejects(db.query('select * from photogram_battle_private.reward_claims'),/permission denied/);
-  for(const excluded of [low,tied,old,privateMatch,live,invalid,otherWin])assert.equal(await claim(excluded,true),null);
+  for(const excluded of [low,close,tied,old,privateMatch,live,invalid,otherWin])assert.equal(await claim(excluded,true),null);
   await identify(c);
   assert.equal(await claim(win,true),null);
   assert.equal(await rpc('mark_delivered',win),false);
   await identify(b);
   assert.equal(await claim(win,true),null);
   assert.equal((await claim(otherWin,true)).status,'requested');
+  assert.equal((await claim(otherWin)).prize_tier,500);
   await identify(a);
   const first=await claim(win,true);assert.equal(first.status,'requested');assert.ok(first.requested_at);
   assert.deepEqual(await claim(win,true),first);assert.deepEqual(await claim(win),first);
@@ -62,7 +65,9 @@ try{
   assert.equal(await claim(win),null);
   await identify(owner);
   const q=await rpc('admin_list','requested',0);assert.equal(q.allowed,true);assert.equal(q.items.length,2);
-  assert.equal(q.items.find(r=>r.battle_id===win).winner_votes,100);
+  assert.equal(q.items.find(r=>r.battle_id===win).winner_votes,125);
+  assert.equal(q.items.find(r=>r.battle_id===win).prize_tier,100);
+  assert.equal(q.items.find(r=>r.battle_id===otherWin).prize_tier,500);
   assert.equal(await rpc('mark_delivered',low),false);
   assert.equal(await rpc('mark_delivered',win),true);
   assert.equal(await rpc('mark_delivered',win),true);
@@ -77,5 +82,5 @@ try{
   await db.exec('reset role');
   assert.equal((await db.query('select count(*)::int n from photogram_battle_private.reward_claims')).rows[0].n,2);
   const {rows:[audit]}=await db.query('select delivered_by from photogram_battle_private.reward_claims where battle_id=$1',[win]);assert.equal(audit.delivered_by,owner);
-  console.log('PASS reward SQL: winning side 100+, both players, valid final votes, no duplicates, private/live/low/tied/legacy denied, nonowners/anon denied, owner queue, manual delivery transition and persistent winner status.');
+  console.log('PASS reward SQL: winning margin tiers 100/500/1000, both players, valid final votes, no duplicates, private/live/low/tied/legacy denied, nonowners/anon denied, owner queue, manual delivery transition and persistent winner status.');
 }finally{await db.close();}

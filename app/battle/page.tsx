@@ -17,7 +17,7 @@ import { ArrowUpRight, Gift, Globe2, Link2, LockKeyhole, RefreshCw, ShieldCheck,
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { isUploadedDp } from '@/lib/profilePhoto';
-import { battleAvatar, battleMatchesFilter, battleResult, battleVotingOpen, leaderboardMinVotes, leaderboardResult, mysteryBoxVotes, mysteryBoxWinner, type BattleFilter, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
+import { battleAvatar, battleMatchesFilter, battleResult, battleVotingOpen, leaderboardMinVotes, leaderboardResult, battlePrizes, battlePrize, type BattleFilter, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
 
 const filters = [
   { value: 'open', label: 'Open battles' },
@@ -42,23 +42,23 @@ function Player({ person, count, side }: { person: BattleProfile; count?: number
   </div>;
 }
 
-function MysteryBoxReward({ match, viewerId }: { match: FriendBattle; viewerId: string }) {
-  const rewardWinner = mysteryBoxWinner(match);
+function BattlePrizeReward({ match, viewerId }: { match: FriendBattle; viewerId: string }) {
+  const reward = battlePrize(match);
   const [expanded,setExpanded]=useState(false);
-  if (!rewardWinner) return null;
-  const isWinner = rewardWinner.id === viewerId;
+  if (!reward) return null;
+  const isWinner = reward.winner.id === viewerId;
   return <div className="mt-3 rounded-2xl border border-violet-200 bg-violet-50 p-3 text-violet-950">
     {isWinner ? <details onToggle={e=>setExpanded(e.currentTarget.open)}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-xl font-bold focus-visible:outline-2">
         <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-violet-700 text-white"><Gift size={25} aria-hidden="true" /></span>
-        <span className="min-w-0 flex-1">Mystery Box unlocked <span className="block text-xs font-medium text-violet-800">Tap to view your reward</span></span>
+        <span className="min-w-0 flex-1">{reward.prize.title}<span className="block text-xs font-medium text-violet-800">Prize unlocked • Tap to claim</span></span>
         <span aria-hidden="true" className="text-lg">›</span>
       </summary>
-      <p className="mt-2 text-sm">Congratulations! You earned one Mystery Box by winning this Battle with at least {mysteryBoxVotes} votes on your own winning side. The Photogram team provides the mystery gift manually.</p>
+      <p className="mt-2 text-sm">Congratulations! You won by {reward.margin.toLocaleString('en-IN')} votes. Claim your highest eligible promotion reward for review by the Photogram team.</p>
       {expanded&&<RewardClaimControls key={viewerId+':'+match.id} matchId={match.id} />}
     </details> : <div className="flex items-center gap-3">
       <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-700 text-white"><Gift size={23} aria-hidden="true" /></span>
-      <span className="text-sm font-bold">Mystery Box earned <span className="block text-xs font-medium">Won with {mysteryBoxVotes}+ votes</span></span>
+      <span className="text-sm font-bold">{reward.prize.title}<span className="block text-xs font-medium">Prize eligible • Won by {reward.margin.toLocaleString('en-IN')} votes</span></span>
     </div>}
   </div>;
 }
@@ -86,7 +86,7 @@ function BattleResultCard({ match, viewerId }: { match: FriendBattle; viewerId: 
         <p className="text-xl font-extrabold tabular-nums text-neutral-900">{votes}</p><p className="text-xs text-neutral-600">{votes === 1 ? 'vote' : 'votes'}</p>
       </div>)}
     </div>
-    <MysteryBoxReward match={match} viewerId={viewerId} />
+    <BattlePrizeReward match={match} viewerId={viewerId} />
     {match.visibility === 'public' && match.rules_version === 2 && [match.challenger.id,match.opponent.id].includes(viewerId) &&
       <PublicBattleSharing key={viewerId+':'+match.id} matchId={match.id} />}
   </div>;
@@ -437,15 +437,27 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
     <header className="pg-battle-hero flex flex-wrap items-center justify-between gap-3 rounded-3xl p-4 sm:p-5">
       <div className="min-w-0"><h1 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight sm:text-4xl"><Swords size={27} aria-hidden="true" /> Friend Battles</h1><p className="mt-2 text-sm">Challenge friends. Cast your vote. Celebrate the winner.</p></div>
       <nav aria-label="Battle shortcuts" className="flex flex-wrap gap-2">
+        <a href="#battle-prizes" className="pg-battle-hero-link"><Gift size={17} aria-hidden="true" /> Prizes</a>
         <a href="#battle-rules" className="pg-battle-hero-link"><ShieldCheck size={17} aria-hidden="true" /> Rules</a>
         <a href="#battle-leaderboard" className="pg-battle-hero-link"><Trophy size={17} aria-hidden="true" /> Leaderboard</a>
         <a href="#battle-chat" className="pg-battle-hero-link"><Globe2 size={17} aria-hidden="true" /> World Chat</a>
       </nav>
     </header>
-    <aside className="pg-battle-reward flex items-center gap-3 rounded-2xl border border-violet-200 bg-violet-50 p-4 text-violet-950" aria-label="Mystery Box reward">
-      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-violet-700 text-white"><Gift size={25} aria-hidden="true" /></span>
-      <div className="min-w-0"><p className="font-bold">Win with {mysteryBoxVotes}+ votes. Unlock a Mystery Box.</p><p className="text-xs text-violet-800">Win an eligible public Battle with 100 or more votes on your winning side. Gift delivered by the Photogram team.</p></div>
-    </aside>
+    <section id="battle-prizes" className="pg-battle-reward scroll-mt-24 space-y-3 rounded-2xl border border-violet-200 bg-violet-50 p-4 text-violet-950" aria-labelledby="battle-prizes-title">
+      <div className="flex items-center gap-3">
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-violet-700 text-white"><Gift size={25} aria-hidden="true" /></span>
+        <div><h2 id="battle-prizes-title" className="text-lg font-bold">Battle Prize List</h2><p className="text-xs">Win by the required vote margin. Claim your highest qualifying prize.</p></div>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {battlePrizes.map(prize => <div key={prize.margin} className="rounded-xl border border-violet-200 bg-white p-3">
+          <p className="text-xs font-bold text-violet-800">Win by {prize.margin.toLocaleString('en-IN')}+ votes</p>
+          <p className="mt-1 text-2xl font-extrabold tracking-tight text-neutral-950">{prize.views}</p>
+          <p className="text-sm font-semibold text-neutral-800">Instagram Reels views</p>
+          {prize.likes && <p className="mt-1 text-sm font-bold text-violet-800">+ {prize.likes} likes</p>}
+        </div>)}
+      </div>
+      <p className="text-xs leading-relaxed">Valid public Fair Battles only. Promotion targets are reviewed and fulfilled manually through genuine promotion; exact engagement is not guaranteed. No bots, payment, password or OTP.</p>
+    </section>
 
     <BattleRules />
 
@@ -572,7 +584,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 id="battle-leaderboard" className="flex items-center gap-2 text-lg font-bold text-neutral-900"><Trophy size={22} className="text-amber-700" aria-hidden="true" /> Battle Leaderboard</h2>
-          <p className="mt-1 text-sm text-neutral-700">Only public Battle winners with {leaderboardMinVotes}+ votes on their own side qualify.</p>
+          <p className="mt-1 text-sm text-neutral-700">Only public Battle winners who win by {leaderboardMinVotes}+ votes qualify.</p>
         </div>
         <button type="button" className={button} disabled={leaderboardLoading} onClick={() => void refreshLeaderboard()}>Refresh results</button>
       </div>

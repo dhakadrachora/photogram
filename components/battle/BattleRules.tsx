@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ChevronDown, ShieldCheck } from 'lucide-react';
-import { leaderboardMinVotes, mysteryBoxVotes } from '@/lib/friendBattles';
+import { leaderboardMinVotes } from '@/lib/friendBattles';
 
 type Props = { sectionId?: string; initiallyOpen?: boolean };
 
@@ -22,8 +22,8 @@ export default function BattleRules({ sectionId = 'battle-rules', initiallyOpen 
         <div><dt className="font-bold text-neutral-950">2. Battle duration</dt><dd>Choose 1, 6 or 24 hours. The timer starts only when the other player accepts. Voting closes automatically at the deadline.</dd></div>
         <div><dt className="font-bold text-neutral-950">3. Voting eligibility</dt><dd>Sign in and verify your email or phone, or use an account that is at least one hour old. Each eligible account gets one vote per Battle. Players cannot vote for their own photo; they may vote for the opponent. You can switch your vote before the timer ends, but never add an extra vote.</dd></div>
         <div><dt className="font-bold text-neutral-950">4. Fair play and privacy</dt><dd>Vote honestly. Do not use fake accounts, bots, bought votes or vote manipulation. Public Battles are visible to signed-in members after acceptance. Live totals are hidden from you until you vote or voting ends. Older Battles keep their original rules.</dd></div>
-        <div><dt className="font-bold text-neutral-950">5. Results</dt><dd>The player with the most valid votes wins. Equal scores, including 0–0, are a draw. All finished Battles move to Past. Only public Battle winners with at least {leaderboardMinVotes} valid votes on their own winning side appear in the Battle Leaderboard. Draws, private Battles and wins with fewer votes never qualify. No votes can be cast after the deadline.</dd></div>
-        <div><dt className="font-bold text-neutral-950">6. Mystery Box reward</dt><dd>Win an eligible public Battle with at least {mysteryBoxVotes} votes on your own winning side. A 100-vote margin is not required; combined votes do not qualify. The winner can submit one claim from the result card and check its status. The Photogram team handles gift delivery manually. A submitted request is not a delivered gift.</dd></div>
+        <div><dt className="font-bold text-neutral-950">5. Results</dt><dd>The player with the most valid votes wins. Equal scores, including 0–0, are a draw. All finished Battles move to Past. Only public Battle winners with a winning margin of at least {leaderboardMinVotes} valid votes appear in the Battle Leaderboard. Draws, private Battles and wins below the required margin never qualify. No votes can be cast after the deadline.</dd></div>
+        <div><dt className="font-bold text-neutral-950">6. Battle prizes</dt><dd>Win by 100+ votes for a 100K Instagram Reels views promotion target, 500+ for 500K views, or 1,000+ for 1M views plus 1K likes. Only the highest tier qualifies. The vote margin is the winner’s valid votes minus the opponent’s valid votes. One claim per completed eligible public Fair Battle. The team reviews and fulfils rewards manually through genuine promotion; exact engagement is not guaranteed. A claim is not a delivery.</dd></div>
         <div><dt className="font-bold text-neutral-950">7. Real profile photos and safety</dt><dd>Upload one real photo of yourself, not an AI-generated face, stock image or another person. Report abuse through <Link href="/report" className="font-semibold underline">Report a concern</Link>.</dd></div>
       </dl>
       <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold">
