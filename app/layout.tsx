@@ -75,6 +75,9 @@ export default function RootLayout({
   return (
     <html lang="en" className="light" suppressHydrationWarning>
       <head>
+        {/* Open the Supabase connection while HTML and the app shell are loading. */}
+        <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL || "https://negjfiphkawgzoyyrqog.supabase.co"} crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href={process.env.NEXT_PUBLIC_SUPABASE_URL || "https://negjfiphkawgzoyyrqog.supabase.co"} />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />

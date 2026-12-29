@@ -84,6 +84,7 @@ export function SidebarItem({
     return (
       <Link
         href={href}
+        prefetch={href === '/' || href === '/battle' ? undefined : false}
         aria-label={label}
         aria-current={isActive ? 'page' : undefined}
         data-testid={`nav-${label.toLowerCase()}`}

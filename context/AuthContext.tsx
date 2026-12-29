@@ -256,8 +256,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .eq('id', id).or('public_key.is.null,public_key.eq.');
       if (error) throw error;
     }
-    void registerMessagingKey(userId).catch(() => console.warn('Could not register the messaging key.'));
-    return () => { active = false; };
+    // Messages opened directly still prepare their key immediately; other
+    // pages must not compete with the first Battle/feed requests.
+    const timer = window.setTimeout(() => {
+      void registerMessagingKey(userId).catch(() => console.warn('Could not register the messaging key.'));
+    }, window.location.pathname.startsWith('/direct') ? 0 : 1800);
+    return () => { active = false; window.clearTimeout(timer); };
   }, [user?.id]);
 
   // 1. Real-time username check: boolean-only RPC, including signed-out signup.

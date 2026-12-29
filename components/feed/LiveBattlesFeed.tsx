@@ -19,11 +19,11 @@ function showable(battle: FriendBattle, now: number) {
     && typeof battle.opponent?.username === 'string' && !!battle.opponent.username;
 }
 
-function Player({ player }: { player: BattleProfile }) {
+function Player({ player, priority }: { player: BattleProfile; priority: boolean }) {
   return <Link href={`/profile/${encodeURIComponent(player.username)}`} prefetch={false} aria-label={`View profile @${player.username}`} className="flex min-w-0 flex-col items-center gap-1 rounded-2xl bg-neutral-50 px-2 py-3 text-center focus-visible:outline-2 hover:underline">
     {/* The photo is public to members for this battle, not a private attachment. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={battleAvatar(player.avatar_url)} decoding="async" width={240} height={240} loading="lazy" referrerPolicy="no-referrer"
+    <img src={battleAvatar(player.avatar_url)} decoding="async" width={240} height={240} loading={priority ? "eager" : "lazy"} referrerPolicy="no-referrer"
       className="aspect-square w-full max-w-48 shrink-0 rounded-2xl bg-neutral-100 object-cover" alt=""
       onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
     <span className="w-full truncate text-sm font-semibold text-neutral-950">{player.full_name?.trim() || player.username}</span>
@@ -33,6 +33,8 @@ function Player({ player }: { player: BattleProfile }) {
 
 function MemberLiveBattlesFeed({ viewerId }: { viewerId: string }) {
   const [battles, setBattles] = useState<FriendBattle[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let stopped = false;
     let inFlight: AbortController | undefined;
@@ -45,10 +47,13 @@ function MemberLiveBattlesFeed({ viewerId }: { viewerId: string }) {
       try {
         const { data, error } = await supabase.rpc('photogram_battle_live_feed', { p_limit: cardLimit }).abortSignal(controller.signal);
         if (stopped) return;
+        if(error || !Array.isArray(data)) throw new Error('Live Battles unavailable');
         window.clearTimeout(expiryTimer);
         const now = Date.now();
-        const live = !error && Array.isArray(data) ? (data as FriendBattle[]).filter(row => showable(row, now)).slice(0, cardLimit) : [];
+        const live = (data as FriendBattle[]).filter(row => showable(row, now)).slice(0, cardLimit);
+        setFailed(false);
         setBattles(live);
+        setLoaded(true);
         if (live.length) {
           const next = Math.min(...live.map(deadline));
           expiryTimer = window.setTimeout(() => {
@@ -57,7 +62,7 @@ function MemberLiveBattlesFeed({ viewerId }: { viewerId: string }) {
           }, Math.max(0, next - now + 15));
         }
       } catch {
-        if (!stopped) setBattles([]);
+        if (!stopped) { setLoaded(true); setFailed(true); setBattles(rows=>rows.filter(row=>showable(row,Date.now()))); }
       } finally {
         window.clearTimeout(timeout);
         if (inFlight === controller) inFlight = undefined;
@@ -86,13 +91,14 @@ function MemberLiveBattlesFeed({ viewerId }: { viewerId: string }) {
     };
   }, [viewerId]);
 
-  if (!battles.length) return <section className="rounded-2xl border border-neutral-200 p-4"><h2 className="font-bold">Live Battles</h2><p className="mt-2 text-sm text-neutral-600">No live Battles are showing right now.</p><Link href="/battle" className="mt-2 inline-flex font-semibold underline">Open Battle Arena</Link></section>;
+  if (!loaded) return <section className="rounded-2xl border border-neutral-200 p-4" aria-busy="true"><h2 className="font-bold">Live Battles</h2><div className="mt-3 h-16 animate-pulse rounded-xl bg-neutral-100" role="status" aria-label="Loading live Battles" /></section>;
+  if (!battles.length) return <section className="rounded-2xl border border-neutral-200 p-4"><h2 className="font-bold">Live Battles</h2><p className="mt-2 text-sm text-neutral-600">{failed?'Could not load live Battles. Retrying shortly…':'No live Battles are showing right now.'}</p><Link href="/battle" className="mt-2 inline-flex font-semibold underline">Open Battle Arena</Link></section>;
   return <section aria-label="Live Battles" className="mb-4 space-y-2">
     <div className="flex items-center justify-between gap-2">
       <h2 className="flex items-center gap-2 text-base font-bold text-neutral-950"><Swords size={18} aria-hidden="true" /> Live Battles</h2>
       <Link href="/battle?tab=live#battle-list" className="pg-text-action">See all <ArrowUpRight size={15} aria-hidden="true" /></Link>
     </div>
-    {battles.map(battle => <article key={battle.id} data-live-battle-id={battle.id}
+    {battles.map((battle,index) => <article key={battle.id} data-live-battle-id={battle.id}
       className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-3 shadow-sm sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="rounded-full bg-neutral-950 px-2.5 py-1 text-xs font-bold text-white pg-live-battle-label">Voting open</span>
@@ -101,12 +107,12 @@ function MemberLiveBattlesFeed({ viewerId }: { viewerId: string }) {
         </span>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-        <Player player={battle.challenger} />
+        <Player priority={index===0} player={battle.challenger} />
         <span className="text-xs font-bold text-neutral-500">VS</span>
-        <Player player={battle.opponent} />
+        <Player priority={index===0} player={battle.opponent} />
       </div>
       <div className="flex flex-wrap items-center gap-2">
-      <Link href={`/battle?match=${encodeURIComponent(battle.id)}`} className="pg-primary-action flex-1">
+      <Link prefetch={false} href={`/battle?match=${encodeURIComponent(battle.id)}`} className="pg-primary-action flex-1">
         {battle.can_vote && !battle.my_vote ? 'View & vote' : 'View Battle'} <ArrowUpRight size={15} aria-hidden="true" />
       </Link>
       <ShareMatchLink matchId={battle.id} />

@@ -35,8 +35,8 @@ const ownLabel = 'Your side · No self-vote';
 const voteAction = 'min-h-12 w-full rounded-xl border px-2 py-2 text-xs font-bold leading-tight break-words focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-800 disabled:cursor-not-allowed sm:text-sm';
 const validCount = (count: unknown): count is number => typeof count === 'number' && Number.isSafeInteger(count) && count >= 0;
 
-function Side({ player, count, percent, tone }: {
-  player: BattleProfile; count: number | null; percent: number | null; tone: 'cyan' | 'violet';
+function Side({ player, count, percent, tone, priority = false }: {
+  player: BattleProfile; count: number | null; percent: number | null; priority?: boolean; tone: 'cyan' | 'violet';
 }) {
   const colors = tone === 'cyan'
     ? { fill: 'bg-cyan-700', foreground: 'bg-cyan-800 hover:bg-cyan-900 text-white border-cyan-800', light: 'bg-cyan-50 border-cyan-100' }
@@ -45,7 +45,7 @@ function Side({ player, count, percent, tone }: {
     <Link href={`/profile/${encodeURIComponent(player.username)}`} prefetch={false} aria-label={`View profile @${player.username}`} className="block min-w-0 space-y-2 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 hover:underline">
     {/* Existing participant avatar; not included in shared result images. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img decoding="async" src={battleAvatar(player.avatar_url)} className="mx-auto aspect-square w-full max-w-40 rounded-2xl bg-white object-cover ring-2 ring-white sm:max-w-48" width={112} height={112} referrerPolicy="no-referrer" alt="" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
+    <img loading={priority ? "eager" : "lazy"} decoding="async" src={battleAvatar(player.avatar_url)} className="mx-auto aspect-square w-full max-w-40 rounded-2xl bg-white object-cover ring-2 ring-white sm:max-w-48" width={112} height={112} referrerPolicy="no-referrer" alt="" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
     <div className="min-w-0">
       <p className="truncate text-sm font-bold text-neutral-950 sm:text-base" title={player.full_name?.trim() || player.username}>{player.full_name?.trim() || player.username}</p>
       <p className="truncate text-xs text-neutral-600" title={`@${player.username}`}>@{player.username}</p>
@@ -111,7 +111,7 @@ function PublicBattleShare({matchId}:{matchId:string}) {
  </div>;
 }
 
-export function FairBattleVoting({ match, userId, busy, pendingPlayer, onVote }: { match: FriendBattle; userId: string; busy: boolean; pendingPlayer?:string; onVote: (playerId: string) => void }) {
+export function FairBattleVoting({ match, userId, busy, pendingPlayer, onVote, priority = false }: { priority?: boolean; match: FriendBattle; userId: string; busy: boolean; pendingPlayer?:string; onVote: (playerId: string) => void }) {
   // The server masks these too. Fail closed if a stale or malformed payload includes live totals.
   const show = match.results_visible === true && !!match.my_vote && validCount(match.challenger_votes) && validCount(match.opponent_votes);
   const left = show ? match.challenger_votes as number : null;
@@ -123,8 +123,8 @@ export function FairBattleVoting({ match, userId, busy, pendingPlayer, onVote }:
   const reason = ineligible ? 'Voting is available to verified accounts or accounts at least 1 hour old.' : 'Your account isn’t eligible to vote in this Battle.';
   return <section className="space-y-2" aria-label="Fair voting">
     <div className="pg-battle-versus grid grid-cols-2 gap-2 sm:gap-4">
-      <Side player={match.challenger} count={left} percent={leftPercent} tone="cyan" />
-      <Side player={match.opponent} count={right} percent={rightPercent} tone="violet" />
+      <Side priority={priority} player={match.challenger} count={left} percent={leftPercent} tone="cyan" />
+      <Side priority={priority} player={match.opponent} count={right} percent={rightPercent} tone="violet" />
     </div>
     <div className="flex flex-wrap justify-between gap-2 text-xs text-neutral-600">
       {total !== null ? <p className="font-semibold tabular-nums">{total} total {total === 1 ? 'vote' : 'votes'}</p> : <p>Results stay hidden until you vote or the Battle ends.</p>}

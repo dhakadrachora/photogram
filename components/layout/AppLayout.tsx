@@ -7,12 +7,12 @@ import { useAuth } from '@/context/AuthContext';
 import { DesktopSidebar } from './DesktopSidebar';
 import { MobileTopNav } from './MobileTopNav';
 import { MobileBottomNav } from './MobileBottomNav';
-import { NotificationsModal } from '@/components/modals/NotificationsModal';
+const NotificationsModal = dynamic(() => import('@/components/modals/NotificationsModal').then(m => m.NotificationsModal));
 const SearchDrawer = dynamic(() => import('@/components/modals/SearchDrawer').then(m => m.SearchDrawer));
 import { GoogleSignIn } from '@/components/auth/GoogleSignIn';
 import { takeGoogleReturn } from '@/lib/googleSignInReturn';
 import PhotogramMark from './PhotogramMark';
-import AnnouncementAlerts from './AnnouncementAlerts';
+const AnnouncementAlerts = dynamic(() => import('./AnnouncementAlerts'));
 import { FeatureErrorBoundary } from '@/components/common/FeatureErrorBoundary';
 
 interface AppLayoutProps {
@@ -34,6 +34,17 @@ export function AppLayout({ children }: AppLayoutProps) {
   const [pendingBattles,setPendingBattles] = useState(0);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [backgroundReady, setBackgroundReady] = useState(false);
+  const viewerId = user?.id;
+  // Give session and the active page a head start over background traffic.
+  // Explicitly opening notifications bypasses this delay.
+  useEffect(() => {
+    setBackgroundReady(false);
+    if (!viewerId || isLoading) return;
+    const timer = window.setTimeout(() => setBackgroundReady(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, [viewerId, isLoading]);
+
 
   useEffect(() => {
     // Fetch code only, in parallel with session restoration. No account data is cached.
@@ -92,7 +103,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 
       {/* Main Content Area */}
       <main className="pg-main md:pl-18 xl:pl-60" id="pg-main">
-        {user && pathname === '/' && <AnnouncementAlerts showPushPrompt />}
+        {backgroundReady && pathname === '/' && <AnnouncementAlerts showPushPrompt />}
         <FeatureErrorBoundary key={pathname} name="Page Content">
           {children}
         </FeatureErrorBoundary>
@@ -103,10 +114,10 @@ export function AppLayout({ children }: AppLayoutProps) {
 
       {/* Global Modals & Drawers */}
       <FeatureErrorBoundary name="Notifications">
-        <NotificationsModal onUnread={setUnread} onBattlePending={setPendingBattles}
+        {(backgroundReady || isNotificationsOpen) && <NotificationsModal onUnread={setUnread} onBattlePending={setPendingBattles}
           isOpen={isNotificationsOpen}
           onClose={() => setIsNotificationsOpen(false)}
-        />
+        />}
       </FeatureErrorBoundary>
 
       <FeatureErrorBoundary name="Search">

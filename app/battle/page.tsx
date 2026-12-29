@@ -8,8 +8,8 @@ import { useSearchParams } from 'next/navigation';
 import PhotogramMark from '@/components/layout/PhotogramMark';
 import { GoogleSignIn } from '@/components/auth/GoogleSignIn';
 import BattleRules from '@/components/battle/BattleRules';
-import PublicBattleSharing from '@/components/public-share/PublicBattleSharing';
 import dynamic from 'next/dynamic';
+const PublicBattleSharing = dynamic(() => import('@/components/public-share/PublicBattleSharing'));
 const WorldChat = dynamic(() => import('@/components/world/WorldChat'));
 const RewardClaimControls = dynamic(() => import('@/components/battle/RewardClaimControls'));
 import { BattleCountdown, FairBattleVoting, battleDurationLabel, fairDurations, type FairDuration } from '@/components/battle/FairBattleVoting';
@@ -29,12 +29,12 @@ const filters = [
 const button = 'pg-battle-button min-h-11 rounded-xl border border-neutral-900/15 px-4 py-2 text-sm font-semibold text-neutral-950 transition hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-700 disabled:opacity-50';
 const primary = 'pg-battle-primary min-h-11 rounded-xl bg-neutral-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-700 disabled:opacity-50';
 
-function Player({ person, count, side }: { person: BattleProfile; count?: number; side: 'left' | 'right' }) {
+function Player({ person, count, side, priority = false }: { person: BattleProfile; count?: number; priority?: boolean; side: 'left' | 'right' }) {
   return <div className={`flex min-w-0 flex-1 flex-col items-center gap-2 rounded-2xl px-2 py-4 text-center ${side === 'left' ? 'bg-slate-50' : 'bg-neutral-50/90'}`}>
     <Link href={`/profile/${encodeURIComponent(person.username)}`} prefetch={false} aria-label={`View profile @${person.username}`} className="flex w-full min-w-0 flex-col items-center gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 hover:underline">
     {/* The avatar URL comes from the participant's existing profile, not from an invite payload. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img width={240} height={240} className="aspect-square w-full max-w-[240px] rounded-2xl bg-white object-cover shadow-sm ring-2 ring-white" src={battleAvatar(person.avatar_url)} referrerPolicy="no-referrer" alt="" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
+    <img loading={priority ? "eager" : "lazy"} decoding="async" width={240} height={240} className="aspect-square w-full max-w-[240px] rounded-2xl bg-white object-cover shadow-sm ring-2 ring-white" src={battleAvatar(person.avatar_url)} referrerPolicy="no-referrer" alt="" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
     <span className="w-full truncate text-sm font-bold">{person.full_name?.trim() || person.username}</span>
     <span className="w-full truncate text-xs text-neutral-600">@{person.username}</span>
     </Link>
@@ -63,7 +63,7 @@ function BattlePrizeReward({ match, viewerId }: { match: FriendBattle; viewerId:
   </div>;
 }
 
-function BattleResultCard({ match, viewerId }: { match: FriendBattle; viewerId: string }) {
+function BattleResultCard({ match, viewerId, priority = false }: { match: FriendBattle; viewerId: string; priority?: boolean }) {
   const result = battleResult(match);
   if (!result) return null;
   const winner = result.winner;
@@ -71,7 +71,7 @@ function BattleResultCard({ match, viewerId }: { match: FriendBattle; viewerId: 
     {winner ? <div className="flex items-center gap-3">
       <Link href={`/profile/${encodeURIComponent(winner.username)}`} aria-label={`View winner @${winner.username}`} className="shrink-0 rounded-full focus-visible:outline-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={battleAvatar(winner.avatar_url)} alt="" width={64} height={64} className="size-16 rounded-full bg-white object-cover ring-2 ring-amber-300" referrerPolicy="no-referrer" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
+        <img loading={priority ? "eager" : "lazy"} decoding="async" src={battleAvatar(winner.avatar_url)} alt="" width={64} height={64} className="size-16 rounded-full bg-white object-cover ring-2 ring-amber-300" referrerPolicy="no-referrer" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
       </Link>
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-amber-900"><Trophy className="size-4" aria-hidden="true" /> Winner</p>
@@ -127,6 +127,29 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
   const {user}=useAuth();
   const hasDp=isUploadedDp(user?.avatar_url,userId);
   const [leaderboard, setLeaderboard] = useState<FriendBattle[] | null>(null);
+  const [leaderboardStarted, setLeaderboardStarted] = useState(false);
+  const leaderboardSection = useRef<HTMLElement>(null);
+  // Don't scan Battle history while the arena itself is loading.
+  useEffect(() => {
+    if (leaderboardStarted) return;
+    const requested = () => {
+      if (window.location.hash === '#battle-leaderboard') setLeaderboardStarted(true);
+    };
+    requested();
+    if (!leaderboardSection.current || !('IntersectionObserver' in window)) {
+      setLeaderboardStarted(true);
+      return;
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) setLeaderboardStarted(true);
+    }, { rootMargin: '120px' });
+    observer.observe(leaderboardSection.current);
+    window.addEventListener('hashchange', requested);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('hashchange', requested);
+    };
+  }, [leaderboardStarted]);
   const [leaderboardError, setLeaderboardError] = useState(false);
   const [leaderboardMore, setLeaderboardMore] = useState(false);
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
@@ -180,13 +203,14 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
     }
   }, []);
   useEffect(() => {
+    if (!leaderboardStarted) return;
     const requests = leaderboardRequest;
     void refreshLeaderboard();
     const visible = () => { if (document.visibilityState === 'visible') void refreshLeaderboard(); };
     const timer = window.setInterval(visible, 60_000);
     document.addEventListener('visibilitychange', visible);
     return () => { ++requests.current; leaderboardBusy.current = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
-  }, [refreshLeaderboard]);
+  }, [refreshLeaderboard, leaderboardStarted]);
   function loadOlderLeaderboard() {
     if (!leaderboardMore || leaderboardBusy.current) return;
     leaderboardPages.current += 1;
@@ -313,11 +337,11 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
     if (!Number.isFinite(next)) return;
     const deadlineTimer = window.setTimeout(() => {
       setNow(Date.now());
-      void refreshLeaderboard();
+      if (leaderboardStarted) void refreshLeaderboard();
       if (!working.current) void refresh(true);
     }, Math.min(2147483647, Math.max(0, next - Date.now() + 300)));
     return () => window.clearTimeout(deadlineTimer);
-  }, [battles, now, refresh, refreshLeaderboard]);
+  }, [battles, now, refresh, refreshLeaderboard, leaderboardStarted]);
 
   useEffect(() => {
     if (!matchId || !focusFound || focusScrolled.current) return;
@@ -439,7 +463,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
       <nav aria-label="Battle shortcuts" className="flex flex-wrap gap-2">
         <a href="#battle-prizes" className="pg-battle-hero-link"><Gift size={17} aria-hidden="true" /> Prizes</a>
         <a href="#battle-rules" className="pg-battle-hero-link"><ShieldCheck size={17} aria-hidden="true" /> Rules</a>
-        <a href="#battle-leaderboard" className="pg-battle-hero-link"><Trophy size={17} aria-hidden="true" /> Leaderboard</a>
+        <a href="#battle-leaderboard" onClick={()=>setLeaderboardStarted(true)} className="pg-battle-hero-link"><Trophy size={17} aria-hidden="true" /> Leaderboard</a>
         <a href="#battle-chat" className="pg-battle-hero-link"><Globe2 size={17} aria-hidden="true" /> World Chat</a>
       </nav>
     </header>
@@ -463,7 +487,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
 
     {incoming.length > 0 && !matchId && <aside className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 bg-neutral-50 p-3" aria-label="Incoming Battle invites">
       <p className="font-semibold text-neutral-950">{incoming.length === 1 ? `@${incoming[0].challenger.username} challenged you to a Battle` : `${incoming.length} friends challenged you to a Battle`}</p>
-      <Link href={`/battle?match=${encodeURIComponent(incoming[0].id)}`} className={`${primary} inline-flex items-center`}>Review invite</Link>
+      <Link prefetch={false} href={`/battle?match=${encodeURIComponent(incoming[0].id)}`} className={`${primary} inline-flex items-center`}>Review invite</Link>
     </aside>}
 
     <section className="pg-battle-panel space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 text-neutral-900" aria-labelledby="challenge-friend">
@@ -512,7 +536,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
       {matchId && focusFound === false && <p className="mb-2 text-sm text-neutral-600">This match is not available to your account.</p>}
       {visible === undefined ? <p className="text-sm text-neutral-600">{loading ? 'Loading battles…' : 'No battle information available.'}</p>
         : !visible.length ? <p className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm text-neutral-600">{filter === 'open' ? 'No open battles or invites.' : moreAvailable ? 'No matches here yet.' : 'No battles in this view.'}</p>
-        : <div className="space-y-3">{visible.map(match => {
+        : <div className="space-y-3">{visible.map((match, index) => {
           const votingOpen = battleVotingOpen(match, now);
           const scored = votingOpen || match.status === 'completed';
           const status = match.status === 'pending' ? match.viewer_role === 'opponent' ? 'Invite received' : 'Waiting for acceptance'
@@ -535,10 +559,10 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
               {fair && match.status === 'pending' && <p className="text-xs font-medium text-neutral-700">{battleDurationLabel(match.duration_minutes)} of voting on acceptance</p>}
               {votingOpen && deadline && <BattleCountdown endsAt={deadline.toISOString()} />}
             </div>
-            {finalResult ? <BattleResultCard match={match} viewerId={userId} /> : fair && votingOpen ? <FairBattleVoting match={match} userId={userId} busy={busy} pendingPlayer={pendingVote?.matchId===match.id?pendingVote.player:undefined} onVote={player => void run('vote', match.id, player)} /> : <div className="flex items-center gap-2 sm:gap-3">
-              <Player side="left" person={match.challenger} count={scored && (!fair || (match.status === 'completed' && match.results_visible === true)) ? match.challenger_votes ?? undefined : undefined} />
+            {finalResult ? <BattleResultCard match={match} viewerId={userId} priority={index===0||match.id===matchId} /> : fair && votingOpen ? <FairBattleVoting priority={index===0||match.id===matchId} match={match} userId={userId} busy={busy} pendingPlayer={pendingVote?.matchId===match.id?pendingVote.player:undefined} onVote={player => void run('vote', match.id, player)} /> : <div className="flex items-center gap-2 sm:gap-3">
+              <Player priority={index===0||match.id===matchId} side="left" person={match.challenger} count={scored && (!fair || (match.status === 'completed' && match.results_visible === true)) ? match.challenger_votes ?? undefined : undefined} />
               <span aria-label="versus" className="shrink-0 rounded-full bg-slate-100 px-2 py-2 text-xs font-black text-slate-700">VS</span>
-              <Player side="right" person={match.opponent} count={scored && (!fair || (match.status === 'completed' && match.results_visible === true)) ? match.opponent_votes ?? undefined : undefined} />
+              <Player priority={index===0||match.id===matchId} side="right" person={match.opponent} count={scored && (!fair || (match.status === 'completed' && match.results_visible === true)) ? match.opponent_votes ?? undefined : undefined} />
             </div>}
             {match.status === 'pending' && match.viewer_role === 'opponent' && <div className="space-y-2">
               {!hasDp && <p className="text-sm text-amber-800">Upload your real DP to accept. <Link href="/profile" className="underline font-semibold">My profile</Link></p>}
@@ -555,7 +579,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
               <button className={button} disabled={busy} onClick={() => void run('cancel',match.id)}>Withdraw invite</button>
             </div>}
             {votingOpen && (!publicBattle || publicMatch) && <div className="flex flex-wrap justify-center gap-2">
-              {(!fair || matchId !== match.id) && <Link href={`/battle?match=${encodeURIComponent(match.id)}`} className={`${button} inline-flex items-center`}>{fair && publicMatch ? "Battle details" : "Match link"}</Link>}
+              {(!fair || matchId !== match.id) && <Link prefetch={false} href={`/battle?match=${encodeURIComponent(match.id)}`} className={`${button} inline-flex items-center`}>{fair && publicMatch ? "Battle details" : "Match link"}</Link>}
               <button className={`${button} inline-flex items-center gap-1.5`} disabled={busy} type="button" onClick={() => void copyMatch(match)}><Link2 size={15} aria-hidden="true" /> {publicMatch ? 'Copy public Battle link' : 'Copy private link'}</button>
             </div>}
             {votingOpen && copiedMatch === match.id && <p role="status" className="text-center text-xs font-semibold text-emerald-800">{shareLabel} copied.</p>}
@@ -569,7 +593,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
             {votingOpen && match.my_vote && <p className="text-center text-sm font-semibold text-emerald-800">You voted for @{match.my_vote === match.challenger.id ? match.challenger.username : match.opponent.username}.</p>}
             {match.status === 'active' && !votingOpen && <p role="status" className="text-center text-sm text-neutral-600">Voting closed. Finalizing result…</p>}
             {match.status === 'completed' && !finalResult && <p role="status" className="text-center text-sm text-neutral-600">Final result unavailable. Refresh to try again.</p>}
-            {match.status === 'completed' && matchId !== match.id && <Link href={`/battle?match=${encodeURIComponent(match.id)}`} className="block text-center text-sm font-semibold text-neutral-800 underline">View result</Link>}
+            {match.status === 'completed' && matchId !== match.id && <Link prefetch={false} href={`/battle?match=${encodeURIComponent(match.id)}`} className="block text-center text-sm font-semibold text-neutral-800 underline">View result</Link>}
           </article>;
         })}</div>}
       {moreAvailable && <button type="button" className={`${button} mt-3 w-full bg-white`} disabled={loading || busy || loadingMore} onClick={() => void loadOlder()}>{loadingMore ? 'Loading older battles…' : 'Load more battles'}</button>}
@@ -578,18 +602,18 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
     <section aria-labelledby="weekly-battles" className="pg-battle-panel space-y-3 rounded-2xl border border-neutral-200 bg-white p-4">
       <h2 id="weekly-battles" className="text-lg font-bold text-neutral-900">Weekly top Battles</h2>
       <p className="text-xs text-neutral-600">Completed public-to-members Battles from the last 7 days, ranked by total votes among loaded results only. Separate from reward eligibility and the Battle Leaderboard.</p>
-      {battles === null ? <p role="status" className="text-sm text-neutral-600">Loading weekly Battles…</p> : weekly.length ? <ol className="space-y-2">{weekly.map(({match,votes})=><li key={match.id}><Link href={'/battle?match='+encodeURIComponent(match.id)} className="block rounded-xl border border-neutral-200 p-3 text-sm font-semibold break-all">@{match.challenger.username} vs @{match.opponent.username} · {votes} {votes===1?'vote':'votes'}</Link></li>)}</ol> : <p className="text-sm text-neutral-600">No eligible completed Battles in the loaded results this week.</p>}
+      {battles === null ? <p role="status" className="text-sm text-neutral-600">Loading weekly Battles…</p> : weekly.length ? <ol className="space-y-2">{weekly.map(({match,votes})=><li key={match.id}><Link prefetch={false} href={'/battle?match='+encodeURIComponent(match.id)} className="block rounded-xl border border-neutral-200 p-3 text-sm font-semibold break-all">@{match.challenger.username} vs @{match.opponent.username} · {votes} {votes===1?'vote':'votes'}</Link></li>)}</ol> : <p className="text-sm text-neutral-600">No eligible completed Battles in the loaded results this week.</p>}
     </section>
-    <section aria-labelledby="battle-leaderboard" className="pg-battle-panel space-y-3 rounded-2xl border border-neutral-200 bg-white p-4">
+    <section ref={leaderboardSection} aria-labelledby="battle-leaderboard" className="pg-battle-panel space-y-3 rounded-2xl border border-neutral-200 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 id="battle-leaderboard" className="flex items-center gap-2 text-lg font-bold text-neutral-900"><Trophy size={22} className="text-amber-700" aria-hidden="true" /> Battle Leaderboard</h2>
           <p className="mt-1 text-sm text-neutral-700">Only public Battle winners who win by {leaderboardMinVotes}+ votes qualify.</p>
         </div>
-        <button type="button" className={button} disabled={leaderboardLoading} onClick={() => void refreshLeaderboard()}>Refresh results</button>
+        <button type="button" className={button} disabled={leaderboardLoading} onClick={() => { if (!leaderboardStarted) setLeaderboardStarted(true); else void refreshLeaderboard(); }}>Refresh results</button>
       </div>
       {leaderboardError ? <p role="alert" className="text-sm text-red-800">Could not load results. Tap Refresh results to try again.</p>
-        : leaderboard === null ? <p role="status" className="text-sm text-neutral-600">Loading results…</p>
+        : leaderboard === null ? <p role="status" className="text-sm text-neutral-600">{leaderboardStarted ? "Loading results…" : "Results load when you open the leaderboard."}</p>
         : !leaderboard.length ? <p className="rounded-xl bg-neutral-50 p-3 text-sm text-neutral-600">{leaderboardMore ? 'No qualifying winners in the results checked so far.' : 'No qualifying winners yet.'}</p>
         : <div className="space-y-3">{leaderboard.map(match => {
           const result = leaderboardResult(match);
@@ -600,7 +624,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
             <div className="flex items-center gap-3">
               <Link href={`/profile/${encodeURIComponent(winner.username)}`} className="shrink-0 rounded-full focus-visible:outline-2" aria-label={`View winner @${winner.username}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={battleAvatar(winner.avatar_url)} alt="" width={56} height={56} className="size-14 rounded-full bg-white object-cover ring-2 ring-amber-300" referrerPolicy="no-referrer" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
+                <img loading="lazy" decoding="async" src={battleAvatar(winner.avatar_url)} alt="" width={56} height={56} className="size-14 rounded-full bg-white object-cover ring-2 ring-amber-300" referrerPolicy="no-referrer" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
               </Link>
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-amber-900"><Trophy size={15} aria-hidden="true" /> Winner</p>
@@ -611,7 +635,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-1 text-xs text-neutral-700">
               {match.ends_at && <time dateTime={match.ends_at}>Ended {new Date(match.ends_at).toLocaleString(undefined, {dateStyle:'medium',timeStyle:'short'})}</time>}
-              <Link href={`/battle?match=${encodeURIComponent(match.id)}`} className="font-semibold text-neutral-800 underline">View Battle</Link>
+              <Link prefetch={false} href={`/battle?match=${encodeURIComponent(match.id)}`} className="font-semibold text-neutral-800 underline">View Battle</Link>
             </div>
           </div>;
         })}</div>}
@@ -633,13 +657,13 @@ function DeferredChat() {
   const container = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (window.location.hash === "#world-chat" || !container.current || !('IntersectionObserver' in window)) { setReady(true); return; }
+    if (["#world-chat", "#battle-chat"].includes(window.location.hash) || !container.current || !('IntersectionObserver' in window)) { setReady(true); return; }
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) {
         setReady(true);
         observer.disconnect();
       }
-    }, {rootMargin:'400px'});
+    }, {rootMargin:'120px'});
     observer.observe(container.current);
     return () => observer.disconnect();
   }, []);

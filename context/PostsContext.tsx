@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { Post, Profile } from '@/lib/types';
+import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
@@ -46,12 +47,14 @@ const PostsContext = createContext<PostsContextType>({
 export function PostsProvider({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
   const viewerId = user?.id;
+  const path = usePathname() || '';
+  const needsFollowing = path === '/profile' || path.startsWith('/profile/');
   const [following, setFollowing] = useState<Record<string, boolean>>({});
   const followsInProgress = useRef(new Set<string>());
 
+  useEffect(() => { setFollowing({}); }, [viewerId]);
   useEffect(() => {
-    setFollowing({});
-    if (!viewerId || isLoading) return;
+    if (!viewerId || isLoading || !needsFollowing) return;
     if (!isSupabaseConfigured()) {
       try {
         setFollowing(JSON.parse(localStorage.getItem(`photogram_following_${viewerId}`) || '{}'));
@@ -65,7 +68,7 @@ export function PostsProvider({ children }: { children: React.ReactNode }) {
       }
     });
     return () => { active = false; };
-  }, [viewerId, isLoading]);
+  }, [viewerId, isLoading, needsFollowing]);
 
   const isFollowing = (profile: FollowTarget) => Boolean(following[
     isSupabaseConfigured() ? profile.id : profile.username
