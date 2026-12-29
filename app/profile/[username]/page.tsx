@@ -5,24 +5,17 @@ import SafetyActions from '@/components/safety/SafetyActions';
 import BattleVoterBadge from '@/components/battle/BattleVoterBadge';
 import { ProfileCompletionBadge } from '@/components/profile/ProfileCompletion';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { friendBattlesEnabled } from '@/lib/friendBattles';
 import { useAuth } from '@/context/AuthContext';
-import { ProfilePostDialog } from '@/components/profile/ProfilePostDialog';
-import { MorePhotos } from '@/components/MorePhotos';
 import { useProfileStats } from '@/hooks/useProfileStats';
 import { usePosts } from '@/context/PostsContext';
 import { FollowingListModal } from '@/components/profile/ProfileModals';
 import { EditProfileModal } from '@/components/modals/EditProfileModal';
-import { CreateModal } from '@/components/modals/CreateModal';
 import Link from 'next/link';
 import {
-  Grid3X3,
-  Bookmark,
   Settings,
-  Heart,
-  MessageCircle,
   Link as LinkIcon,
   Check,
   Camera,
@@ -48,7 +41,7 @@ export default function UserProfilePage() {
   const targetUsername = (rawUsername || '').toLowerCase();
 
   const { user: currentUser } = useAuth();
-  const { isLoadingPosts, hasMorePosts, posts, savedPosts, postsError, isFollowing: followsProfile, toggleFollow } = usePosts();
+  const { isFollowing: followsProfile, toggleFollow } = usePosts();
 
   const [profileData, setProfileData] = useState<Profile | null>(null);
   const isOwner = Boolean(currentUser?.id && profileData?.id && currentUser.id === profileData.id);
@@ -58,16 +51,9 @@ export default function UserProfilePage() {
   const isFollowing = profileData ? followsProfile(profileData) : false;
   const [followError, setFollowError] = useState(false);
   const [peopleMode, setPeopleMode] = useState<'followers' | 'following' | null>(null);
-  const latestPosts = useRef(posts);
-  useEffect(() => { latestPosts.current = posts; }, [posts]);
-  const [activeTab, setActiveTab] = useState<'posts' | 'saved'>('posts');
-
-  const { liveFollowersCount, liveFollowingCount, followersKnown, followingKnown, photoCount, refreshStats } = useProfileStats(profileData?.id);
+  const { liveFollowersCount, liveFollowingCount, followersKnown, followingKnown, refreshStats } = useProfileStats(profileData?.id);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
-  const selectedPost = posts.find((post) => post.id === selectedPostId);
-
   // Fetch target profile from Supabase or localStorage
   useEffect(() => {
     let isMounted = true;
@@ -75,8 +61,6 @@ export default function UserProfilePage() {
     const timeout = window.setTimeout(() => controller.abort(), 12000);
     setProfileError(false);
     setPeopleMode(null);
-    setSelectedPostId(null);
-    setActiveTab('posts');
     setProfileData(null);
     setIsLoadingProfile(true);
 
@@ -130,16 +114,6 @@ export default function UserProfilePage() {
         }
       }
 
-      // 3. Check if any post matches this username
-      const matchingPost = latestPosts.current.find(
-        (p) => p.user?.username?.toLowerCase() === targetUsername
-      );
-      if (matchingPost && isMounted) {
-        setProfileData(matchingPost.user);
-        setIsLoadingProfile(false);
-        return;
-      }
-
       if (isMounted) {
         setProfileData(null);
         setIsLoadingProfile(false);
@@ -175,14 +149,6 @@ export default function UserProfilePage() {
     const text = `Check out @${profileData.username}'s profile on PHOTOGRAM! 📸✨\n\n👉 View profile: ${url}`;
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
   };
-
-  // Filter posts belonging to this profile
-  const targetPosts = posts.filter(
-    (p) =>
-      Boolean(profileData?.id && p.user_id === profileData.id)
-  );
-
-  const displayedPosts = activeTab === 'saved' && isOwner ? savedPosts : targetPosts;
 
   if (isLoadingProfile) {
     return (
@@ -313,10 +279,6 @@ export default function UserProfilePage() {
 
           {/* Stats Row */}
           <div className="pg-profile-stats">
-            <span>
-              <strong className="font-semibold text-white">{photoCount ?? targetPosts.length}</strong>{' '}
-              <span className="text-neutral-400">posts</span>
-            </span>
             <button type="button" onClick={() => setPeopleMode('followers')} className="hover:opacity-80 cursor-pointer">
               <strong className="font-semibold text-white">{followersKnown ? liveFollowersCount.toLocaleString() : '—'}</strong>{' '}
               <span className="text-neutral-400">followers</span>
@@ -350,92 +312,6 @@ export default function UserProfilePage() {
             )}
           </div>
       </div>
-
-      {/* Tabs */}
-      <div className="flex items-center justify-center gap-12 border-b border-neutral-800 text-xs font-semibold tracking-wider text-neutral-400 uppercase">
-        <button
-          onClick={() => setActiveTab('posts')}
-          className={`flex items-center gap-1.5 py-3.5 border-t -mt-[1px] transition-colors cursor-pointer ${
-            activeTab === 'posts'
-              ? 'border-neutral-900 text-neutral-900'
-              : 'border-transparent text-neutral-500 hover:text-neutral-300'
-          }`}
-        >
-          <Grid3X3 className="w-3.5 h-3.5" />
-          <span>Posts</span>
-        </button>
-
-        {isOwner && (
-          <button
-            onClick={() => setActiveTab('saved')}
-            className={`flex items-center gap-1.5 py-3.5 border-t -mt-[1px] transition-colors cursor-pointer ${
-              activeTab === 'saved'
-                ? 'border-neutral-900 text-neutral-900'
-                : 'border-transparent text-neutral-500 hover:text-neutral-300'
-            }`}
-          >
-            <Bookmark className="w-3.5 h-3.5" />
-            <span>Saved</span>
-          </button>
-        )}
-      </div>
-
-      {/* Posts Grid */}
-      <div className="pt-4">
-        {displayedPosts.length === 0 && (hasMorePosts || isLoadingPosts || postsError) ? null : displayedPosts.length === 0 && activeTab === 'saved' ? (
-          <p className="py-16 text-center text-neutral-400">No saved photos yet.</p>
-        ) : displayedPosts.length === 0 ? (
-          <div className="py-20 text-center text-neutral-400 space-y-2">
-            <Camera className="w-12 h-12 mx-auto text-neutral-600 mb-2" />
-            <p className="text-sm font-semibold text-white">No Posts Yet</p>
-            <p className="text-xs text-neutral-500">
-              {isOwner
-                ? 'Share your first photo to appear here.'
-                : `@${profileData.username} hasn't posted anything yet.`}
-            </p>
-          </div>
-        ) : (
-          <div className="pg-photo-grid grid grid-cols-3 mt-2">
-            {displayedPosts.map((post) => {
-              const firstMedia = post.media?.[0];
-
-              return (
-                <button
-                  type="button"
-                  key={post.id}
-                  onClick={() => setSelectedPostId(post.id)}
-                  aria-label={post.caption ? `Open post: ${post.caption.slice(0, 80)}` : 'Open photo post'}
-                  className="relative aspect-square group cursor-pointer overflow-hidden bg-neutral-900 rounded-sm md:rounded-lg touch-manipulation focus-visible:outline-2 focus-visible:outline-[#0095f6]"
-                >
-                    <Image
-                      src={firstMedia?.media_url || '/avatar-default.svg'}
-                      alt={post.caption || 'Post'}
-                      fill
-                      sizes="(max-width: 768px) 33vw, 290px"
-                      className="object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-
-                  {/* Hover Overlay */}
-                  <div className="pg-media-overlay absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white font-semibold text-xs md:text-sm z-10">
-                    <div className="flex items-center gap-1.5">
-                      <Heart className="w-4 h-4 fill-white text-white" />
-                      <span>{post.likes_count}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <MessageCircle className="w-4 h-4 fill-white text-white" />
-                      <span>{post.comments_count}</span>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      <MorePhotos />
-
-      {selectedPost && <ProfilePostDialog post={selectedPost} onClose={() => setSelectedPostId(null)} />}
 
       {peopleMode && <FollowingListModal key={`${profileData.id}:${peopleMode}`} isOpen mode={peopleMode} userId={profileData.id} onClose={() => setPeopleMode(null)} onUnfollowed={refreshStats} />}
 

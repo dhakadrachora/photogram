@@ -44,7 +44,7 @@ export function NotificationsModal({ isOpen, onClose, onUnread, onBattlePending 
     let active=true, request=0;
     let pending=false;
     async function updateUnread(viewer:string, version:number) {
-      const {count,error}=await supabase.from('notifications').select('id',{count:'exact',head:true}).eq('user_id',viewer).eq('is_read',false);
+      const {count,error}=await supabase.from('notifications').select('id',{count:'exact',head:true}).eq('user_id',viewer).eq('type','follow').eq('is_read',false);
       if(error) throw error;
       if(active && request===version) onUnread(count ?? 0);
     }
@@ -55,7 +55,7 @@ export function NotificationsModal({ isOpen, onClose, onUnread, onBattlePending 
         return;
       }
       const events=await supabase.from('notifications').select('id,actor_id,type,created_at,post_id,is_read')
-        .eq('user_id',viewer).order('created_at',{ascending:false}).limit(50);
+        .eq('user_id',viewer).eq('type','follow').order('created_at',{ascending:false}).limit(50);
       if (!active || version!==request) return;
       if(events.error) throw events.error;
       const activity=events.data ?? [];
@@ -74,8 +74,7 @@ export function NotificationsModal({ isOpen, onClose, onUnread, onBattlePending 
           user: actor.username,
           isVerified: actor.is_verified === true,
           post:item.post_id, avatar: actor.avatar_url || '/avatar-default.svg',
-          action: item.type === 'like' ? 'liked your photo.' :
-            item.type === 'mention' ? 'mentioned you.' : item.type === 'comment' ? 'commented on your post.' : 'started following you.',
+          action: 'started following you.',
           time: new Date(item.created_at).toLocaleString(),
         }];
       }));

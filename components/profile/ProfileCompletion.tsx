@@ -1,4 +1,5 @@
 'use client';
+import {isUploadedDp} from '@/lib/profilePhoto';
 
 import { useEffect, useState } from 'react';
 import { Check, Circle, CheckCircle2, ChevronDown, CircleUserRound } from 'lucide-react';
@@ -9,7 +10,7 @@ function requirements(profile: Profile, followers: number) {
   return [
     { label: 'Choose a username', done: /^[a-z0-9._]{3,30}$/.test(profile.username || '') && !/^user_[a-f0-9]{20}$/.test(profile.username || '') },
     { label: 'Add your name', done: (profile.full_name || '').trim().length >= 2 && (profile.full_name || '').trim().toLowerCase() !== 'photogram user' },
-    { label: 'Add a profile photo', done: /^https:\/\/[^\s]+$/i.test((profile.avatar_url || '').trim()) },
+    { label: 'Add a profile photo', done: isUploadedDp(profile.avatar_url,profile.id) },
     { label: 'Write a bio (10+ characters)', done: (profile.bio || '').trim().length >= 10 },
     { label: 'Reach 100 followers (' + followers + '/100)', done: followers >= 100 },
   ];

@@ -9,7 +9,6 @@ import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Search, X, Check, User } from 'lucide-react';
-import { usePosts } from '@/context/PostsContext';
 import { useAuth } from '@/context/AuthContext';
 import { isSupabaseConfigured } from '@/lib/supabase';
 
@@ -19,7 +18,6 @@ interface SearchDrawerProps {
 }
 
 export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
-  const { posts } = usePosts();
   const { user } = useAuth();
   const [query, setQuery] = useState('');
   const [liveDbAccounts, setLiveDbAccounts] = useState<
@@ -55,15 +53,6 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
 
   const matchedUsers = query.trim() ? liveSearchResults : [];
 
-  const matchedPosts = query.trim()
-    ? posts.filter(
-      (p) =>
-        p.user?.username?.toLowerCase().includes(query.toLowerCase()) ||
-        p.caption?.toLowerCase().includes(query.toLowerCase()) ||
-        (p.location || '').toLowerCase().includes(query.toLowerCase())
-    )
-    : [];
-
   const suggestedAccounts = liveDbAccounts
     .filter((a) => isDiscoverableProfile(a) && a.username.toLowerCase() !== user?.username?.toLowerCase())
     .slice(0, 10);
@@ -96,7 +85,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by name, @username or #hashtag"
+            placeholder="Search by name, @username"
             className="w-full pl-10 pr-9 py-2.5 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-white placeholder-neutral-500 outline-none focus:border-neutral-600 transition-colors"
           />
           {query && (
@@ -156,54 +145,9 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
                 </div>
               )}
 
-              {/* Posts Matches */}
-              {matchedPosts.length > 0 && (
-                <div>
-                  <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-2">
-                    Posts ({matchedPosts.length})
-                  </span>
-                  <div className="mt-1.5 space-y-1.5">
-                    {matchedPosts.slice(0, 8).map((p) => {
-                      const firstMedia = p.media?.[0]?.media_url;
-                      return (
-                        <div
-                          key={p.id}
-                          onClick={onClose}
-                          className="flex items-center gap-3 p-2 rounded-xl hover:bg-neutral-900 transition-colors cursor-pointer"
-                        >
-                          {firstMedia && (
-                            <div className="relative w-11 h-11 rounded-lg overflow-hidden bg-neutral-800 shrink-0">
-                              <Image
-                                src={firstMedia}
-                                alt="Post thumb"
-                                fill
-                                className="object-cover"
-                              />
-                            </div>
-                          )}
-                          <div className="text-xs flex-1 truncate">
-                            <span className="font-semibold text-white mr-1.5">
-                              {p.user?.username} {p.user?.is_verified === true && <VerifiedBadge small />}
-                            </span>
-                            <span className="text-neutral-400 text-[11px]">
-                              {p.caption}
-                            </span>
-                            {p.location && (
-                              <p className="text-[10px] text-neutral-500 truncate mt-0.5">
-                                📍 {p.location}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {matchedUsers.length === 0 && matchedPosts.length === 0 && (
+              {matchedUsers.length === 0 && (
                 <div className="py-12 text-center text-xs text-neutral-400">
-                  {pending?'Searching people…':failed?'Search unavailable. Try again.':`No accounts or photos found for “${query}”`}
+                  {pending?'Searching people…':failed?'Search unavailable. Try again.':`No accounts found for “${query}”`}
                 </div>
               )}
             </>

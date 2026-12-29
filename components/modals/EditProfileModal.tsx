@@ -25,6 +25,7 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [usernameError, setUsernameError] = useState<string | null>(null);
 
+  const [confirmedReal, setConfirmedReal] = useState(false);
   const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   React.useEffect(() => () => {
     if (avatarUrl.startsWith('blob:')) URL.revokeObjectURL(avatarUrl);
@@ -45,6 +46,7 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
 
     setUsernameError(null);
     setPendingPhoto(file);
+    setConfirmedReal(false);
     setAvatarUrl(URL.createObjectURL(file));
     e.target.value = '';
   };
@@ -73,6 +75,7 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
 
     let savedAvatar = avatarUrl;
     if (pendingPhoto) {
+      if (!confirmedReal) {setUsernameError("Confirm this is a real photo of yourself.");setIsSaving(false);return;}
       setIsUploading(true);
       try {
         savedAvatar = (await uploadToCloudinary(pendingPhoto, undefined, 'allow_profile_photos')).secure_url;
@@ -158,7 +161,7 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 onChange={handleFileChange}
                 className="hidden"
               />
@@ -174,6 +177,8 @@ export function EditProfileModal({ isOpen, onClose }: EditProfileModalProps) {
             </div>
           </div>
 
+          <p className="text-xs text-neutral-400">Only one DP · JPG, PNG or WebP · up to 2 MB. Use a real photo of yourself, never someone else’s photo, an AI face or a stock image.</p>
+          {pendingPhoto&&<label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={confirmedReal} onChange={e=>setConfirmedReal(e.target.checked)} required/><span>I confirm this is a real photo of myself.</span></label>}
           {/* Name Field */}
           <div>
             <label htmlFor="pg-name" className="block text-xs font-semibold text-neutral-400 mb-1">

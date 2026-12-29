@@ -23,8 +23,8 @@ function Player({ player }: { player: BattleProfile }) {
   return <Link href={`/profile/${encodeURIComponent(player.username)}`} prefetch={false} aria-label={`View profile @${player.username}`} className="flex min-w-0 flex-col items-center gap-1 rounded-2xl bg-neutral-50 px-2 py-3 text-center focus-visible:outline-2 hover:underline">
     {/* The photo is public to members for this battle, not a private attachment. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={battleAvatar(player.avatar_url)} decoding="async" width={72} height={72} loading="lazy" referrerPolicy="no-referrer"
-      className="size-16 sm:size-[72px] shrink-0 rounded-full bg-neutral-100 object-cover" alt=""
+    <img src={battleAvatar(player.avatar_url)} decoding="async" width={240} height={240} loading="lazy" referrerPolicy="no-referrer"
+      className="aspect-square w-full max-w-48 shrink-0 rounded-2xl bg-neutral-100 object-cover" alt=""
       onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
     <span className="w-full truncate text-sm font-semibold text-neutral-950">{player.full_name?.trim() || player.username}</span>
     <span className="w-full truncate text-xs text-neutral-600 underline underline-offset-2">@{player.username}</span>
@@ -86,8 +86,8 @@ function MemberLiveBattlesFeed({ viewerId }: { viewerId: string }) {
     };
   }, [viewerId]);
 
-  if (!battles.length) return null;
-  return <section aria-label="Live Battles in Latest" className="mb-4 space-y-2">
+  if (!battles.length) return <section className="rounded-2xl border border-neutral-200 p-4"><h2 className="font-bold">Live Battles</h2><p className="mt-2 text-sm text-neutral-600">No live Battles are showing right now.</p><Link href="/battle" className="mt-2 inline-flex font-semibold underline">Open Battle Arena</Link></section>;
+  return <section aria-label="Live Battles" className="mb-4 space-y-2">
     <div className="flex items-center justify-between gap-2">
       <h2 className="flex items-center gap-2 text-base font-bold text-neutral-950"><Swords size={18} aria-hidden="true" /> Live Battles</h2>
       <Link href="/battle?tab=live#battle-list" className="pg-text-action">See all <ArrowUpRight size={15} aria-hidden="true" /></Link>

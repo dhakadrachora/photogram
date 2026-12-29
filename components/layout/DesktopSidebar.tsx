@@ -8,7 +8,6 @@ import {
   Compass, Globe2,
   MessageCircle,
   Bell,
-  Aperture,
   Menu, Swords,
 } from 'lucide-react';
 import { friendBattlesEnabled } from '@/lib/friendBattles';
@@ -18,14 +17,12 @@ import { SidebarItem } from './SidebarItem';
 import { SidebarMoreMenu } from './SidebarMoreMenu';
 
 interface DesktopSidebarProps {
-  onOpenCreate: () => void;
   unread: number;
   onOpenNotifications: () => void;
   onOpenSearch: () => void;
 }
 
 export function DesktopSidebar({
-  onOpenCreate,
   unread, onOpenNotifications,
   onOpenSearch,
 }: DesktopSidebarProps) {
@@ -70,9 +67,9 @@ export function DesktopSidebar({
         <nav aria-label="Main navigation" className="space-y-0 [&_.pg-nav-row]:min-h-11! [&_.pg-nav-row]:py-2 [&_.pg-nav-row]:px-2 xl:[&_.pg-nav-row]:px-3">
           <SidebarItem label="Home" href="/" icon={LayoutGrid} isActive={pathname === '/'} />
           <SidebarItem label="Search" action={onOpenSearch} icon={Search} />
-          {friendBattlesEnabled && <SidebarItem label="Friend Battles" href="/battle" icon={Swords} isActive={pathname === '/battle'} />}
+          {friendBattlesEnabled && <SidebarItem label="Battles" href="/battle" icon={Swords} isActive={pathname === '/battle'} />}
           <SidebarItem label="World Chat" href="/world" icon={Globe2} isActive={pathname === '/world'} />
-          <SidebarItem label="Explore" href="/explore" icon={Compass} isActive={pathname === '/explore'} />
+          <SidebarItem label="People" href="/explore" icon={Compass} isActive={pathname === '/explore'} />
           <SidebarItem
             label="Messages"
             href="/direct"
@@ -80,7 +77,6 @@ export function DesktopSidebar({
             isActive={pathname.startsWith('/direct')}
           />
           <SidebarItem label="Notifications" badge={unread} action={onOpenNotifications} icon={Bell} />
-          <SidebarItem label="Post" action={onOpenCreate} icon={Aperture} />
           <SidebarItem label="Profile" href="/profile" isProfile isActive={pathname === '/profile'} user={user} />
         </nav>
       </div>

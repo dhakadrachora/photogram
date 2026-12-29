@@ -34,7 +34,7 @@ export default function TermsPage() {
           <h2 className="font-bold text-neutral-900 text-sm">1. Community Guidelines</h2>
           <p>
             Share photos you own or have permission to publish. These rules also apply to profiles, captions,
-            comments, World Chat, direct messages and Friend Battles. Do not post harassment, hate speech, threats, sexual
+            World Chat, direct messages and Friend Battles. Do not post harassment, hate speech, threats, sexual
             content involving minors, non-consensual intimate images or private information about others.
             Do not impersonate others, send unwanted sexual messages, share graphic violence or upload explicit images. Copyright infringement, scams, spam, fake engagement and automated abuse are prohibited. Never ask someone for a login code or password reset link.
           </p>
@@ -52,13 +52,13 @@ export default function TermsPage() {
           <h2 className="font-bold text-neutral-900 text-sm">3. Content Ownership</h2>
           <p>
             You retain all rights and ownership to the photos and visual media you upload to Photogram.
-            Each account can keep one photo post (one photo or a carousel of up to ten photos, each no larger than 2 MB). You can remove posts you own with the post controls.
+            Each account may display one real profile photo (JPG, PNG or WebP, up to 2 MB). Only upload a real photo of yourself; no AI-generated faces, stock images or impersonation. Photo posts, likes, comments and chat image uploads are no longer available.
           </p>
         </div>
       </div>
       <section className="mt-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 text-sm leading-relaxed">
         <h2 className="font-semibold">4. Safety and enforcement</h2>
-        <p className="mt-2">Photogram may remove content or restrict accounts for rule violations. If you encounter threats, scams, or privacy violations, stop engaging and keep the profile or post link where it is safe to do so.</p>
+        <p className="mt-2">Photogram may remove content or restrict accounts for rule violations. If you encounter threats, scams, or privacy violations, stop engaging and keep the profile or Battle link where it is safe to do so.</p>
         <Link href="/report" className="mt-2 mr-4 inline-block text-sky-700 underline">Report a concern</Link>
         <Link href="/help#safety" className="mt-2 inline-block text-sky-700 underline">Read the safety guide</Link>
       </section>

@@ -1,7 +1,7 @@
 {
   "name": "Photogram",
   "short_name": "Photogram",
-  "description": "Fast, modern, visual social media web app. Share HD photos, explore trending creators, and chat with friends in real-time.",
+  "description": "Real profile-photo Battles. Upload your own DP and vote.",
   "start_url": "/?launch=app",
   "id": "/",
   "scope": "/",
@@ -36,7 +36,7 @@
     {
       "name": "Explore",
       "url": "/explore",
-      "description": "Explore trending photos and creators"
+      "description": "Find Battle opponents"
     },
     {
       "name": "Friend Battles",

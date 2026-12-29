@@ -92,6 +92,8 @@ export async function uploadToCloudinary(
   onProgress?: (progressPercent: number) => void,
   category?: UploadCategory
 ): Promise<CloudinaryUploadResult> {
+  if (category !== "allow_profile_photos") throw new Error("Only profile DP uploads are supported.");
+  if (!isSupabaseConfigured()) throw new Error("Connect to Photogram before uploading your DP.");
   const validation = validateFreeTierMedia(file, category);
   if (!validation.valid) {
     throw new Error(validation.error || 'Upload restricted.');
@@ -101,9 +103,9 @@ export async function uploadToCloudinary(
   // STRATEGY 1: Real Cloudinary Upload (if keys exist in .env.local)
   // ==============================================================
   const avatar = category === 'allow_profile_photos';
-  const compressed = await compressImageToWebP(file, avatar ? 448 : FEED_MAX_PHOTO_DIMENSION, avatar ? 42 * 1024 : FREE_TIER_LIMITS.TARGET_COMPRESSED_IMAGE_BYTES);
+  const compressed = await compressImageToWebP(file, avatar ? 768 : FEED_MAX_PHOTO_DIMENSION, avatar ? 95 * 1024 : FREE_TIER_LIMITS.TARGET_COMPRESSED_IMAGE_BYTES);
   if (compressed.blob.size > MAX_PHOTO_BYTES) throw new Error('Photo exceeds 2 MB.');
-  if (isCloudinaryAvailable && CLOUD_NAME && UPLOAD_PRESET) {
+  if (!avatar && isCloudinaryAvailable && CLOUD_NAME && UPLOAD_PRESET) {
     try {
       if (onProgress) onProgress(15);
       const url = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`;
@@ -175,7 +177,8 @@ export async function uploadToCloudinary(
       let folder = category || 'media';
       let filename = Date.now() + '_' + Math.random().toString(36).slice(2) + '.webp';
       let reusable = false;
-      if (window.crypto?.subtle && (avatar || category === 'allow_image_posts' || category === 'allow_carousel_images')) {
+      if (!window.crypto?.subtle) throw new Error('Open Photogram in a secure browser to upload your DP.');
+      if (avatar) {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session) throw new Error('Sign in again before uploading.');
         const digest = await crypto.subtle.digest('SHA-256', await compressed.blob.arrayBuffer());

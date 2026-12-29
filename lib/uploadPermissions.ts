@@ -10,9 +10,9 @@ export type UploadCategory = keyof UploadPermissions;
 
 export const DEFAULT_UPLOAD_PERMISSIONS: UploadPermissions = {
   allow_profile_photos: true,
-  allow_image_posts: true,
-  allow_carousel_images: true,
-  allow_chat_images: true,
+  allow_image_posts: false,
+  allow_carousel_images: false,
+  allow_chat_images: false,
 };
 
 const STORAGE_KEY = 'photogram_upload_permissions';
@@ -35,7 +35,7 @@ export function getUploadPermissions(): UploadPermissions {
     const parsed = JSON.parse(raw);
     const permissions = { ...DEFAULT_UPLOAD_PERMISSIONS };
     for (const category of Object.keys(permissions) as UploadCategory[]) {
-      if (typeof parsed?.[category] === 'boolean') permissions[category] = parsed[category];
+      if (category === 'allow_profile_photos' && typeof parsed?.[category] === 'boolean') permissions[category] = parsed[category];
     }
     return permissions;
   } catch (err) {
@@ -95,7 +95,7 @@ export function resetUploadPermissions(): UploadPermissions {
 export const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 
 export function isPhotoFileType(type: string): boolean {
-  return /^image\/[a-z0-9.+-]+$/i.test(type) && type.toLowerCase() !== 'image/svg+xml';
+  return ['image/jpeg','image/png','image/webp'].includes(type.toLowerCase());
 }
 
 export function isPhotoUploadCategory(category: unknown): category is UploadCategory {
@@ -106,6 +106,7 @@ export function checkUploadPermission(
   category: UploadCategory,
   file?: File
 ): { allowed: boolean; reason?: string } {
+  if (category !== 'allow_profile_photos') return { allowed:false, reason:'Only a profile DP can be uploaded.' };
   if (file && !isPhotoFileType(file.type)) {
     return { allowed: false, reason: 'Only photos can be uploaded.' };
   }

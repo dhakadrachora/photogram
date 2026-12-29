@@ -304,10 +304,10 @@ export default function SettingsPage() {
             <div className="max-w-md space-y-6">
               <div>
                 <h3 className="text-xl font-bold text-white">Account Privacy</h3>
-                <p className="text-xs text-neutral-400 mt-1">See how Photogram handles your posts and messages.</p>
+                <p className="text-xs text-neutral-400 mt-1">See how Photogram handles your DP, Battles and messages.</p>
               </div>
               <div className="space-y-3 rounded-2xl border border-neutral-800 bg-neutral-900 p-5">
-                <p className="text-sm text-neutral-200">Published photos are visible to other Photogram users. Only share media you want them to see.</p>
+                <p className="text-sm text-neutral-200">Your profile photo is visible to members. Use a real photo of yourself that you are comfortable sharing.</p>
                 <Link href="/privacy" className="inline-block text-xs font-semibold text-sky-400 hover:underline">Read the privacy policy</Link>
               </div>
               <section className="space-y-2 rounded-xl border border-neutral-200 bg-white p-4 text-neutral-900">

@@ -4,23 +4,15 @@ import { safeProfileWebsite } from '@/lib/safeProfileWebsite';
 import { ProfileCompletionCard } from '@/components/profile/ProfileCompletion';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import BattleVoterBadge from '@/components/battle/BattleVoterBadge';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { ProfilePostDialog } from '@/components/profile/ProfilePostDialog';
-import { MorePhotos } from '@/components/MorePhotos';
 import { useProfileStats } from '@/hooks/useProfileStats';
-import { usePosts } from '@/context/PostsContext';
 import { EditProfileModal } from '@/components/modals/EditProfileModal';
-import { CreateModal } from '@/components/modals/CreateModal';
 import { ProfileQrModal, FollowingListModal } from '@/components/profile/ProfileModals';
 import { FeatureErrorBoundary } from '@/components/common/FeatureErrorBoundary';
 import Link from 'next/link';
 import {
-  Grid3X3,
-  Bookmark,
   Settings,
-  Heart,
-  MessageCircle,
   Link as LinkIcon,
   Check,
   Camera,
@@ -29,33 +21,15 @@ import {
   QrCode,
 } from 'lucide-react';
 import Image from 'next/image';
-import { uploadToCloudinary, validateFreeTierMedia } from '@/lib/cloudinary';
+import { isUploadedDp } from '@/lib/profilePhoto';
 
 export default function ProfilePage() {
-  const { user, updateProfile } = useAuth();
-  const { isLoadingPosts, hasMorePosts, posts, savedPosts, postsError } = usePosts();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
-  const selectedPost = posts.find((post) => post.id === selectedPostId);
-  const [activeTab, setActiveTab] = useState<'posts' | 'saved'>('posts');
+  const { user } = useAuth();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [peopleMode, setPeopleMode] = useState<'followers' | 'following' | null>(null);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [isUploadingDp, setIsUploadingDp] = useState(false);
-  const [dpFeedback, setDpFeedback] = useState<{ error: boolean; message: string } | null>(null);
-  const { liveFollowersCount, liveFollowingCount, followersKnown, followingKnown, photoCount, refreshStats } = useProfileStats(user?.id);
-
-  // Filter ONLY posts that belong to the current logged-in user
-  const userPosts = posts.filter(
-    (p) =>
-      Boolean(user?.id && p.user_id === user.id)
-  );
-
-  const displayedPosts = activeTab === 'saved' ? savedPosts : userPosts;
-
+  const { liveFollowersCount, liveFollowingCount, followersKnown, followingKnown, refreshStats } = useProfileStats(user?.id);
   const handleShareProfile = async () => {
     if (typeof window !== 'undefined') {
       if (!user?.username) return;
@@ -71,43 +45,8 @@ export default function ProfilePage() {
     }
   };
 
-  // Direct DP file change
-  const handleDpChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || isUploadingDp) return;
-    setDpFeedback(null);
-    const check = validateFreeTierMedia(file, 'allow_profile_photos');
-    if (!check.valid) {
-      setDpFeedback({ error: true, message: check.error || 'Select a photo.' });
-      e.target.value = '';
-      return;
-    }
-
-    setIsUploadingDp(true);
-    try {
-      const photo = await uploadToCloudinary(file, undefined, 'allow_profile_photos');
-      const result = await updateProfile({ avatar_url: photo.secure_url });
-      if (!result.success) throw new Error(result.error || 'Profile update failed.');
-      setDpFeedback({ error: false, message: 'Profile photo updated.' });
-    } catch (err) {
-      setDpFeedback({ error: true, message: err instanceof Error ? err.message : 'Upload failed. Please retry.' });
-    } finally {
-      setIsUploadingDp(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
-  };
-
   return (
     <div className="pg-page-frame pg-profile">
-      {/* Hidden file input for direct DP upload */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        onChange={handleDpChange}
-        className="hidden"
-      />
-
       {user && <section className="pg-owner-card" aria-label="My profile">
         <div className="pg-owner-banner">
           <span>My profile</span>
@@ -115,7 +54,7 @@ export default function ProfilePage() {
         </div>
         <div className="pg-owner-body">
           <div className="pg-owner-identity">
-            <button type="button" onClick={() => fileInputRef.current?.click()} aria-label="Change profile photo" disabled={isUploadingDp} className="pg-owner-photo">
+            <button type="button" onClick={() => setIsEditModalOpen(true)} aria-label="Change profile photo" className="pg-owner-photo">
               <Image src={user.avatar_url || '/avatar-default.svg'} alt="" width={84} height={84} className="h-full w-full rounded-full object-cover"/>
               <span className="pg-photo-edit"><Camera size={13} /></span>
             </button>
@@ -128,12 +67,12 @@ export default function ProfilePage() {
           {user.bio && <p className="mt-3 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{user.bio}</p>}
           {user.website && safeProfileWebsite(user.website) && <a href={safeProfileWebsite(user.website) || undefined} target="_blank" rel="noopener noreferrer" className="pg-handle-action mt-1 flex w-fit max-w-full items-center gap-2 [overflow-wrap:anywhere]"><LinkIcon className="shrink-0" size={14} /><span className="min-w-0">{user.website.replace(/^https?:\/\//,'')}</span></a>}
           <div className="pg-owner-stats">
-            <div><strong>{(photoCount ?? userPosts.length).toLocaleString()}</strong><span>Posts</span></div>
+            <div><strong>{isUploadedDp(user.avatar_url,user.id) ? "Ready" : "Add DP"}</strong><span>Battle DP</span></div>
             <button type="button" onClick={() => setPeopleMode('followers')}><strong>{followersKnown ? liveFollowersCount.toLocaleString() : '—'}</strong><span>Followers</span></button>
             <button type="button" onClick={() => setPeopleMode('following')}><strong>{followingKnown ? liveFollowingCount.toLocaleString() : '—'}</strong><span>Following</span></button>
           </div>
           <div className="pg-owner-actions">
-            <button type="button" className="pg-primary-action col-span-full justify-center" onClick={() => setIsCreateModalOpen(true)}><Camera size={16} /> New photo post</button>
+            <button type="button" className="pg-primary-action col-span-full justify-center" onClick={() => setIsEditModalOpen(true)}><Camera size={16} /> Upload / change DP</button>
             <button type="button" className="pg-primary-action" onClick={() => setIsEditModalOpen(true)}>Edit profile</button>
             <button type="button" className="pg-secondary-action" onClick={handleShareProfile}>{copiedLink ? <Check size={16} /> : <Share2 size={16} />} {copiedLink ? 'Link copied' : 'Share'}</button>
             <details className="pg-owner-more">
@@ -150,97 +89,12 @@ export default function ProfilePage() {
               </div>
             </details>
           </div>
-          <p role={dpFeedback?.error ? 'alert' : 'status'} className={isUploadingDp || dpFeedback ? `mt-2 text-sm ${dpFeedback?.error ? 'text-red-700' : 'text-emerald-800'}` : 'sr-only'}>
-            {isUploadingDp ? 'Uploading profile photo…' : dpFeedback?.message || (copiedLink ? 'Profile link copied' : '')}
-          </p>
         </div>
       </section>}
 
       {user && <ProfileCompletionCard key={user.id} profile={user} followers={liveFollowersCount} onEdit={() => setIsEditModalOpen(true)} />}
 
-      {/* Tab Navigation: POSTS and SAVED */}
-      <div className="pg-gallery-tabs" aria-label="Gallery views">
-        <button
-          onClick={() => setActiveTab('posts')} aria-pressed={activeTab === 'posts'}
-          className={`flex items-center gap-2 py-3 px-6 md:px-8 text-xs font-semibold tracking-wider transition-colors border-t -mt-[1px] cursor-pointer ${
-            activeTab === 'posts'
-              ? 'border-neutral-900 text-neutral-900'
-              : 'border-transparent text-neutral-500 hover:text-neutral-300'
-          }`}
-        >
-          <Grid3X3 className="w-4 h-4" />
-          <span>Photos ({photoCount ?? userPosts.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('saved')} aria-pressed={activeTab === 'saved'}
-          className={`flex items-center gap-2 py-3 px-6 md:px-8 text-xs font-semibold tracking-wider transition-colors border-t -mt-[1px] cursor-pointer ${
-            activeTab === 'saved'
-              ? 'border-neutral-900 text-neutral-900'
-              : 'border-transparent text-neutral-500 hover:text-neutral-300'
-          }`}
-        >
-          <Bookmark className="w-4 h-4" />
-          <span>Saved ({savedPosts.length})</span>
-        </button>
-      </div>
-
-      {displayedPosts.length > 0 ? (
-        <div className="pg-photo-grid grid grid-cols-3 mt-2">
-          {displayedPosts.map((post) => (
-            <button
-              type="button"
-              key={post.id}
-              onClick={() => setSelectedPostId(post.id)}
-              aria-label={post.caption ? `Open post: ${post.caption.slice(0, 80)}` : 'Open photo post'}
-              className="relative aspect-square group bg-neutral-900 cursor-pointer overflow-hidden rounded-sm touch-manipulation focus-visible:outline-2 focus-visible:outline-[#0095f6]"
-            >
-              <Image
-                src={post.media?.[0]?.media_url || '/avatar-default.svg'}
-                alt="Post"
-                fill
-                sizes="(max-width: 768px) 33vw, 290px"
-                className="object-cover transition-transform duration-300 group-hover:scale-105"
-              />
-
-              {/* Hover Overlay with Likes & Comments */}
-              <div className="pg-media-overlay absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center gap-2 text-white font-bold text-xs transition-opacity">
-                <div className="flex items-center gap-1.5">
-                  <Heart className="w-5 h-5 fill-white" />
-                  <span>{post.likes_count}</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <MessageCircle className="w-5 h-5 fill-white" />
-                  <span>{post.comments_count}</span>
-                </div>
-              </div>
-            </button>
-          ))}
-        </div>
-      ) : isLoadingPosts || hasMorePosts || postsError ? null : activeTab === 'saved' ? (
-        <p className="py-16 text-center text-neutral-400">No saved photos yet. Tap the bookmark on a post to save it here.</p>
-      ) : (
-        <div className="pg-empty-gallery py-12 flex flex-col items-center justify-center text-center px-4">
-          <div className="w-16 h-16 rounded-full border-2 border-neutral-900 flex items-center justify-center mb-4">
-            <Camera className="w-8 h-8 text-white stroke-[1.5]" />
-          </div>
-          <h3 className="text-2xl font-bold text-white mb-2">Share Photos</h3>
-          <p className="text-xs text-neutral-400 max-w-sm mb-5 leading-relaxed">
-            When you share photos, they will appear on your profile for your friends and followers.
-          </p>
-          <button
-            onClick={() => setIsCreateModalOpen(true)}
-            className="text-xs font-semibold text-[#0095f6] hover:text-[#1877f2] transition-colors cursor-pointer py-1"
-          >
-            Share your first photo
-          </button>
-        </div>
-      )}
-
-      <MorePhotos />
-
-      {selectedPost && <ProfilePostDialog post={selectedPost} onClose={() => setSelectedPostId(null)} />}
-
+      <section className="mt-4 rounded-2xl border border-neutral-200 p-4"><h2 className="font-bold">My Battle DP</h2><p className="mt-2 text-sm text-neutral-600">Use one real photo of yourself. No AI-generated faces, stock photos or someone else’s image.</p><Link href="/battle" className="pg-primary-action mt-3">Go to Battles</Link></section>
       {/* QR Profile Code Modal */}
       <FeatureErrorBoundary name="Profile QR">
         <ProfileQrModal
@@ -256,12 +110,6 @@ export default function ProfilePage() {
       {isEditModalOpen && <EditProfileModal
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
-      />}
-
-      {/* Create Post Modal */}
-      {isCreateModalOpen && <CreateModal
-        isOpen={isCreateModalOpen}
-        onClose={() => { setIsCreateModalOpen(false); refreshStats(); }}
       />}
 
       {/* Following Modal */}

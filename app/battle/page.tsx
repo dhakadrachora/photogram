@@ -10,12 +10,12 @@ import BattleRules from '@/components/battle/BattleRules';
 import PublicBattleSharing from '@/components/public-share/PublicBattleSharing';
 import dynamic from 'next/dynamic';
 const WorldChat = dynamic(() => import('@/components/world/WorldChat'));
-const BattleComments = dynamic(() => import('@/components/battle/BattleComments'));
 const RewardClaimControls = dynamic(() => import('@/components/battle/RewardClaimControls'));
 import { BattleCountdown, FairBattleVoting, battleDurationLabel, fairDurations, type FairDuration } from '@/components/battle/FairBattleVoting';
 import { ArrowUpRight, Gift, Globe2, Link2, LockKeyhole, RefreshCw, ShieldCheck, Swords, Trophy } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
+import { isUploadedDp } from '@/lib/profilePhoto';
 import { battleAvatar, battleMatchesFilter, battleResult, battleVotingOpen, leaderboardMinVotes, leaderboardResult, mysteryBoxVotes, mysteryBoxWinner, type BattleFilter, type BattleProfile, type FriendBattle } from '@/lib/friendBattles';
 
 const filters = [
@@ -33,7 +33,7 @@ function Player({ person, count, side }: { person: BattleProfile; count?: number
     <Link href={`/profile/${encodeURIComponent(person.username)}`} prefetch={false} aria-label={`View profile @${person.username}`} className="flex w-full min-w-0 flex-col items-center gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 hover:underline">
     {/* The avatar URL comes from the participant's existing profile, not from an invite payload. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img width={64} height={64} className="size-16 rounded-full bg-white object-cover shadow-sm ring-2 ring-white" src={battleAvatar(person.avatar_url)} referrerPolicy="no-referrer" alt="" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
+    <img width={240} height={240} className="aspect-square w-full max-w-[240px] rounded-2xl bg-white object-cover shadow-sm ring-2 ring-white" src={battleAvatar(person.avatar_url)} referrerPolicy="no-referrer" alt="" onError={e => { if (!e.currentTarget.src.endsWith('/avatar-default.svg')) e.currentTarget.src = '/avatar-default.svg'; }} />
     <span className="w-full truncate text-sm font-bold">{person.full_name?.trim() || person.username}</span>
     <span className="w-full truncate text-xs text-neutral-600">@{person.username}</span>
     </Link>
@@ -108,6 +108,7 @@ async function readBattlePage(cursor?: BattleCursor, pageSize = battlePageSize, 
 }
 
 const safeBattleErrors = new Set([
+  "Both players must upload a real profile photo before starting a Battle.",
   'Invitation unavailable.',
   'You can only invite a friend who follows you back.',
   'Daily battle invite limit reached.',
@@ -122,6 +123,8 @@ const safeBattleErrors = new Set([
 const matchIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string; matchId: string; userId: string; liveTab: boolean }) {
+  const {user}=useAuth();
+  const hasDp=isUploadedDp(user?.avatar_url,userId);
   const [leaderboard, setLeaderboard] = useState<FriendBattle[] | null>(null);
   const [leaderboardError, setLeaderboardError] = useState(false);
   const [leaderboardMore, setLeaderboardMore] = useState(false);
@@ -329,6 +332,8 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
 
   const candidate = draft ?? preferred;
   const selected = friendsState === 'ready' && friends.some(friend => friend.id === candidate) ? candidate : '';
+  const chosenFriend=friends.find(friend=>friend.id===selected);
+  const canInvite=hasDp && !!chosenFriend && isUploadedDp(chosenFriend.avatar_url,chosenFriend.id);
   const incoming = battles?.filter(match => match.status === 'pending' && match.viewer_role === 'opponent') ?? [];
   const focusedMatch = battles?.find(match => match.id === matchId);
   const filter = selectedFilter ?? (focusedMatch && battleMatchesFilter(focusedMatch, 'ended', now) ? 'ended' : 'open');
@@ -364,7 +369,8 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
   async function run(action: 'invite' | 'respond' | 'accept-public' | 'vote' | 'cancel', id: string, choice?: boolean | string) {
     if (working.current) return;
     const match = battles?.find(row => row.id === id);
-    if (action === 'invite' && (!sendConsent || selected !== id)) return;
+    if (action === 'invite' && (!sendConsent || selected !== id || !canInvite)) return;
+    if (action === 'accept-public' && !hasDp) {setError('Both players must upload a real profile photo before starting a Battle.');return;}
     if (action === 'accept-public' && (!acceptConsent[id] || match?.status !== 'pending' || match.visibility !== 'public' || match.viewer_role !== 'opponent')) return;
     if (action === 'respond' && choice === true && match?.visibility === 'public') return;
     if (action === 'vote' && (!match?.can_vote || match.status !== 'active' || !match.ends_at ||
@@ -449,6 +455,8 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
 
     <section className="pg-battle-panel space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 text-neutral-900" aria-labelledby="challenge-friend">
       <h2 id="challenge-friend" className="text-lg font-bold">Challenge a friend</h2>
+      {!hasDp && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">Upload your real Battle DP first. <Link href="/profile" className="font-bold underline">Upload DP</Link></p>}
+      {selected && chosenFriend && !isUploadedDp(chosenFriend.avatar_url,chosenFriend.id) && <p className="text-sm text-amber-800">Your friend must upload their own real DP before you can challenge them.</p>}
       <form className="space-y-3" onSubmit={e => { e.preventDefault(); if (selected) void run('invite', selected); }}>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <div className="min-w-0 flex-1">
@@ -458,7 +466,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
               {friends.map(friend => <option key={friend.id} value={friend.id}>@{friend.username}</option>)}
             </select>
           </div>
-          <button className={primary} disabled={!selected || !sendConsent || busy} type="submit">Send public Battle invite</button>
+          <button className={primary} disabled={!canInvite || !sendConsent || busy} type="submit">Send public Battle invite</button>
         </div>
         {selected && <fieldset className="space-y-2" disabled={busy}>
           <legend className="text-sm font-medium">Voting duration after acceptance</legend>
@@ -520,12 +528,13 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
               <Player side="right" person={match.opponent} count={scored && (!fair || (match.status === 'completed' && match.results_visible === true)) ? match.opponent_votes ?? undefined : undefined} />
             </div>}
             {match.status === 'pending' && match.viewer_role === 'opponent' && <div className="space-y-2">
+              {!hasDp && <p className="text-sm text-amber-800">Upload your real DP to accept. <Link href="/profile" className="underline font-semibold">My profile</Link></p>}
               {publicBattle && <label className="flex min-h-11 items-start gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm">
                 <input type="checkbox" checked={!!acceptConsent[match.id]} disabled={busy} onChange={e => { const checked = e.target.checked; setAcceptConsent(current => ({ ...current, [match.id]: checked })); }} className="mt-0.5 size-4 shrink-0 accent-neutral-700" />
                 <span>I agree to share both players’ names, profile photos and scores with signed-in members, even after voting ends.</span>
               </label>}
               <div className="flex flex-wrap justify-center gap-2">
-                <button className={primary} disabled={busy || (publicBattle && !acceptConsent[match.id])} onClick={() => void run(publicBattle ? 'accept-public' : 'respond', match.id, true)}>{publicBattle ? 'Accept public Battle' : 'Accept private Battle'}</button>
+                <button className={primary} disabled={busy || !hasDp || (publicBattle && !acceptConsent[match.id])} onClick={() => void run(publicBattle ? 'accept-public' : 'respond', match.id, true)}>{publicBattle ? 'Accept public Battle' : 'Accept private Battle'}</button>
                 <button className={button} disabled={busy} onClick={() => void run('respond', match.id, false)}>Decline invite</button>
               </div>
             </div>}
@@ -533,7 +542,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
               <button className={button} disabled={busy} onClick={() => void run('cancel',match.id)}>Withdraw invite</button>
             </div>}
             {votingOpen && (!publicBattle || publicMatch) && <div className="flex flex-wrap justify-center gap-2">
-              {(!fair || matchId !== match.id) && <Link href={`/battle?match=${encodeURIComponent(match.id)}`} className={`${button} inline-flex items-center`}>{fair && publicMatch ? "Details & comments" : "Match link"}</Link>}
+              {(!fair || matchId !== match.id) && <Link href={`/battle?match=${encodeURIComponent(match.id)}`} className={`${button} inline-flex items-center`}>{fair && publicMatch ? "Battle details" : "Match link"}</Link>}
               <button className={`${button} inline-flex items-center gap-1.5`} disabled={busy} type="button" onClick={() => void copyMatch(match)}><Link2 size={15} aria-hidden="true" /> {publicMatch ? 'Copy public Battle link' : 'Copy private link'}</button>
             </div>}
             {votingOpen && copiedMatch === match.id && <p role="status" className="text-center text-xs font-semibold text-emerald-800">{shareLabel} copied.</p>}
@@ -548,7 +557,6 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
             {match.status === 'active' && !votingOpen && <p role="status" className="text-center text-sm text-neutral-600">Voting closed. Finalizing result…</p>}
             {match.status === 'completed' && !finalResult && <p role="status" className="text-center text-sm text-neutral-600">Final result unavailable. Refresh to try again.</p>}
             {match.status === 'completed' && matchId !== match.id && <Link href={`/battle?match=${encodeURIComponent(match.id)}`} className="block text-center text-sm font-semibold text-neutral-800 underline">View result</Link>}
-            {fair && publicMatch && matchId === match.id && <BattleComments battleId={match.id} hasVoted={match.my_vote != null} viewerId={userId} />}
           </article>;
         })}</div>}
       {moreAvailable && <button type="button" className={`${button} mt-3 w-full bg-white`} disabled={loading || busy || loadingMore} onClick={() => void loadOlder()}>{loadingMore ? 'Loading older battles…' : 'Load more battles'}</button>}

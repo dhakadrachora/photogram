@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: 'Photogram',
     short_name: 'Photogram',
-    description: 'Share your world in frames on Photogram.',
+    description: 'Real profile-photo Battles.',
     start_url: '/?launch=app',
     scope: '/',
     display: 'standalone',
@@ -16,7 +16,7 @@ export default function manifest(): MetadataRoute.Manifest {
     dir: 'ltr',
     categories: ['social', 'photo', 'lifestyle'],
     shortcuts:[
-      {name:'Explore',url:'/explore',description:'Explore photos and creators'},
+      {name:'Explore',url:'/explore',description:'Find friends and Battle opponents'},
       {name:'Friend Battles',url:'/battle',description:'Open Friend Battles'},
       {name:'Inbox',url:'/direct',description:'Open private chats after sign-in'},
     ],

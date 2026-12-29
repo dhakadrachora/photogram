@@ -3,7 +3,7 @@
 // Fully Compliant with PWABuilder Offline, Sync & Push Standards
 // ============================================================
 
-const CACHE_NAME = 'photogram-pwa-v14';
+const CACHE_NAME = 'photogram-pwa-v15';
 const OFFLINE_URL = '/offline.html';
 
 // The offline page is self-contained. Browsers fetch install icons from

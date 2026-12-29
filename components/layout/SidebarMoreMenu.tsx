@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Moon, Sun, Bookmark, Settings, LogOut } from 'lucide-react';
+import { Moon, Sun, Settings, LogOut } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
 
@@ -29,15 +29,6 @@ export function SidebarMoreMenu({ isOpen, panelRef, onClose }: SidebarMoreMenuPr
         if (event.relatedTarget && !(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) && !(event.relatedTarget instanceof HTMLElement && event.relatedTarget.getAttribute('aria-controls') === 'desktop-more-panel')) onClose();
       }}
     >
-      <Link
-        href="/profile"
-        onClick={() => onClose()}
-        className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-neutral-800 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-emerald-700 transition-colors"
-      >
-        <Bookmark className="w-4 h-4" />
-        <span>Saved</span>
-      </Link>
-
       <button
         onClick={() => {
           toggleTheme();

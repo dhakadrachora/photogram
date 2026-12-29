@@ -7,9 +7,6 @@ import { useAuth } from '@/context/AuthContext';
 import { DesktopSidebar } from './DesktopSidebar';
 import { MobileTopNav } from './MobileTopNav';
 import { MobileBottomNav } from './MobileBottomNav';
-const CreateModal = dynamic(() => import('@/components/modals/CreateModal').then(m => m.CreateModal), {
-  loading: () => <div role="status" className="fixed inset-x-3 bottom-24 z-40 mx-auto max-w-xs rounded-xl bg-neutral-900 p-3 text-center text-sm text-white">Opening upload…</div>,
-});
 import { NotificationsModal } from '@/components/modals/NotificationsModal';
 const SearchDrawer = dynamic(() => import('@/components/modals/SearchDrawer').then(m => m.SearchDrawer));
 import PublicHome from './PublicHome';
@@ -60,19 +57,6 @@ export function AppLayout({ children }: AppLayoutProps) {
       window.removeEventListener('popstate', sync);
     };
   }, [pathname]);
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [createHashtag, setCreateHashtag] = useState('');
-  const openCreate = () => { setCreateHashtag(''); setIsCreateOpen(true); };
-  useEffect(() => {
-    const open = (event: Event) => {
-      if (!user) return;
-      const tag = (event as CustomEvent<{hashtag?: string}>).detail?.hashtag;
-      setCreateHashtag(typeof tag === 'string' && tag === 'KotaPhoto' ? tag : '');
-      setIsCreateOpen(true);
-    };
-    window.addEventListener('pg-create-photo', open);
-    return () => window.removeEventListener('pg-create-photo', open);
-  }, [user]);
   const [unread,setUnread] = useState(0);
   const [pendingBattles,setPendingBattles] = useState(0);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
@@ -110,7 +94,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       <main className="grid min-h-dvh place-items-center bg-white px-6 text-center text-neutral-900">
         <div className="max-w-sm space-y-4" role="alert">
           <h1 className="text-xl font-semibold">Could not load your profile</h1>
-          <p className="text-sm text-neutral-600">Photogram could not restore your account profile. Check your connection, then retry or sign in again. Your posts and account are not deleted by signing out.</p>
+          <p className="text-sm text-neutral-600">Photogram could not restore your account profile. Check your connection, then retry or sign in again. Your account is not deleted by signing out.</p>
           <button type="button" onClick={retrySession} className="rounded-lg bg-sky-700 px-5 py-2 text-sm font-semibold text-white">Try again</button>
           <button type="button" onClick={() => void logout()} className="block w-full rounded-lg border border-neutral-300 px-5 py-2 text-sm font-semibold text-neutral-800">Sign out and log in again</button>
         </div>
@@ -152,7 +136,6 @@ export function AppLayout({ children }: AppLayoutProps) {
     <div className="pg-shell bg-white text-neutral-900 font-sans antialiased">
       {/* Desktop Left Sidebar */}
       <DesktopSidebar
-        onOpenCreate={openCreate}
         unread={unread + pendingBattles} onOpenNotifications={() => setIsNotificationsOpen(true)}
         onOpenSearch={() => setIsSearchOpen(true)}
       />
@@ -169,17 +152,9 @@ export function AppLayout({ children }: AppLayoutProps) {
       </main>
 
       {/* Mobile Bottom Navigation Bar */}
-      <MobileBottomNav onOpenCreate={openCreate} />
+      <MobileBottomNav />
 
       {/* Global Modals & Drawers */}
-      <FeatureErrorBoundary name="Create Post">
-        {isCreateOpen && <CreateModal
-          isOpen={isCreateOpen}
-          initialHashtag={createHashtag}
-          onClose={() => setIsCreateOpen(false)}
-        />}
-      </FeatureErrorBoundary>
-
       <FeatureErrorBoundary name="Notifications">
         <NotificationsModal onUnread={setUnread} onBattlePending={setPendingBattles}
           isOpen={isNotificationsOpen}

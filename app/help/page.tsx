@@ -5,7 +5,7 @@ import Link from 'next/link';
 import BattleRules from '@/components/battle/BattleRules';
 
 const title = "Help with Photos, Accounts and Messages";
-const description = "Learn how to post a photo, find saved posts, message friends and recover access to your Photogram account.";
+const description = "Learn how to upload a real DP, enter Battles, message friends and recover access.";
 
 export const metadata = publicPage('/help', title, description);
 
@@ -15,23 +15,7 @@ export default function HelpPage() {
       <PublicPageSchema path="/help" title={title} description={description} type="WebPage" />
       <Link href="/" className="text-sky-700">Back to Photogram</Link>
       <h1 className="text-3xl font-semibold">Photogram help</h1>
-      <p>Use this guide to share a photo, find saved posts, message a friend or recover your account. The steps work in the Photogram web app. Some options only appear after you sign in, so use the email and username associated with your own account.</p>
-      <section><h2 className="font-semibold">Share a photo</h2>
-        <p>Choose Post, select a photo and check the preview before sharing. Use your own images or photos you have permission to share. If a caption explains who or what is in the photo, check that it does not reveal someone’s address, phone number or account details. Once the image is posted, use the post menu to manage it.</p>
-      </section>
-      <section id="photo-checklist" className="space-y-2">
-        <h2 className="font-semibold">A practical checklist before posting a photo</h2>
-        <ol className="list-decimal space-y-2 pl-5">
-          <li>Keep the original image on your device. If the upload exceeds 2 MB, export a separate smaller JPEG, then check its file size and details such as faces or signs before uploading.</li>
-          <li>Review the background for house numbers, school badges, identity cards or other details that could expose private information. Crop or cover those details before sharing.</li>
-          <li>Use a caption that adds context: describe the place, subject, technique or story, without disclosing someone’s location without permission. A clear description is more useful than unrelated hashtags.</li>
-          <li>Choose a photo that you own or are licensed to publish. Giving the photographer credit alone does not necessarily grant permission. If you are unsure, share your own image instead.</li>
-        </ol>
-        <p>Review your profile after publishing. If you make a mistake, use the post menu to remove the photo and prepare a corrected version. Read our <Link href="/terms" className="text-sky-700 underline">community rules</Link> for more on safe sharing.</p>
-      </section>
-      <section><h2 className="font-semibold">Find a saved post</h2>
-        <p>Tap the bookmark below a photo. Open Saved in your feed and choose Check older posts if you saved it a while ago. If you cannot find it, first check that you are signed in to the same account. If the original poster removed the photo, saving it does not make a separate copy in your account.</p>
-      </section>
+      <p>Open your Profile and select Upload / change DP. Choose a real photo of yourself (JPG, PNG or WebP, up to 2 MB), confirm that it is yours and save. This is your only upload and your Battle entry. Posts, likes and comments are no longer available. The steps work in the Photogram web app. Some options only appear after you sign in, so use the email and username associated with your own account.</p>
       <section><h2 className="font-semibold">Message a friend</h2>
         <p>Search for their username, open their profile and select Message. If their messaging key is missing, ask them to open Photogram first. Do not share passwords or verification codes. World Chat is visible to signed-in members, so treat it differently from a direct conversation.</p>
       </section>
@@ -51,7 +35,7 @@ export default function HelpPage() {
       <section id="safety" className="space-y-2 rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
         <h2 className="font-semibold">Safety and privacy</h2>
         <p>Never share your password, one-time code, reset link, payment details, or someone else’s private information. If you think your account has been accessed by someone else, change your password in Settings or use password recovery.</p>
-        <p>If someone shares a threat or tries to scam you, stop interacting and keep the relevant post or profile link if it is safe to do so. You can remove photos you posted from their post menu.</p>
+        <p>If someone shares a threat or tries to scam you, stop interacting and keep the relevant Battle or profile link if it is safe to do so. You can update your DP in Profile and report an old image via the contact page.</p>
         <Link href="/report" className="mr-4 font-medium text-sky-700 underline">Report a concern</Link>
         <Link href="/terms" className="font-medium text-sky-700 underline">Read the Community Rules</Link>
       </section>
@@ -62,7 +46,7 @@ export default function HelpPage() {
         <Link href="/terms" className="text-sky-700 underline">Community Rules</Link>
       </nav>
       <PublicFaq items={[{"question":"Can I upload videos?","answer":"No. Photogram accepts photos up to 2 MB, not videos."},{"question":"Is World Chat private?","answer":"No. World Chat is visible to signed-in members. Do not share private information there."}]} />
-      <nav className="mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t border-neutral-200 pt-5 text-sm text-sky-700" aria-label="Photogram information"><Link href="/">Home</Link><Link href="/about">About</Link><Link href="/instagram-alternative">Instagram alternative</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy policy</Link><Link href="/terms">Community rules</Link><Link href="/report">Contact &amp; report</Link></nav>
+      <nav className="mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t border-neutral-200 pt-5 text-sm text-sky-700" aria-label="Photogram information"><Link href="/">Home</Link><Link href="/about">About</Link><Link href="/help">Help</Link><Link href="/privacy">Privacy policy</Link><Link href="/terms">Community rules</Link><Link href="/report">Contact &amp; report</Link></nav>
     </main>
   );
 }

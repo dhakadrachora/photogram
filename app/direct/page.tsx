@@ -26,7 +26,6 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import { DirectAttachment } from '@/components/common/DirectAttachment';
-import { uploadDirectAttachment } from '@/lib/direct-attachments';
 import { getOrCreateDeviceKeyPair, decryptTextMessage } from '@/lib/crypto';
 import { sendDirectMessage } from '@/lib/direct-messages';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
@@ -415,7 +414,8 @@ function DirectInbox() {
     sendingMessage.current = true;
     setMessageError('');
     try {
-      const mediaPath = photo ? await uploadDirectAttachment(photo, user.id, receiverId) : undefined;
+      if (photo) throw new Error("Only profile DP uploads are supported.");
+      const mediaPath = undefined;
       const data = await sendDirectMessage(user.id, receiverId, text, mediaPath);
 
       const newMessage: Message = {
@@ -618,7 +618,7 @@ function DirectInbox() {
             <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
               <span className="mb-4 grid size-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-800"><Send className="size-6" aria-hidden="true" /></span>
               <p className="text-lg font-semibold text-neutral-900">No messages yet</p>
-              <p className="mt-1 max-w-xs text-sm text-neutral-600">Start a private conversation and share messages or photos with a friend.</p>
+              <p className="mt-1 max-w-xs text-sm text-neutral-600">Start a private conversation and share messages with a friend.</p>
               <button
                 type="button" onClick={() => setIsNewMessageModalOpen(true)}
                 className="pg-form-submit mt-4 min-h-11 rounded-xl bg-emerald-900 px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800"
@@ -714,7 +714,7 @@ function DirectInbox() {
                       {user?.id && msg.media_path && (msg.sender_id === user.id || msg.receiver_id === user.id) ? (
                         <DirectAttachment key={`${user.id}:${msg.media_path}`} path={msg.media_path} />
                       ) : msg.has_legacy_attachment && (
-                        <p className="px-3.5 py-2">Older attachment unavailable. Ask the sender to share it again privately.</p>
+                        <p className="px-3.5 py-2">Older attachment unavailable. Photo uploads are no longer available.</p>
                       )}
                       {msg.text && <p className="px-3.5 py-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{msg.text}</p>}
                     </div>
@@ -751,20 +751,6 @@ function DirectInbox() {
                   </button>
                 ) : (
                   <div className="flex items-center gap-2 text-neutral-400">
-                    <input
-                      ref={chatMediaInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handleSendChatPhoto}
-                      className="hidden"
-                    />
-                    <button
-                      onClick={() => chatMediaInputRef.current?.click()}
-                      className="hover:text-white cursor-pointer"
-                      title="Send Photo"
-                    >
-                      <ImageIcon className="w-5 h-5" />
-                    </button>
                     <button onClick={handleSendHeart} className="hover:text-red-500 cursor-pointer" title="Send Heart">
                       <Heart className="w-5 h-5 fill-none text-white hover:fill-red-500 hover:text-red-500" />
                     </button>
@@ -781,7 +767,7 @@ function DirectInbox() {
             </div>
             <h2 className="text-xl font-semibold text-white">Your messages</h2>
             <p className="text-xs text-neutral-400 max-w-xs mt-1.5 leading-relaxed">
-              Send private photos and messages to a friend or creator.
+              Send private messages to a friend or creator.
             </p>
 
           </div>
