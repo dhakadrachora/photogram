@@ -15,16 +15,15 @@ export default function HelpPage() {
       <PublicPageSchema path="/help" title={title} description={description} type="WebPage" />
       <Link href="/" className="text-sky-700">Back to Photogram</Link>
       <h1 className="text-3xl font-semibold">Photogram help</h1>
-      <p>Open your Profile and select Upload / change DP. Choose a real photo of yourself (JPG, PNG or WebP, up to 2 MB), confirm that it is yours and save. This is your only upload and your Battle entry. Posts, likes and comments are no longer available. The steps work in the Photogram web app. Some options only appear after you sign in, so use the email and username associated with your own account.</p>
+      <p>Open your Profile and select Upload / change DP. Choose a real photo of yourself (JPG, PNG or WebP, up to 2 MB), confirm that it is yours and save. This is your only upload and your Battle entry. Posts, likes and comments are no longer available. The steps work in the Photogram web app. Some options only appear after you sign in, so continue with the same Google account you used before.</p>
       <section><h2 className="font-semibold">Message a friend</h2>
         <p>Search for their username, open their profile and select Message. If their messaging key is missing, ask them to open Photogram first. Do not share passwords or verification codes. World Chat is visible to signed-in members, so treat it differently from a direct conversation.</p>
       </section>
       <section><h2 className="font-semibold">Are videos accepted?</h2>
         <p>No. Photogram accepts photos up to 2 MB. If your image is too large, resize it or export a smaller JPEG and check that it still looks sharp before uploading.</p>
       </section>
-      <section><h2 className="font-semibold">How do I reset my password?</h2>
-        <p>Open <Link href="/login?mode=forgot" className="text-sky-700 underline">Forgot password</Link> and enter the email on your account. Follow the newest reset link. If it is expired, request a new link and check your spam folder.</p>
-        <p>Never forward a password reset link. If you did not request one, ignore it. If you signed up through Google, try Continue with Google using the same account.</p>
+      <section><h2 className="font-semibold">How do I sign in?</h2>
+        <p>Choose <Link href="/login" className="text-sky-700 underline">Continue with Google</Link> using the same Google account each time. If you cannot access a legacy account, contact us through the <Link href="/report" className="text-sky-700 underline">report page</Link>. Recover a lost Google account through Google directly.</p>
       </section>
       <section className="space-y-2"><h2 className="font-semibold">How do I delete my account?</h2>
         <p>Open Account Privacy in Settings or visit the <Link href="/report#account-deletion" className="text-sky-700 underline">account deletion request page</Link>. You do not need to sign in to email the request. The team must verify ownership before processing it.</p>
@@ -34,7 +33,7 @@ export default function HelpPage() {
       <Link href="/photo-challenge-ideas" className="block font-medium text-sky-700 underline">Ideas and invitation maker for photo challenges</Link>
       <section id="safety" className="space-y-2 rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
         <h2 className="font-semibold">Safety and privacy</h2>
-        <p>Never share your password, one-time code, reset link, payment details, or someone else’s private information. If you think your account has been accessed by someone else, change your password in Settings or use password recovery.</p>
+        <p>Never share your password, one-time code, reset link, payment details, or someone else’s private information. If you think your account has been accessed by someone else, secure your Google account and contact Photogram support.</p>
         <p>If someone shares a threat or tries to scam you, stop interacting and keep the relevant Battle or profile link if it is safe to do so. You can update your DP in Profile and report an old image via the contact page.</p>
         <Link href="/report" className="mr-4 font-medium text-sky-700 underline">Report a concern</Link>
         <Link href="/terms" className="font-medium text-sky-700 underline">Read the Community Rules</Link>

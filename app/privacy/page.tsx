@@ -17,7 +17,7 @@ export default function PrivacyPage() {
 
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">Account and activity</h2>
-        <p>We use your email address to sign you in, verify your account, and help you recover access. We store your profile information and the content and activity you submit, including your profile photo, follows, votes and messages, to provide those features. Historical post, caption, like, comment and saved-post records from previous versions may be retained for account management and safety, but those features are no longer available. If you choose Google sign-in when available, Google handles that sign-in and shares the account information needed to authenticate you.</p>
+        <p>We use your email address to sign you in, verify your account, and help you recover access. We store your profile information and the content and activity you submit, including your profile photo, follows, votes and messages, to provide those features. Historical post, caption, like, comment and saved-post records from previous versions may be retained for account management and safety, but those features are no longer available. Google handles sign-in and shares the account information needed to authenticate you.</p>
         <p>When you follow someone, the recipient can see your username, profile photo and the time of the activity in Notifications. We store read status to show the unread count. Undoing a follow may leave a record of the earlier activity.</p>
       </section>
 
@@ -58,7 +58,7 @@ export default function PrivacyPage() {
 
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">How can you manage your information?</h2>
-        <p>You can update your profile or password in <Link href="/settings" className="text-sky-700 underline">Settings</Link> and replace your profile photo. Contact us through the report page for old media removal or data access requests. Previously shared file links and copies may remain available.</p>
+        <p>You can update your profile in <Link href="/settings" className="text-sky-700 underline">Settings</Link> and replace your profile photo. Contact us through the report page for old media removal or data access requests. Previously shared file links and copies may remain available.</p>
         <p>To ask Photogram to delete your account and associated personal data, use the <Link href="/report#account-deletion" className="text-sky-700 underline">account deletion request</Link> page, even if you cannot sign in. Deletion requests are reviewed by the team after ownership verification. The team will explain any retention required for security or legal reasons; copies other people have saved outside Photogram may remain.</p>
         <p>Use <Link href="/report" className="text-sky-700 underline">Report a concern</Link> for a safety or privacy complaint.</p>
         <p>See <Link href="/help" className="text-sky-700 underline">Photogram Help</Link> for available account controls, and the <Link href="/terms" className="text-sky-700 underline">Community Rules</Link> for what can be shared.</p>

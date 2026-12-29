@@ -11,15 +11,9 @@ import {
   Lock,
   Shield,
   Sun,
-  Moon,
   HelpCircle,
   LogOut,
   Check,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  AlertCircle,
-  KeyRound,
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -28,7 +22,7 @@ import { supabase } from '@/lib/supabase';
 type SettingsTab = 'profile' | 'privacy' | 'appearance' | 'security' | 'help';
 
 export default function SettingsPage() {
-  const { user, updateProfile, updatePassword, logout } = useAuth();
+  const { user, updateProfile, logout } = useAuth();
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
   const [rewardOwner,setRewardOwner]=useState<string|null>(null);
@@ -54,11 +48,6 @@ export default function SettingsPage() {
   const [profileError, setProfileError] = useState('');
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
-  // Password Update Fields
-  const [newPass, setNewPass] = useState('');
-  const [confirmPass, setConfirmPass] = useState('');
-  const [passError, setPassError] = useState<string | null>(null);
-  const [passSuccess, setPassSuccess] = useState(false);
   const [alertMessage, setAlertMessage] = useState('');
   async function enableAlerts() {
     if (!('Notification' in window) || !('serviceWorker' in navigator)) { setAlertMessage('Device notifications are not supported here.'); return; }
@@ -98,31 +87,6 @@ export default function SettingsPage() {
     }
     setProfileSuccess(true);
     setTimeout(() => setProfileSuccess(false), 2500);
-  };
-
-  const handleChangePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setPassError(null);
-    setPassSuccess(false);
-
-    if (newPass.length < 12) {
-      setPassError('Password must be at least 12 characters.');
-      return;
-    }
-    if (newPass !== confirmPass) {
-      setPassError('New passwords do not match.');
-      return;
-    }
-
-    const res = await updatePassword(newPass);
-    if (res.success) {
-      setPassSuccess(true);
-      setNewPass('');
-      setConfirmPass('');
-      setTimeout(() => setPassSuccess(false), 3000);
-    } else {
-      setPassError(res.error || 'Failed to update password.');
-    }
   };
 
   return (
@@ -177,7 +141,7 @@ export default function SettingsPage() {
             }`}
           >
             <Lock className="w-4 h-4" />
-            <span>Password & Security</span>
+            <span>Account Security</span>
           </button>
 
           <button
@@ -342,58 +306,13 @@ export default function SettingsPage() {
             </div>
           )}
 
-          {/* TAB 4: PASSWORD & SECURITY */}
+          {/* TAB 4: ACCOUNT SECURITY */}
           {activeTab === 'security' && (
-            <div className="max-w-md space-y-6">
-              <div>
-                <h3 className="text-xl font-bold text-white">Password & Security</h3>
-                <p className="text-xs text-neutral-400 mt-1">Update your password to keep your Photogram account safe.</p>
-              </div>
-
-              {passSuccess && (
-                <div className="p-3 rounded-xl bg-green-500/20 border border-green-500/30 text-green-400 text-xs font-semibold flex items-center gap-2">
-                  <Check className="w-4 h-4" />
-                  <span>Password updated successfully!</span>
-                </div>
-              )}
-
-              {passError && (
-                <div className="p-3 rounded-xl bg-red-500/20 border border-red-500/30 text-red-400 text-xs font-semibold flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4" />
-                  <span>{passError}</span>
-                </div>
-              )}
-
-              <form onSubmit={handleChangePassword} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-300 mb-1.5">New Password</label>
-                  <input
-                    type="password"
-                    placeholder="At least 12 characters"
-                    value={newPass}
-                    onChange={(e) => setNewPass(e.target.value)}
-                    className="w-full bg-neutral-900 border border-neutral-800 text-xs text-white px-3.5 py-2.5 rounded-xl outline-none focus:border-neutral-600"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-300 mb-1.5">Confirm New Password</label>
-                  <input
-                    type="password"
-                    placeholder="Repeat new password"
-                    value={confirmPass}
-                    onChange={(e) => setConfirmPass(e.target.value)}
-                    className="w-full bg-neutral-900 border border-neutral-800 text-xs text-white px-3.5 py-2.5 rounded-xl outline-none focus:border-neutral-600"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="pg-form-submit px-5 py-2.5 bg-[#0095f6] hover:bg-[#1877f2] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
-                >
-                  Update password
-                </button>
-              </form>
+            <div className="max-w-md space-y-4">
+              <h3 className="text-xl font-bold text-white">Account Security</h3>
+              <p className="text-sm text-neutral-600">Photogram uses Google sign-in. Manage your Google password and two-step verification in your Google account.</p>
+              <a href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer" className="inline-flex rounded-xl border border-neutral-300 px-4 py-3 text-sm font-semibold text-neutral-900">Manage Google security</a>
+              <Link href="/report" className="block text-sm text-sky-700 underline">Get help with an existing account</Link>
             </div>
           )}
 

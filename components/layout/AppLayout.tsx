@@ -9,7 +9,8 @@ import { MobileTopNav } from './MobileTopNav';
 import { MobileBottomNav } from './MobileBottomNav';
 import { NotificationsModal } from '@/components/modals/NotificationsModal';
 const SearchDrawer = dynamic(() => import('@/components/modals/SearchDrawer').then(m => m.SearchDrawer));
-import PublicHome from './PublicHome';
+import { GoogleSignIn } from '@/components/auth/GoogleSignIn';
+import { takeGoogleReturn } from '@/lib/googleSignInReturn';
 import PhotogramMark from './PhotogramMark';
 import AnnouncementAlerts from './AnnouncementAlerts';
 import { FeatureErrorBoundary } from '@/components/common/FeatureErrorBoundary';
@@ -24,39 +25,11 @@ export function AppLayout({ children }: AppLayoutProps) {
   const { user, isLoading, sessionError, retrySession, logout } = useAuth();
 
   const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/accounts');
-  const isPublicPage =
-    isAuthPage ||
-    pathname === '/help' ||
-    pathname === '/report' ||
-    pathname === '/announcements' ||
-    pathname === '/kota-photo' ||
-    pathname === '/instagram-alternative' ||
-    pathname === '/invite' ||
-    pathname === '/photo-challenge-ideas' ||
-    pathname === '/battle' ||
-    pathname.startsWith('/about') ||
-    pathname.startsWith('/privacy') ||
-    pathname.startsWith('/terms');
-  const [appLaunch, setAppLaunch] = useState(false);
-  useEffect(() => {
-    const installed = window.matchMedia('(display-mode: standalone), (display-mode: minimal-ui)');
-    const sync = () => setAppLaunch(
-      document.documentElement.getAttribute('data-pg-social-browser') === '1' ||
-      new URLSearchParams(window.location.search).get('launch') === 'app' ||
-      installed.matches || (navigator as Navigator & { standalone?: boolean }).standalone === true ||
-      document.referrer === 'android-app://online.photogramweb.twa' ||
-      document.referrer.startsWith('android-app://online.photogramweb.twa/')
-    );
-    sync();
-    if (installed.addEventListener) installed.addEventListener('change', sync);
-    else installed.addListener(sync);
-    window.addEventListener('popstate', sync);
-    return () => {
-      if (installed.removeEventListener) installed.removeEventListener('change', sync);
-      else installed.removeListener(sync);
-      window.removeEventListener('popstate', sync);
-    };
-  }, [pathname]);
+  // Only legal/help/report information stays accessible without an account.
+  // Every member route, including root and shared battle links, uses one Google gate.
+  const isPublicPage = isAuthPage ||
+    pathname === '/help' || pathname === '/report' ||
+    pathname.startsWith('/about') || pathname.startsWith('/privacy') || pathname.startsWith('/terms');
   const [unread,setUnread] = useState(0);
   const [pendingBattles,setPendingBattles] = useState(0);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
@@ -74,20 +47,13 @@ export function AppLayout({ children }: AppLayoutProps) {
     setIsSearchOpen(false);
   }, [pathname]);
 
-  // Authentication Guard: If not logged in and not on public/auth page, redirect to /login
+  // Restore a shared deep link only after the OAuth callback has established
+  // a real session and loaded the member profile.
   useEffect(() => {
-    if (isLoading || sessionError || user || isPublicPage) return;
-    const requireLogin = () => {
-      if (pathname === '/' && !appLaunch && !/^#[a-f0-9-]{36}$/i.test(window.location.hash)) return;
-      const returnTo = pathname + window.location.search + window.location.hash;
-      router.replace(`/login?next=${encodeURIComponent(returnTo)}`);
-    };
-    requireLogin();
-    if (pathname === '/') {
-      window.addEventListener('hashchange', requireLogin);
-      return () => window.removeEventListener('hashchange', requireLogin);
-    }
-  }, [user, isLoading, sessionError, isPublicPage, pathname, router, appLaunch]);
+    if (!user || isLoading || pathname !== '/') return;
+    const destination = takeGoogleReturn();
+    if (destination && destination !== '/') router.replace(destination);
+  }, [user, isLoading, pathname, router]);
 
   if (!user && sessionError && !isLoading && (!isPublicPage || pathname === '/battle')) {
     return (
@@ -102,35 +68,16 @@ export function AppLayout({ children }: AppLayoutProps) {
     );
   }
 
-  // Keep the public homepage indexable. A pre-paint browser hint hides it only
-  // while a returning member's real Supabase session is being restored.
-  // The hint never grants authentication or access to member data.
-  if (pathname === '/' && !user) {
-    return isLoading || appLaunch ? (
-      <div className={appLaunch ? 'pg-home-pending pg-app-launch' : 'pg-home-pending'}>
-        {!appLaunch && <div className="pg-public-preview"><PublicHome /></div>}
-        <div className="pg-returning-loader" role="status" aria-label="Restoring your session">
-          <div className="flex flex-col items-center gap-4">
-            <PhotogramMark size={64} />
-            <div className="pg-loading-spinner" aria-hidden="true" />
-            <span className="text-sm text-neutral-600">Opening Photogram…</span>
-          </div>
-        </div>
-      </div>
-    ) : <PublicHome />;
-  }
-
-  // Public & Auth pages render without the main app chrome when unauthenticated
+  // Public legal/help pages and the legacy login URL are still available.
   if (isAuthPage || (!user && isPublicPage)) {
     return <div className="pg-public-surface min-h-dvh bg-white text-neutral-900">{children}</div>;
   }
 
-  // Splash loading screen while verifying persistent session
-  if (isLoading || (!user && !isPublicPage)) {
-    return (
-      <div className="pg-loading-screen" role="status" aria-label="Opening Photogram"><PhotogramMark size={60} /><span className="pg-loading-spinner" aria-hidden="true" /><span>Opening Photogram…</span></div>
-    );
+  // Never flash the old marketing homepage while a session is loading.
+  if (isLoading) {
+    return <div className="pg-loading-screen" role="status" aria-label="Opening Photogram"><PhotogramMark size={60} /><span className="pg-loading-spinner" aria-hidden="true" /><span>Opening Photogram…</span></div>;
   }
+  if (!user) return <GoogleSignIn key={pathname} />;
 
   return (
     <div className="pg-shell bg-white text-neutral-900 font-sans antialiased">
