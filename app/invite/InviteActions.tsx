@@ -33,5 +33,5 @@ export default function InviteActions(){
  <button type="button" className="rounded-lg bg-sky-700 px-4 py-3 text-sm font-semibold text-white" onClick={share}>Share link</button>
  <button type="button" className="rounded-lg border border-neutral-300 px-4 py-3 text-sm font-semibold text-neutral-900" onClick={copy}>Copy link</button></div>
  <input aria-label="Invitation link" className="w-full rounded-lg border border-neutral-200 bg-white p-2 text-sm text-neutral-700" value={url} readOnly onFocus={e=>e.currentTarget.select()}/>
- <p role="status" className="text-sm text-neutral-600">{notice}</p></section>
+ <p role="status" className="text-sm text-neutral-600">{notice}</p></section></>;
 }
