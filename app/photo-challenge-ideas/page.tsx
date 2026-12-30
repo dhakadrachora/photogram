@@ -5,7 +5,7 @@ import ChallengePicker from './ChallengePicker';
 import { themes } from './themes';
 
 const title = '8 Photo Challenge Ideas for Friends and WhatsApp';
-const description = 'Choose fun photo challenge ideas with friends, generate a shareable invitation and learn how to play a free 1v1 photo contest with voting on Photogram.';
+const description = 'Try a mirror selfie, thrift flip outfit challenge or golden hour portrait with a friend. Make a Hindi or English WhatsApp invite and play a 24-hour photo battle.';
 export const metadata = publicPage('/photo-challenge-ideas', title, description);
 
 export default function PhotoChallengeIdeasPage() {
@@ -28,6 +28,11 @@ export default function PhotoChallengeIdeasPage() {
           <p className="text-sm"><strong>Judge:</strong> {theme.criterion}</p>
         </li>)}
       </ol>
+    </section>
+    <section className="space-y-3 leading-relaxed" lang="hi">
+      <h2 className="text-xl font-bold text-neutral-950">दोस्त के साथ आउटफिट फोटो चैलेंज कैसे करें?</h2>
+      <p>दोनों अपनी अलमारी से एक पुराना कपड़ा चुनें। जैसे, आप सफेद शर्ट को खुली जैकेट की तरह पहन सकते हैं और आपका दोस्त पुराना स्कार्फ हेडबैंड की तरह बाँध सकता है। दोनों खिड़की की रोशनी में एक ही दूरी से फोटो लें। इससे लोगों को स्टाइल का फर्क साफ दिखेगा।</p>
+      <p>नीचे Theme में “Thrift flip outfit challenge” चुनें और हिंदी का विकल्प दबाएँ। मैसेज भेजने से पहले दोस्त को अपना Photogram यूज़रनेम भी बता दें, ताकि वह आपको ढूँढ सके।</p>
     </section>
     <ChallengePicker />
     <section className="space-y-3 leading-relaxed">
