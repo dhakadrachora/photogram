@@ -3,10 +3,27 @@
 import { useState } from 'react';
 import { challengeInvitation, themes } from './themes';
 
+const hindiThemes = [
+  'सूरज ढलने से आधा घंटा पहले अपनी फोटो लें। देखते हैं कौन प्राकृतिक रोशनी का बेहतर इस्तेमाल करता है।',
+  'एक रंग चुनें और कपड़ों या बैकग्राउंड में उसका इस्तेमाल करें। किसका अंदाज़ ज़्यादा अलग है?',
+  'ब्लैक एंड व्हाइट पोर्ट्रेट लें। चेहरे के हावभाव और परछाइयों पर ध्यान दें।',
+  'मिरर सेल्फी लें। फ्रेम में किसी और का चेहरा, पता या निजी कागज़ न दिखे। सबसे अच्छी फ्रेमिंग चुनें।',
+  'रोज़ के कपड़ों में अपनी फोटो लें। कपड़ों की कीमत नहीं, अपना अंदाज़ दिखाएँ।',
+  'बगीचे या आँगन में अपनी फोटो लें। कौन आसपास की हरियाली को बेहतर तरीके से दिखाता है?',
+  'खिड़की के पास बिना फ्लैश के फोटो लें। देखें किसके चेहरे पर रोशनी सबसे अच्छी पड़ती है।',
+  'एक जैसा पोज़ तय करें और अलग-अलग जगह फोटो लें। घर का पता न दिखाएँ। सबसे दिलचस्प जगह कौन चुनता है?',
+];
+
 export default function ChallengePicker() {
   const [themeIndex, setThemeIndex] = useState(0);
   const [notice, setNotice] = useState('');
-  const invitation = challengeInvitation(themeIndex);
+  const [hindi, setHindi] = useState(false);
+  const invitation = hindi ? [
+    'चलो Photogram पर एक फोटो बैटल खेलें!',
+    hindiThemes[themeIndex],
+    'अपनी असली फोटो DP पर लगाकर एक-दूसरे को फॉलो करते हैं। चैलेंज स्वीकार होते ही 24 घंटे की वोटिंग शुरू होगी।',
+    'https://photogramweb.online/battle',
+  ].join('\n') : challengeInvitation(themeIndex);
 
   async function copy() {
     try {
@@ -29,7 +46,11 @@ export default function ChallengePicker() {
         <p className="rounded-xl border border-neutral-200 bg-white p-3 text-neutral-900">24 hours after acceptance</p>
       </div>
     </div>
-    <textarea aria-label="Challenge invitation" readOnly value={invitation} onFocus={e=>e.currentTarget.select()} rows={8} className="w-full rounded-xl border border-neutral-300 bg-white p-3 text-sm text-neutral-800" />
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold" lang="hi">
+      <input type="checkbox" className="h-5 w-5 accent-neutral-900" checked={hindi} onChange={e=>{setHindi(e.target.checked);setNotice('');}} />
+      हिंदी में निमंत्रण बनाएँ
+    </label>
+    <textarea lang={hindi ? 'hi' : 'en'} aria-label="Challenge invitation" readOnly value={invitation} onFocus={e=>e.currentTarget.select()} rows={8} className="w-full rounded-xl border border-neutral-300 bg-white p-3 text-sm text-neutral-800" />
     <div className="flex flex-wrap gap-2">
       <button type="button" onClick={copy} className="rounded-xl border border-neutral-400 bg-white px-4 py-3 font-semibold text-neutral-900">Copy invitation</button>
       <a href={'https://wa.me/?text='+encodeURIComponent(invitation)} target="_blank" rel="noopener noreferrer" className="pg-challenge-share rounded-xl bg-emerald-700 px-4 py-3 font-semibold text-white">Share on WhatsApp</a>
