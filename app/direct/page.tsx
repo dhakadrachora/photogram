@@ -282,7 +282,8 @@ function DirectInbox() {
         }
         if (!disposed) setInboxStatus('ready');
       } catch (err) {
-        if (!disposed) setInboxStatus('error');
+        if (disposed || controller.signal.aborted) return;
+        setInboxStatus('error');
         console.warn('Could not fetch live Supabase messages:', err);
       } finally {
         window.clearTimeout(timeout);
@@ -660,10 +661,10 @@ function DirectInbox() {
           <>
             {/* Chat Header */}
             <div className="p-3.5 border-b border-neutral-800 flex items-center justify-between">
-              <div className="flex items-center gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
                 <button
                   onClick={() => selectConversation(null)}
-                  aria-label="Back to conversations" className="pg-thread-back md:hidden p-1 text-neutral-400 hover:text-white"
+                  aria-label="Back to conversations" className="pg-thread-back shrink-0 md:hidden p-2 text-neutral-400 hover:text-white"
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </button>
@@ -676,9 +677,9 @@ function DirectInbox() {
                     className="object-cover"
                   />
                 </div>
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-semibold text-xs text-white">
+                <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                    <span className="min-w-0 max-w-full truncate font-semibold text-xs text-white">
                       {activeConv.user.full_name || activeConv.user.username}
                     </span>
                     {activeConv.user.is_verified && (
@@ -689,11 +690,11 @@ function DirectInbox() {
                       Encrypted text
                     </span>
                   </div>
-                  <span className="text-[10px] text-neutral-400">@{activeConv.user.username}</span>
+                  <span className="block truncate text-[10px] text-neutral-400">@{activeConv.user.username}</span>
                 </div>
               </div>
 
-              <Link href={`/profile/${encodeURIComponent(activeConv.user.username)}`} aria-label="View profile" className="p-1.5 rounded-full text-neutral-300 hover:bg-neutral-800">
+              <Link href={`/profile/${encodeURIComponent(activeConv.user.username)}`} aria-label="View profile" className="grid size-11 shrink-0 place-items-center rounded-full text-neutral-300 hover:bg-neutral-800">
                 <Info className="w-5 h-5" />
               </Link>
             </div>
@@ -711,8 +712,8 @@ function DirectInbox() {
                     className="object-cover"
                   />
                 </div>
-                <span className="font-bold text-sm text-white">{activeConv.user.full_name || activeConv.user.username} {activeConv.user.is_verified === true && <VerifiedBadge small />}</span>
-                <span className="text-xs text-neutral-400">@{activeConv.user.username} • Photogram</span>
+                <span className="max-w-full text-center [overflow-wrap:anywhere] font-bold text-sm text-white">{activeConv.user.full_name || activeConv.user.username} {activeConv.user.is_verified === true && <VerifiedBadge small />}</span>
+                <span className="max-w-full text-center [overflow-wrap:anywhere] text-xs text-neutral-400">@{activeConv.user.username} • Photogram</span>
               </div>
 
               {activeMessages.map((msg) => {
@@ -757,19 +758,19 @@ function DirectInbox() {
                   placeholder="Message..."
                   value={messageText}
                   onChange={(e) => { const value = e.target.value; if (activeConvId) setDrafts(previous => ({...previous, [activeConvId]: value})); }}
-                  onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && !e.repeat) void handleSendMessage(); }}
                   className="min-w-0 flex-1 bg-transparent text-base text-white outline-none"
                 />
                 {messageText.trim() ? (
                   <button
                     onClick={() => handleSendMessage()}
-                    className="text-xs font-semibold text-[#0095f6] hover:text-sky-400 px-1 cursor-pointer"
+                    className="min-h-11 min-w-11 text-sm font-semibold text-[#0095f6] hover:text-sky-400 px-1 cursor-pointer"
                   >
                     Send
                   </button>
                 ) : (
                   <div className="flex items-center gap-2 text-neutral-400">
-                    <button onClick={handleSendHeart} className="hover:text-red-500 cursor-pointer" title="Send Heart">
+                    <button onClick={handleSendHeart} className="grid size-11 shrink-0 place-items-center hover:text-red-500 cursor-pointer" aria-label="Send heart" title="Send Heart">
                       <Heart className="w-5 h-5 fill-none text-white hover:fill-red-500 hover:text-red-500" />
                     </button>
                   </div>
@@ -845,7 +846,7 @@ function DirectInbox() {
                     onClick={() => handleStartConversation(contact)}
                     className="flex items-center justify-between p-3 rounded-xl hover:bg-neutral-800 cursor-pointer transition-colors"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
                       <div className="relative w-11 h-11 rounded-full overflow-hidden bg-neutral-800 shrink-0">
                         {contact.avatar_url ? (
                           <Image
@@ -861,20 +862,20 @@ function DirectInbox() {
                           </div>
                         )}
                       </div>
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1">
-                          <span className="font-semibold text-xs text-white">
+                          <span className="truncate font-semibold text-xs text-white">
                             {contact.username}
                           </span>
                           {contact.is_verified && (
                             <VerifiedBadge small />
                           )}
                         </div>
-                        <p className="text-[11px] text-neutral-400">{contact.full_name}</p>
+                        <p className="truncate text-[11px] text-neutral-400">{contact.full_name}</p>
                       </div>
                     </div>
 
-                    <button className="text-xs font-semibold text-[#0095f6] hover:text-sky-400">
+                    <button type="button" className="min-h-11 min-w-11 shrink-0 text-xs font-semibold text-[#0095f6] hover:text-sky-400">
                       Chat
                     </button>
                   </div>
