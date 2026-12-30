@@ -40,7 +40,12 @@ function MemberLiveBattlesFeed({ viewerId }: { viewerId: string }) {
     let stopped = false;
     let inFlight: AbortController | undefined;
     let expiryTimer: number | undefined;
+    const prune = () => {
+      const now = Date.now();
+      setBattles(rows => rows.every(row => showable(row, now)) ? rows : rows.filter(row => showable(row, now)));
+    };
     const load = async () => {
+      if (!stopped) prune();
       if (stopped || document.hidden || inFlight) return;
       const controller = new AbortController();
       inFlight = controller;
@@ -58,7 +63,6 @@ function MemberLiveBattlesFeed({ viewerId }: { viewerId: string }) {
         if (live.length) {
           const next = Math.min(...live.map(deadline));
           expiryTimer = window.setTimeout(() => {
-            setBattles(rows => rows.filter(row => showable(row, Date.now())));
             void load();
           }, Math.max(0, next - now + 15));
         }
@@ -73,7 +77,6 @@ function MemberLiveBattlesFeed({ viewerId }: { viewerId: string }) {
     const poll = window.setInterval(() => void load(), pollMs);
     const refresh = () => {
       if (document.hidden) return;
-      setBattles(rows => rows.filter(row => showable(row, Date.now())));
       void load();
     };
     document.addEventListener('visibilitychange', refresh);
@@ -99,10 +102,11 @@ function MemberLiveBattlesFeed({ viewerId }: { viewerId: string }) {
       <h2 className="flex items-center gap-2 text-base font-bold text-neutral-950"><Swords size={18} aria-hidden="true" /> Live Battles</h2>
       <Link href="/battle?tab=live#battle-list" className="pg-text-action">See all <ArrowUpRight size={15} aria-hidden="true" /></Link>
     </div>
+    {failed && <p role="status" className="text-sm text-neutral-600">Reconnecting. These matches may have changed.</p>}
     {battles.map((battle,index) => <article key={battle.id} data-live-battle-id={battle.id}
       className="pg-battle-match space-y-3 rounded-2xl border border-neutral-200 bg-white p-3 shadow-sm sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="rounded-full bg-neutral-950 px-2.5 py-1 text-xs font-bold text-white pg-live-battle-label">Voting open</span>
+        <span className="rounded-full bg-neutral-950 px-2.5 py-1 text-xs font-bold text-white pg-live-battle-label">{failed ? 'Last seen live' : 'Voting open'}</span>
         <BattleCountdown endsAt={battle.ends_at!} />
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
@@ -112,7 +116,7 @@ function MemberLiveBattlesFeed({ viewerId }: { viewerId: string }) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
       <Link prefetch={false} href={`/battle?match=${encodeURIComponent(battle.id)}`} className="pg-primary-action flex-1">
-        {battle.can_vote && !battle.my_vote ? 'View & vote' : 'View Battle'} <ArrowUpRight size={15} aria-hidden="true" />
+        {!failed && battle.can_vote && !battle.my_vote ? 'View & vote' : 'View Battle'} <ArrowUpRight size={15} aria-hidden="true" />
       </Link>
       <ShareMatchLink matchId={battle.id} />
       </div>
