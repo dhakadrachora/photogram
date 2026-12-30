@@ -12,7 +12,7 @@ export default function Error({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error('Instagram App Error:', error);
+    console.error('Photogram App Error:', error);
   }, [error]);
 
   return (
@@ -26,7 +26,7 @@ export default function Error({
         </p>
         <div className="flex items-center justify-center gap-3 pt-2">
           <button
-            onClick={() => reset()}
+            onClick={() => /ChunkLoadError|Loading (?:CSS )?chunk .* failed|Failed to fetch dynamically imported module/i.test(error.name + " " + error.message) ? window.location.reload() : reset()}
             className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0095f6] hover:bg-[#1877f2] text-white font-semibold text-xs transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
