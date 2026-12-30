@@ -463,6 +463,7 @@ function BattleHub({ preferred, matchId, userId, liveTab }: { preferred: string;
         <a href="#battle-list" className="pg-battle-hero-link"><Swords size={17} aria-hidden="true" /> Arena</a>
         <a href="#battle-prizes" className="pg-battle-hero-link"><Gift size={17} aria-hidden="true" /> Prizes</a>
         <a href="#battle-rules" className="pg-battle-hero-link"><ShieldCheck size={17} aria-hidden="true" /> Rules</a>
+        <Link href="/battle-guide#video-guide" prefetch={false} className="pg-battle-hero-link"><span aria-hidden="true">▶</span> Video guide</Link>
         <a href="#battle-leaderboard" onClick={()=>setLeaderboardStarted(true)} className="pg-battle-hero-link"><Trophy size={17} aria-hidden="true" /> Leaderboard</a>
         <a href="#battle-chat" className="pg-battle-hero-link"><Globe2 size={17} aria-hidden="true" /> World Chat</a>
       </nav>

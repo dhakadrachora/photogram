@@ -38,7 +38,7 @@ export default function MemberHome() {
       </section>
       <section className="pg-premium-card pg-battle-panel rounded-2xl border bg-white p-4 sm:p-5">
         <div className="flex items-start gap-3 sm:gap-4"><span className="pg-premium-icon" aria-hidden="true"><UserRoundSearch size={26}/></span><div className="min-w-0 flex-1"><span className="pg-premium-label">MAKE A MATCH</span><h2 className="mt-1 font-bold text-neutral-900">Find a challenger</h2><p className="mt-1 text-sm text-neutral-600">Find friends and follow each other to start a 1v1 Battle.</p></div></div>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3"><Link href="/battle-guide" className="pg-text-action text-sm">How Battles work</Link><Link href="/explore" className="pg-primary-action inline-flex gap-2"><UserRoundSearch size={17} aria-hidden="true"/> Find people</Link></div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3"><Link href="/battle-guide#video-guide" prefetch={false} className="pg-text-action text-sm">▶ How Battles work · हिंदी वीडियो</Link><Link href="/explore" className="pg-primary-action inline-flex gap-2"><UserRoundSearch size={17} aria-hidden="true"/> Find people</Link></div>
       </section>
     </div>
     <LiveBattlesFeed />
