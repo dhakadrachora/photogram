@@ -58,6 +58,8 @@ export const metadata: Metadata = {
   verification: {
     google: 'google479d07a73cf8816c',
   },
+  // Ownership verification only; this does not load or display advertising.
+  other: { 'google-adsense-account': 'ca-pub-2229349785904510' },
   manifest: '/manifest.json',
 };
 
