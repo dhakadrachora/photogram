@@ -7,13 +7,13 @@ import VisitorAnalytics from '@/components/layout/VisitorAnalytics';
 export const metadata: Metadata = {
   metadataBase: new URL('https://photogramweb.online'),
   title: {
-    default: 'Photogram Web Online | 24-Hour DP Photo Battles',
+    default: 'Photogram App | Play 1v1 Photo Battles Online',
     template: '%s | Photogram',
   },
-  description: 'Photogram is a free Made in India photo Battle app. Sign in with Google, upload one real DP, challenge friends in 24-hour 1v1 Battles and vote.',
+  description: 'Challenge a friend to a free 24-hour photo battle on Photogram. Pick your profile photo, invite a friend and see how members vote. Play in your browser.',
   alternates: { canonical: '/' },
-  openGraph: { title: 'Photogram Web Online | 24-Hour DP Photo Battles', description: 'Upload your real DP, challenge friends in 24-hour 1v1 Battles and vote in your browser.', url: '/', siteName: 'Photogram', type: 'website', images: [{ url: '/app-logo.png', width: 512, height: 512, alt: 'Photogram app icon' }] },
-  twitter: { card: 'summary_large_image', title: 'Photogram Web Online | 24-Hour DP Photo Battles', description: 'Challenge friends in 24-hour real profile-photo Battles.', images: ['/app-logo.png'] },
+  openGraph: { title: 'Photogram App | Play 1v1 Photo Battles Online', description: 'Upload your real DP, challenge friends in 24-hour 1v1 Battles and vote in your browser.', url: '/', siteName: 'Photogram', type: 'website', images: [{ url: '/app-logo.png', width: 512, height: 512, alt: 'Photogram app icon' }] },
+  twitter: { card: 'summary_large_image', title: 'Photogram App | Play 1v1 Photo Battles Online', description: 'Challenge friends in 24-hour real profile-photo Battles.', images: ['/app-logo.png'] },
   applicationName: 'Photogram',
   authors: [{ name: 'Photogram Team', url: 'https://photogramweb.online' }],
   generator: 'Next.js',
