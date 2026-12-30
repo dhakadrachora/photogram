@@ -5,8 +5,8 @@ import BattleRules from '@/components/battle/BattleRules';
 import { publicPage } from '@/lib/pageMetadata';
 import { battlePrizes } from '@/lib/friendBattles';
 
-const title = '24-Hour Photo Battles: How to Play, Vote and Win';
-const description = 'Learn how a 24-hour 1v1 DP photo Battle works on Photogram. Find the real profile photo rules, voting eligibility, results and prize tiers.';
+const title = 'Photo Battle Online: How to Play 1v1 and Vote';
+const description = 'Start a free online photo battle with a friend. See who can vote, when the 24-hour timer starts and how the 100-vote leaderboard margin works. Hindi video included.';
 export const metadata = publicPage('/battle-guide', title, description);
 
 const questions = [
@@ -23,9 +23,9 @@ export default function BattleGuide() {
     <PublicPageSchema path="/battle-guide" title={title} description={description} />
     <nav className="flex flex-wrap items-center justify-between gap-3 text-sm font-semibold"><Link href="/">← Photogram</Link><Link href="/login" className="underline underline-offset-4">Continue with Google</Link></nav>
     <header className="rounded-3xl border border-neutral-200 bg-neutral-50 p-6 sm:p-9">
-      <h1 className="text-3xl font-extrabold tracking-tight text-neutral-950 sm:text-4xl">24-hour DP photo Battles</h1>
-      <p className="mt-4 leading-relaxed">Photogram is a Made in India web app for real profile-photo contests. Challenge a friend to a 1v1 Battle, let eligible members vote for 24 hours and see the final result. A standard account is free with Google sign-in.</p>
-      <Link href="/battle" className="mt-6 inline-flex min-h-12 items-center rounded-xl bg-neutral-950 px-5 font-semibold text-white">Open Battle Arena</Link>
+      <h1 className="text-3xl font-extrabold tracking-tight text-neutral-950 sm:text-4xl">How to play a 1v1 photo battle online</h1>
+      <p className="mt-4 leading-relaxed">A photo duel on Photogram puts two friends’ profile pictures side by side. You both agree to play, then eligible members have 24 hours to vote. You can play free in your browser with a Google account.</p>
+      <Link href="/battle" className="mt-6 inline-flex min-h-12 items-center rounded-xl bg-neutral-950 px-5 font-semibold text-white">Open Battle Arena</Link><a href="#video-guide" lang="hi" className="mt-3 block py-2 font-semibold underline">हिंदी वीडियो देखें</a>
     </header>
     <section id="video-guide" lang="hi" aria-labelledby="video-guide-title" className="scroll-mt-6 overflow-hidden rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="grid items-center gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,260px)]">
@@ -52,7 +52,7 @@ export default function BattleGuide() {
         <li>Set your username and upload one real photo of yourself (JPG, PNG or WebP, up to 2 MB).</li>
         <li>Find and follow a friend. They must follow you back.</li>
         <li>Send a Battle invitation and wait for your friend to accept.</li>
-        <li>Vote honestly and share the Battle link with friends. After 24 hours, check Past for the final result.</li>
+        <li>Share the Battle link with friends. You cannot vote for your own photo. After 24 hours, check Past for the final result.</li>
       </ol>
       <p>Need a theme? Try the <Link href="/photo-challenge-ideas" className="font-semibold underline">eight portrait challenge ideas</Link> or <Link href="/invite" className="font-semibold underline">invite a friend</Link>.</p>
     </section>
@@ -65,6 +65,17 @@ export default function BattleGuide() {
         </tbody></table>
       </div>
       <p className="text-sm leading-relaxed">Rewards are reviewed manually and are promotion targets, not guaranteed engagement. Fake accounts, bought votes and vote manipulation are prohibited. See the rules below before claiming.</p>
+    </section>
+    <section className="space-y-3 leading-relaxed">
+      <h2 className="text-2xl font-bold text-neutral-950">Does winning 100 votes put you on the leaderboard?</h2>
+      <p>It depends on the difference between the final scores. You need to win a public Battle by at least 100 valid votes. Here are three examples:</p>
+      <ul className="space-y-2 rounded-2xl bg-neutral-50 p-5">
+        <li><strong>100 to 30:</strong> You win by 70. That falls short of the leaderboard.</li>
+        <li><strong>142 to 42:</strong> You win by exactly 100. That meets the margin requirement.</li>
+        <li><strong>120 to 120:</strong> The Battle ends in a draw.</li>
+      </ul>
+      <p lang="hi">लीडरबोर्ड के लिए जीत का अंतर कम से कम 100 वोट होना चाहिए। अगर दोस्त को 42 वोट मिले हैं, तो आपको कम से कम 142 वोट चाहिए।</p>
+      <Link className="inline-block py-2 font-semibold underline" href="/photo-challenge-ideas#challenge-picker">Create a WhatsApp challenge in Hindi or English</Link>
     </section>
     <BattleRules initiallyOpen />
     <PublicFaq items={questions} />
