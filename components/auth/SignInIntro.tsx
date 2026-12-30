@@ -12,6 +12,7 @@ export function SignInIntro() {
 
 export function SignInInformation() {
   return <nav aria-label="Photogram information" className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs font-medium text-neutral-700">
+    <Link href="/battle-guide#video-guide" prefetch={false} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 font-semibold text-violet-900 hover:bg-violet-100"><span aria-hidden="true">▶</span> Watch video · हिंदी गाइड</Link>
     <Link href="/battle-guide" prefetch={false} className="underline underline-offset-2">Battle rules</Link>
     <Link href="/about" prefetch={false} className="underline underline-offset-2">About</Link>
     <Link href="/help" prefetch={false} className="underline underline-offset-2">Help</Link>

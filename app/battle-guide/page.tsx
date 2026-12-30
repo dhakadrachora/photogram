@@ -27,6 +27,24 @@ export default function BattleGuide() {
       <p className="mt-4 leading-relaxed">Photogram is a Made in India web app for real profile-photo contests. Challenge a friend to a 1v1 Battle, let eligible members vote for 24 hours and see the final result. A standard account is free with Google sign-in.</p>
       <Link href="/battle" className="mt-6 inline-flex min-h-12 items-center rounded-xl bg-neutral-950 px-5 font-semibold text-white">Open Battle Arena</Link>
     </header>
+    <section id="video-guide" lang="hi" aria-labelledby="video-guide-title" className="scroll-mt-6 overflow-hidden rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6">
+      <div className="grid items-center gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,260px)]">
+        <div className="space-y-3">
+          <p className="text-xs font-bold uppercase tracking-widest text-violet-700">Hindi video guide · 1:36</p>
+          <h2 id="video-guide-title" className="text-2xl font-extrabold tracking-tight text-neutral-950">फोटो बैटल कैसे खेलें और रिवॉर्ड कैसे पाएं?</h2>
+          <p className="leading-relaxed">इस वीडियो में Google से साइन इन करना, दोस्त को चुनौती देना, वोटिंग, जीत का अंतर और रिवॉर्ड क्लेम करने का तरीका समझें।</p>
+          <div className="rounded-xl bg-violet-50 p-3 text-sm leading-relaxed text-violet-950">100+, 500+ और 1,000+ वैध वोट के जीत के अंतर पर प्रमोशन टियर हैं। टीम क्लेम की समीक्षा करती है; views या likes की गारंटी नहीं है।</div>
+          <Link href="/battle" prefetch={false} className="inline-flex min-h-11 items-center rounded-xl bg-neutral-950 px-4 text-sm font-semibold text-white">बैटल शुरू करें</Link>
+        </div>
+        <div className="mx-auto w-full max-w-[320px] overflow-hidden rounded-2xl bg-neutral-950 shadow-md sm:max-w-[260px]">
+          <video className="aspect-[9/16] h-auto w-full bg-neutral-950" width={720} height={1280} controls playsInline preload="none" poster="/battle-guide-hi-v1.webp" aria-label="Photogram बैटल और रिवॉर्ड की हिंदी वीडियो गाइड">
+            <source src="/battle-guide-hi-v1.mp4" type="video/mp4" />
+            <track kind="captions" src="/battle-guide-hi-v1.vtt" srcLang="hi" label="हिंदी" />
+            आपका ब्राउज़र वीडियो नहीं चला सकता। <a href="/battle-guide-hi-v1.mp4">वीडियो डाउनलोड करें</a>।
+          </video>
+        </div>
+      </div>
+    </section>
     <section className="space-y-3">
       <h2 className="text-2xl font-bold text-neutral-950">How to start a Battle</h2>
       <ol className="list-decimal space-y-2 pl-6 leading-relaxed">
