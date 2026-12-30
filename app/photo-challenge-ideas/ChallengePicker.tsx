@@ -5,10 +5,10 @@ import { challengeInvitation, themes } from './themes';
 
 const hindiThemes = [
   'सूरज ढलने से आधा घंटा पहले अपनी फोटो लें। देखते हैं कौन प्राकृतिक रोशनी का बेहतर इस्तेमाल करता है।',
-  'एक रंग चुनें और कपड़ों या बैकग्राउंड में उसका इस्तेमाल करें। किसका अंदाज़ ज़्यादा अलग है?',
+  'त्योहार के लिए एक रंग चुनें। उसी रंग का कुर्ता, दुपट्टा या जैकेट पहनकर सादी दीवार के सामने फोटो लें। रंग का सबसे अच्छा इस्तेमाल कौन करता है?',
   'ब्लैक एंड व्हाइट पोर्ट्रेट लें। चेहरे के हावभाव और परछाइयों पर ध्यान दें।',
   'मिरर सेल्फी लें। फ्रेम में किसी और का चेहरा, पता या निजी कागज़ न दिखे। सबसे अच्छी फ्रेमिंग चुनें।',
-  'रोज़ के कपड़ों में अपनी फोटो लें। कपड़ों की कीमत नहीं, अपना अंदाज़ दिखाएँ।',
+  'पुरानी शर्ट या स्कार्फ को नए अंदाज़ में पहनें। बिना कुछ खरीदे कमर तक की फोटो लें। कौन सबसे अलग लुक बना पाता है?',
   'बगीचे या आँगन में अपनी फोटो लें। कौन आसपास की हरियाली को बेहतर तरीके से दिखाता है?',
   'खिड़की के पास बिना फ्लैश के फोटो लें। देखें किसके चेहरे पर रोशनी सबसे अच्छी पड़ती है।',
   'एक जैसा पोज़ तय करें और अलग-अलग जगह फोटो लें। घर का पता न दिखाएँ। सबसे दिलचस्प जगह कौन चुनता है?',
@@ -18,13 +18,14 @@ export default function ChallengePicker() {
   const [themeIndex, setThemeIndex] = useState(0);
   const [notice, setNotice] = useState('');
   const [hindi, setHindi] = useState(false);
-  const invitation = hindi ? [
+  const draft = hindi ? [
     'चलो Photogram पर एक फोटो बैटल खेलें!',
     hindiThemes[themeIndex],
     'अपनी असली फोटो DP पर लगाकर एक-दूसरे को फॉलो करते हैं। चैलेंज स्वीकार होते ही 24 घंटे की वोटिंग शुरू होगी।',
     'https://photogramweb.online/battle',
   ].join('\n') : challengeInvitation(themeIndex);
 
+  const invitation = draft.replace('https://photogramweb.online/battle', 'https://photogramweb.online/invite?utm_source=challenge&utm_medium=share&utm_campaign=portrait&utm_content=theme' + (themeIndex + 1) + (hindi ? '_hi' : '_en'));
   async function copy() {
     try {
       await navigator.clipboard.writeText(invitation);
