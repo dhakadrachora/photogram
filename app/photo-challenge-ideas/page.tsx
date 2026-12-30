@@ -4,7 +4,7 @@ import { publicPage } from '@/lib/pageMetadata';
 import ChallengePicker from './ChallengePicker';
 import { themes } from './themes';
 
-const title = '8 Photo Challenge Ideas With Friends';
+const title = '8 Photo Challenge Ideas for Friends and WhatsApp';
 const description = 'Choose fun photo challenge ideas with friends, generate a shareable invitation and learn how to play a free 1v1 photo contest with voting on Photogram.';
 export const metadata = publicPage('/photo-challenge-ideas', title, description);
 
@@ -13,9 +13,10 @@ export default function PhotoChallengeIdeasPage() {
     <PublicPageSchema path="/photo-challenge-ideas" title={title} description={description} />
     <nav className="flex flex-wrap items-center justify-between gap-3 text-sm font-semibold"><Link href="/">Photogram</Link><Link className="underline" href="/battle">Play Photo Battles</Link></nav>
     <header className="space-y-4 rounded-3xl border border-neutral-200 bg-neutral-50 p-6 sm:p-9">
-      <h1 className="text-3xl font-extrabold tracking-tight text-neutral-900 sm:text-4xl">8 Photo Challenge Ideas With Friends</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight text-neutral-900 sm:text-4xl">8 Photo Challenge Ideas for Friends and WhatsApp</h1>
       <p className="leading-relaxed">Pick a portrait theme, agree how to judge it, take one photo each and compare your shots. You can use these creative photo challenge ideas in a group chat or play a 24-hour 1v1 Battle on Photogram, where eligible signed-in members vote. No app-store download is needed.</p>
       <Link href="/login?mode=signup&amp;next=%2Fbattle" className="inline-flex rounded-xl bg-neutral-900 px-5 py-3 font-semibold text-white">Start a free photo Battle</Link>
+      <a href="#challenge-picker" className="block py-2 font-semibold underline" lang="hi">WhatsApp के लिए हिंदी में चैलेंज बनाएँ</a>
     </header>
     <section aria-labelledby="theme-list" className="space-y-4">
       <h2 id="theme-list" className="text-2xl font-bold text-neutral-900">Choose your theme</h2>
