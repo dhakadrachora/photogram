@@ -59,7 +59,7 @@ export function NotificationsModal({ isOpen, onClose, onUnread, onBattlePending 
       if (!active || version!==request) return;
       if(events.error) throw events.error;
       const activity=events.data ?? [];
-      if(!activity.length){ setFailed(false); setBusy(false); onUnread(0); return; }
+      if(!activity.length){ setNotifications([]); setFailed(false); setBusy(false); onUnread(0); return; }
       const ids = [...new Set(activity.map(item => item.actor_id))];
       const profiles = await supabase.from('profiles').select('id, username, avatar_url, is_verified').in('id', ids);
       if (!active || request !== version) return;
@@ -115,11 +115,15 @@ export function NotificationsModal({ isOpen, onClose, onUnread, onBattlePending 
     if (!viewer || !friendBattlesEnabled || !isSupabaseConfigured()) return;
     let active = true;
     let pending = false;
+    let current: AbortController | undefined;
     const refresh = async () => {
       if (!active || pending || document.hidden) return;
       pending = true;
+      const controller = new AbortController();
+      current = controller;
+      const timeout = window.setTimeout(() => controller.abort(), 10_000);
       try {
-        const { data, error } = await supabase.rpc('photogram_battle_pending_invites');
+        const { data, error } = await supabase.rpc('photogram_battle_pending_invites').abortSignal(controller.signal);
         if (!active) return;
         if (error || !Array.isArray(data)) throw new Error('Battle inbox unavailable');
         const invites = (data as FriendBattle[]).filter(invite => invite.status === 'pending' && invite.opponent.id === viewer);
@@ -127,16 +131,21 @@ export function NotificationsModal({ isOpen, onClose, onUnread, onBattlePending 
         setBattleInvites(invites);
         onBattlePending(invites.length);
       } catch { if (active) setBattleInboxFailed(true); }
-      finally { pending = false; }
+      finally { window.clearTimeout(timeout); pending = false; current = undefined; }
     };
     void refresh();
-    const timer = window.setInterval(refresh, 6_000);
+    // Keep an open inbox responsive. Spread background badge reads across clients.
+    const pollMs = isOpen ? 6_000 : 20_000 + Math.floor(Math.random() * 5_000);
+    const timer = window.setInterval(refresh, pollMs);
+    window.addEventListener('online', refresh);
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('focus', refresh);
     window.addEventListener('photogram-battle-activity', refresh);
     return () => {
       active = false;
+      current?.abort();
       window.clearInterval(timer);
+      window.removeEventListener('online', refresh);
       document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener('focus', refresh);
       window.removeEventListener('photogram-battle-activity', refresh);
